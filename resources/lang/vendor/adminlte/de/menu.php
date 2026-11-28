@@ -73,6 +73,7 @@ return [
     'purchase_list_trans_key'                  => 'Bestellungen',
     'waiting_to_receipt_trans_key'             => 'Wareneingang ausstehend',
     'po_receipt_trans_key'                     => 'Wareneingänge',
+    'subcontracting_trans_key'                 => 'Lohnbearbeitung',
     'waiting_to_invoice_trans_key'             => 'Rechnung ausstehend',
     'invoice_supplier_trans_key'               => 'Lieferantenrechnungen',
     'incoming_invoices_trans_key'              => 'Eingangsrechnungen',

@@ -9,6 +9,7 @@ use App\Models\Products\Inventory;
 use App\Models\Products\Products;
 use App\Models\Products\StockMove;
 use App\Models\Purchases\PurchaseReceipt;
+use App\Models\Purchases\SubcontractShipment;
 use App\Models\Purchases\Purchases;
 use App\Models\Purchases\PurchasesQuotation;
 use App\Models\Quality\QualityDerogation;
@@ -57,6 +58,8 @@ class FileableRegistry
         // Demande de prix : offre PDF du fournisseur (rôle offre_fournisseur).
         'purchase-quotation' => PurchasesQuotation::class,
         'purchase-receipt' => PurchaseReceipt::class,
+        // Bon d'envoi au sous-traitant : bon émargé par le transporteur ou le sous-traitant.
+        'subcontract-shipment' => SubcontractShipment::class,
         'stock-move' => StockMove::class,
         // Lot / coulée : certificat matière.
         'batch' => Batch::class,

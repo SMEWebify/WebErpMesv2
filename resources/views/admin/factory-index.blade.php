@@ -870,6 +870,7 @@
                                             <option value="purchase-quotation">{{ __('general_content.requests_for_quotation_list_trans_key') }}</option>
                                             <option value="purchase">{{ __('general_content.purchase_order_trans_key') }}</option>
                                             <option value="purchase-receipt">{{ __('general_content.po_receipt_trans_key') }}</option>
+                                            <option value="subcontract-shipment">{{ __('subcontracting.plural') }}</option>
                                             <option value="purchase-invoice">{{ __('general_content.invoice_supplier_trans_key') }}</option>
                                             <option value="action">{{ __('general_content.corrective_actions_class_trans_key') }}</option>
                                             <option value="derogation">{{ __('general_content.derogations_trans_key') }}</option>

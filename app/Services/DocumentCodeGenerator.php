@@ -33,6 +33,7 @@ class DocumentCodeGenerator
         'action'             => 'quality_actions',
         'derogation'         => 'quality_derogations',
         'return'             => 'returns',
+        'subcontract-shipment' => 'subcontract_shipments',
     ];
 
     /** Garde-fou : un modèle sans {id} donne toujours le même code. */

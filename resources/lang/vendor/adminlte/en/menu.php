@@ -58,6 +58,7 @@ return [
     'purchase_list_trans_key'                  => 'Purchase list',
     'waiting_to_receipt_trans_key'             => 'Waiting to receipt',
     'po_receipt_trans_key'                     => 'PO receipt',
+    'subcontracting_trans_key'                 => 'Subcontracting',
     'waiting_to_invoice_trans_key'             => 'Waiting to invoice',
     'invoice_supplier_trans_key'               => 'Invoice supplier',
     'incoming_invoices_trans_key'              => 'Received invoices',

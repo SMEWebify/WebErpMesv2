@@ -73,6 +73,7 @@ return [
     'purchase_list_trans_key'                  => 'Acquisti',
     'waiting_to_receipt_trans_key'             => 'In attesa di ricevimento',
     'po_receipt_trans_key'                     => 'Ricevimenti',
+    'subcontracting_trans_key'                 => 'Conto lavoro',
     'waiting_to_invoice_trans_key'             => 'In attesa di fatturazione',
     'invoice_supplier_trans_key'               => 'Fatture fornitori',
     'incoming_invoices_trans_key'              => 'Fatture ricevute',

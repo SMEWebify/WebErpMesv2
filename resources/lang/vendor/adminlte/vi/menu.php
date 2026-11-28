@@ -48,6 +48,7 @@ return [
     'purchase_list_trans_key'                  => 'Danh sách mua hàng',
     'waiting_to_receipt_trans_key'             => 'Chờ giấy biên nhận',
     'po_receipt_trans_key'                     => 'Biên nhận mua',
+    'subcontracting_trans_key'                 => 'Gia công ngoài',
     'waiting_to_invoice_trans_key'             => 'Đợi hóa đơn',
     'invoice_supplier_trans_key'               => 'Hóa đơn nhà cung cấp',
     'incoming_invoices_trans_key'              => 'Hóa đơn nhận được',

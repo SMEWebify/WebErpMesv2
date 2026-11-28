@@ -49,6 +49,7 @@ class RecordRetention
         'qonto_sync_reviews'               => ['resolved_by'],
         'welder_qualification_confirmations' => ['confirmed_by'],
         'quality_tests'                    => ['approved_by'],
+        'subcontract_shipments'            => ['shipped_by', 'cancelled_by'],
     ];
 
     /** Auteurs d'enregistrements métier ou qualité (souvent en suppression en cascade). */
@@ -85,6 +86,7 @@ class RecordRetention
         'welder_qualifications'       => ['user_id'],
         // Essai / CND : auteur, opérateur et soudeur de la zone contrôlée.
         'quality_tests'               => ['created_by', 'operator_user_id', 'welder_user_id'],
+        'subcontract_shipments'       => ['user_id'],
         'stock_moves'                 => ['user_id'],
         'files'                       => ['user_id'],
     ];
@@ -112,6 +114,7 @@ class RecordRetention
         'order_ratings'                    => ['companies_id'],
         'supplier_qualification_overrides' => ['companies_id'],
         'credit_limit_overrides'           => ['companies_id'],
+        'subcontract_shipments'            => ['companies_id'],
     ];
 
     /** Documents et dérogations qui citent un contact. */
@@ -127,6 +130,7 @@ class RecordRetention
         'leads'                => ['companies_contacts_id'],
         'opportunities'        => ['companies_contacts_id'],
         'quality_derogations'  => ['companies_contacts_id'],
+        'subcontract_shipments' => ['companies_contacts_id'],
     ];
 
     /** Documents qui citent une adresse. */
@@ -141,6 +145,7 @@ class RecordRetention
         'purchases_quotations' => ['companies_addresses_id'],
         'leads'                => ['companies_addresses_id'],
         'opportunities'        => ['companies_addresses_id'],
+        'subcontract_shipments' => ['companies_addresses_id'],
     ];
 
     /** @var array<string, bool> */

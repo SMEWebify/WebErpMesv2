@@ -1678,6 +1678,32 @@ Réception depuis la fiche commande (`purchases.lines.json.store-receipt`) : inc
 compléter sur la fiche. Non fait : lecture IA du BL, livraison directe (réception valant BL client).
 Tests : `tests/Feature/Purchases/SupplierShipmentNoticeTest.php`.
 
+## Sous-traitance : bons d'envoi (lot 1)
+
+Achats → Sous-traitance (`/purchases/subcontracting`, `SubcontractShipmentsController`, même droit que
+le module Achats). `App\Services\Purchases\SubcontractShipments`, seule porte d'écriture de
+`subcontract_shipments` / `subcontract_shipment_lines`. **Pas un BL** : une ligne de BL est une ligne de
+commande client et décompte le reste à livrer.
+- **Ligne** = tâche de type 7 + sa ligne de commande d'achat chez ce fournisseur (commande non annulée,
+  ligne pas entièrement reçue, tâche non terminée), pièces (entier) et poids (proposé = poids du détail
+  de la ligne de commande, sinon de l'article, × pièces). Jamais plus que commandé − déjà sur un bon
+  **préparé ou envoyé** (`candidates()`). Une tâche une fois par bon.
+- Création depuis l'index (fournisseur) ou la carte « Sous-traitance » de la fiche commande d'achat
+  (lignes reprises avec leur reste). Code `subcontract-shipment` de `DocumentCodeGenerator` (modèle
+  réglable dans Votre société). GED alias `subcontract-shipment`. PDF `print/subcontract-shipment` :
+  aucun prix, client final jamais cité (OF, article, commande d'achat).
+- **Statuts** 1 préparation (supprimable) → 2 envoyé (lignes figées ; en-tête, suivi, retour prévu
+  modifiables) → 3 annulé (motif ≥ 3 caractères). Envoi : tâches en « Outsourced » (sauf terminées ;
+  statut absent du Kanban = rien ne change), statut d'avant gardé dans `previous_status_id` et rendu à
+  l'annulation si la tâche n'a plus de pièce chez un sous-traitant. Événement `TaskChangeStatu` émis.
+- **Chez le sous-traitant** = envoyé (bons envoyés) − reçu (réceptions des lignes d'achat de la tâche
+  chez ce fournisseur), par (tâche, fournisseur), calculé à la lecture (`outstanding()`, requêtes en
+  nombre constant), retour en retard si `planned_return_date` passée.
+- **La réception de la commande d'achat est inchangée** (toute la ligne, tâche « Finished ») : retour
+  partiel, prix au kilo, minimum de facturation, certificat de traitement = lots suivants (test
+  `test_a_receipt_without_any_note_works_as_before`).
+- Tests : `tests/Feature/Purchases/SubcontractShipmentTest.php`.
+
 ## Achats liés aux devis et aux affaires
 
 Un achat se rattachait à une vente seulement par `tasks_id` de ses lignes, et l'écran

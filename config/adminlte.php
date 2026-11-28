@@ -1138,6 +1138,12 @@ return [
                     'url'  => 'purchases/receipt',
                 ],
                 [
+                    // Bons d'envoi et pièces chez les sous-traitants (opérations de type 7)
+                    'text' => 'subcontracting_trans_key',
+                    'url'  => 'purchases/subcontracting',
+                    'icon_color' => 'orange',
+                ],
+                [
                     'key'  => 'invoice_supplier',
                     'text' => 'invoice_supplier_trans_key',
                     'url'  => 'purchases/invoice',

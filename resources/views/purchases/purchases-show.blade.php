@@ -102,6 +102,28 @@ $purchaseSteps = json_encode([
               @include('include.supplier-qualification-card', ['qualification' => $supplierQualification])
             @endif
 
+            @if ($subcontracting)
+            <x-adminlte-card title="{{ __('subcontracting.purchase_card.title') }}" theme="orange" theme-mode="outline" icon="fas fa-truck">
+              @forelse ($subcontracting['shipments'] as $shipment)
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <a href="{{ route('purchases.subcontracting.show', $shipment) }}"><strong>{{ $shipment->code }}</strong></a>
+                  @include('purchases.partials.subcontract-shipment-badge', ['statu' => $shipment->statu])
+                  <span class="small text-body-secondary ms-auto">{{ $shipment->shipped_at?->format('d/m/Y') }}</span>
+                </div>
+              @empty
+                <p class="small mb-2">{{ __('subcontracting.purchase_card.none') }}</p>
+              @endforelse
+              @if ($subcontracting['can_ship'])
+                <form method="POST" action="{{ route('purchases.subcontracting.store') }}" class="mt-2">
+                  @csrf
+                  <input type="hidden" name="purchases_id" value="{{ $Purchase->id }}">
+                  <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fas fa-truck-loading me-1"></i>{{ __('subcontracting.purchase_card.prepare') }}</button>
+                  <div class="form-text">{{ __('subcontracting.purchase_card.help') }}</div>
+                </form>
+              @endif
+            </x-adminlte-card>
+            @endif
+
             <x-adminlte-card title="{{ __('purchase_quality.order_card') }} ({{ $qualityClauses->count() }})" theme="teal" theme-mode="outline" icon="fas fa-shield-alt" :collapsible="$qualityClauses->isEmpty() ? 'collapsed' : 'expanded'">
               <x-slot name="toolsSlot">
                 <x-guide-help guide="achats" section="commander" />

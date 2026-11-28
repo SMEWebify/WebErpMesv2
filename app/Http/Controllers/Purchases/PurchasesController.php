@@ -23,6 +23,7 @@ use App\Services\Purchases\PurchaseAffairLink;
 use App\Services\Purchases\PurchaseOfferRevisions;
 use App\Services\Purchases\PurchaseQualityClauses;
 use App\Services\Purchases\SupplierQualification;
+use App\Services\Purchases\SubcontractShipments;
 use App\Models\Companies\SupplierQualificationOverride;
 use App\Models\Companies\CompaniesAddresses;
 use App\Models\Purchases\PurchasesQuotation;
@@ -271,6 +272,7 @@ class PurchasesController extends Controller
             'CustomFields' => $CustomFields,
             'qualityClauses' => app(PurchaseQualityClauses::class)->forOrder($id),
             'supplierQualification' => $this->supplierQualificationCard($id),
+            'subcontracting' => app(SubcontractShipments::class)->purchaseCard($id),
             'affairLink' => [
                 'value'   => app(PurchaseAffairLink::class)->value($id),
                 'current' => app(PurchaseAffairLink::class)->describe($id),

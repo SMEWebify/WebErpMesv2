@@ -636,6 +636,20 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
             Route::post('/{id}/rules', 'App\Http\Controllers\Purchases\PurchaseQualityClausesController@storeRule')->name('purchases.quality-clauses.rules.store');
             Route::delete('/{id}/rules/{ruleId}', 'App\Http\Controllers\Purchases\PurchaseQualityClausesController@destroyRule')->name('purchases.quality-clauses.rules.destroy');
         });
+        // Sous-traitance : bons d'envoi et pièces chez les sous-traitants (avant /{id})
+        Route::group(['prefix' => 'subcontracting'], function () {
+            Route::get('/', 'App\Http\Controllers\Purchases\SubcontractShipmentsController@index')->name('purchases.subcontracting');
+            Route::post('/', 'App\Http\Controllers\Purchases\SubcontractShipmentsController@store')->name('purchases.subcontracting.store');
+            Route::get('/{shipment}', 'App\Http\Controllers\Purchases\SubcontractShipmentsController@show')->whereNumber('shipment')->name('purchases.subcontracting.show');
+            Route::post('/{shipment}', 'App\Http\Controllers\Purchases\SubcontractShipmentsController@update')->whereNumber('shipment')->name('purchases.subcontracting.update');
+            Route::delete('/{shipment}', 'App\Http\Controllers\Purchases\SubcontractShipmentsController@destroy')->whereNumber('shipment')->name('purchases.subcontracting.destroy');
+            Route::get('/{shipment}/pdf', 'App\Http\Controllers\Purchases\SubcontractShipmentsController@pdf')->whereNumber('shipment')->name('purchases.subcontracting.pdf');
+            Route::post('/{shipment}/ship', 'App\Http\Controllers\Purchases\SubcontractShipmentsController@ship')->whereNumber('shipment')->name('purchases.subcontracting.ship');
+            Route::post('/{shipment}/cancel', 'App\Http\Controllers\Purchases\SubcontractShipmentsController@cancel')->whereNumber('shipment')->name('purchases.subcontracting.cancel');
+            Route::post('/{shipment}/lines', 'App\Http\Controllers\Purchases\SubcontractShipmentsController@storeLine')->whereNumber('shipment')->name('purchases.subcontracting.lines.store');
+            Route::post('/{shipment}/lines/{line}', 'App\Http\Controllers\Purchases\SubcontractShipmentsController@updateLine')->whereNumber(['shipment', 'line'])->name('purchases.subcontracting.lines.update');
+            Route::delete('/{shipment}/lines/{line}', 'App\Http\Controllers\Purchases\SubcontractShipmentsController@destroyLine')->whereNumber(['shipment', 'line'])->name('purchases.subcontracting.lines.destroy');
+        });
         Route::get('/request/tasks', 'App\Http\Controllers\Purchases\PurchasesRFQController@requestTasks')->name('purchases.request.tasks');
         Route::post('/request/store', 'App\Http\Controllers\Purchases\PurchasesRFQController@storePurchaseApi')->name('purchases.request.store');
         Route::get('/request/export-csv', 'App\Http\Controllers\Purchases\PurchasesRFQController@exportCsvApi')->name('purchases.request.export-csv');

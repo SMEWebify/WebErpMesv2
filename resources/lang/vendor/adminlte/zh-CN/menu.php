@@ -55,6 +55,7 @@ return [
     'purchase_list_trans_key'                  => '采购列表',
     'waiting_to_receipt_trans_key'             => '等待收货',
     'po_receipt_trans_key'                     => '收货单',
+    'subcontracting_trans_key'                 => '外协加工',
     'waiting_to_invoice_trans_key'             => '等待开票',
     'invoice_supplier_trans_key'               => '供应商发票',
     'incoming_invoices_trans_key'              => '收到的发票',
