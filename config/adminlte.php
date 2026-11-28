@@ -1190,6 +1190,23 @@ return [
                     'icon_color' => 'info',
                 ],
                 [
+                    // Essais et CND des lignes de commande (épreuves, ressuage, radio…)
+                    'text' => 'quality_tests_trans_key',
+                    'url'  => 'quality/tests',
+                    'icon_color' => 'danger',
+                ],
+                [
+                    // Soudage : modes opératoires (DMOS) et qualifications des soudeurs
+                    'text' => 'welding_procedures_trans_key',
+                    'url'  => 'quality/welding/procedures',
+                    'icon_color' => 'orange',
+                ],
+                [
+                    'text' => 'welders_trans_key',
+                    'url'  => 'quality/welding/welders',
+                    'icon_color' => 'orange',
+                ],
+                [
                     'text' => 'process_diagrams_trans_key',
                     'url'  => 'quality/process-diagrams',
                     'icon_color' => 'violet',

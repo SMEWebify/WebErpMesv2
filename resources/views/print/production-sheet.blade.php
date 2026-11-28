@@ -440,6 +440,15 @@
                         </td>
                     </tr>
 @endif
+@if (! empty($operation['welding']))
+                    <tr class="op-welding">
+                        <td class="seq"></td>
+                        <td colspan="{{ $hasBarcode ? 10 : 9 }}">
+                            <strong>{{ $t('welding.procedure') }} :</strong> {{ $operation['welding'] }}
+                            · {{ $t('welding.welder') }} ________________
+                        </td>
+                    </tr>
+@endif
                 @endforeach
                 @for ($i = 0; $i < ($hasBarcode ? 1 : 2); $i++)
                     <tr>

@@ -1365,6 +1365,37 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/inspections/{dossier}', 'App\Http\Controllers\Inspection\InspectionDossierController@page')->name('quality.inspections.show');
         Route::get('/inspections/{dossier}/report', 'App\Http\Controllers\Inspection\InspectionReportController@page')->name('quality.inspections.report');
 
+        // Essais et CND (épreuves de pression, VT, PT, MT, RT, UT) d'une ligne de commande.
+        // Lecture pour tous, saisie sous quality-tests-edit, visa sous quality-tests-approve.
+        Route::group(['prefix' => 'tests'], function () {
+            Route::get('/', 'App\Http\Controllers\Quality\QualityTestsController@index')->name('quality.tests');
+            Route::get('/{test}', 'App\Http\Controllers\Quality\QualityTestsController@show')->name('quality.tests.show')->whereNumber('test');
+            Route::group(['middleware' => ['permission:quality-tests-edit']], function () {
+                Route::post('/', 'App\Http\Controllers\Quality\QualityTestsController@store')->name('quality.tests.store');
+                Route::post('/{test}', 'App\Http\Controllers\Quality\QualityTestsController@update')->name('quality.tests.update')->whereNumber('test');
+                Route::post('/{test}/nc', 'App\Http\Controllers\Quality\QualityTestsController@nonConformity')->name('quality.tests.nc')->whereNumber('test');
+            });
+            Route::post('/{test}/approve', 'App\Http\Controllers\Quality\QualityTestsController@approve')->name('quality.tests.approve')->whereNumber('test')->middleware('permission:quality-tests-approve');
+        });
+
+        // Soudage : modes opératoires (DMOS) et qualifications des soudeurs (EN ISO 9606).
+        // Lecture pour tous, écriture sous welding-manage.
+        Route::group(['prefix' => 'welding'], function () {
+            Route::get('/procedures', 'App\Http\Controllers\Quality\WeldingController@procedures')->name('welding.procedures');
+            Route::get('/procedures/{procedure}', 'App\Http\Controllers\Quality\WeldingController@showProcedure')->name('welding.procedures.show')->whereNumber('procedure');
+            Route::get('/welders', 'App\Http\Controllers\Quality\WeldingController@welders')->name('welding.welders');
+            Route::get('/qualifications/{qualification}', 'App\Http\Controllers\Quality\WeldingController@showQualification')->name('welding.qualifications.show')->whereNumber('qualification');
+
+            Route::group(['middleware' => ['permission:welding-manage']], function () {
+                Route::post('/procedures', 'App\Http\Controllers\Quality\WeldingController@storeProcedure')->name('welding.procedures.store');
+                Route::post('/procedures/{procedure}', 'App\Http\Controllers\Quality\WeldingController@updateProcedure')->name('welding.procedures.update')->whereNumber('procedure');
+                Route::post('/qualifications', 'App\Http\Controllers\Quality\WeldingController@storeQualification')->name('welding.qualifications.store');
+                Route::post('/qualifications/{qualification}', 'App\Http\Controllers\Quality\WeldingController@updateQualification')->name('welding.qualifications.update')->whereNumber('qualification');
+                Route::post('/qualifications/{qualification}/confirm', 'App\Http\Controllers\Quality\WeldingController@confirm')->name('welding.qualifications.confirm')->whereNumber('qualification');
+                Route::post('/welders/{user}/stamp', 'App\Http\Controllers\Quality\WeldingController@updateStamp')->name('welding.welders.stamp')->whereNumber('user');
+            });
+        });
+
         // Routes for Process Diagrams
         Route::get('/process-diagrams', 'App\Http\Controllers\Quality\ProcessDiagramController@indexView')->name('quality.process-diagrams');
         Route::group(['prefix' => 'process-diagrams'], function () {

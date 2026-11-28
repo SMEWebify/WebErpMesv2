@@ -145,6 +145,21 @@ class FileRole
     }
 
     /**
+     * Roles offered on a welding procedure or a welder qualification, in display order.
+     *
+     * @return array<int, string>
+     */
+    public static function forWelding(): array
+    {
+        return [
+            self::CERTIFICATE,
+            self::CONTROL,
+            self::PHOTO,
+            self::OTHER,
+        ];
+    }
+
+    /**
      * Roles offered on an employee folder, in display order.
      *
      * @return array<int, string>

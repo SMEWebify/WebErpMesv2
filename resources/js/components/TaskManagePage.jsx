@@ -19,7 +19,7 @@ const EMPTY_TECHCUT = {
     ordre: 10, label: '', methods_services_id: '', type: 1,
     methods_tools_id: '', seting_time: 0, unit_time: 0,
     unit_cost: 0, unit_price: 0, start_date: '', end_date: '',
-    methods_units_id: '',
+    methods_units_id: '', welding_procedure_id: '',
 };
 const EMPTY_BOM = {
     ordre: 10, label: '', methods_services_id: '', type: 2,
@@ -161,6 +161,13 @@ function TechCutForm({ editingItem, selectData, endpoints, context, lineQty, onS
     // service metadata (margin + hourly_rate) for live cost calc
     const selectedService = selectData.services_techcut?.find(s => s.id === parseInt(form.methods_services_id));
 
+    // Soudage : proposé dès qu'un mode opératoire actif existe (gamme de modèle exclue),
+    // ou quand l'opération en porte déjà un (désactivé depuis, gardé dans la liste).
+    const weldingProcedures = selectData.welding_procedures ?? [];
+    const currentWeldingId = editingItem?.welding_procedure_id ?? null;
+    const showWelding = context.idType !== 'nomenclature_lines_id' && (weldingProcedures.length > 0 || !!currentWeldingId);
+    const weldingMissing = currentWeldingId && !weldingProcedures.some(p => p.id === currentWeldingId);
+
     useEffect(() => {
         if (editingItem) {
             setForm({
@@ -176,6 +183,7 @@ function TechCutForm({ editingItem, selectData, endpoints, context, lineQty, onS
                 start_date: editingItem.start_date ? editingItem.start_date.slice(0, 16) : '',
                 end_date: editingItem.end_date ? editingItem.end_date.slice(0, 16) : '',
                 methods_units_id: editingItem.methods_units_id ?? '',
+                welding_procedure_id: editingItem.welding_procedure_id ?? '',
             });
         } else {
             // auto-increment ordre from last TechCut task
@@ -225,6 +233,12 @@ function TechCutForm({ editingItem, selectData, endpoints, context, lineQty, onS
             methods_tools_id: form.methods_tools_id ? parseInt(form.methods_tools_id) : null,
             methods_units_id: form.methods_units_id ? parseInt(form.methods_units_id) : null,
         };
+        // Soudage : champ envoyé seulement quand il est proposé (absent = inchangé)
+        if (showWelding) {
+            payload.welding_procedure_id = form.welding_procedure_id ? parseInt(form.welding_procedure_id) : null;
+        } else {
+            delete payload.welding_procedure_id;
+        }
 
         const isEdit = !!editingItem;
         const url = isEdit
@@ -288,6 +302,21 @@ function TechCutForm({ editingItem, selectData, endpoints, context, lineQty, onS
                     ))}
                 </Select>
             </Field>
+
+            {showWelding && (
+                <Field label={L.welding_procedure ?? 'Mode opératoire de soudage (DMOS)'} error={errors.welding_procedure_id?.[0]}>
+                    <Select value={form.welding_procedure_id} error={errors.welding_procedure_id?.[0]}
+                            onChange={e => set('welding_procedure_id', e.target.value)}>
+                        <option value="">{L.no_welding_procedure ?? '— Aucun —'}</option>
+                        {weldingMissing && (
+                            <option value={currentWeldingId}>{fmt(L.welding_procedure_inactive ?? 'N° :id (désactivé)', { id: currentWeldingId })}</option>
+                        )}
+                        {weldingProcedures.map(p => (
+                            <option key={p.id} value={p.id}>{p.reference} — {p.label}</option>
+                        ))}
+                    </Select>
+                </Field>
+            )}
 
             <div style={{ background: 'var(--bs-tertiary-bg)', border: '1px solid var(--bs-border-color)', borderRadius: 4, padding: '12px 14px', marginBottom: 14 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--bs-secondary-color)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.5px' }}>{L.time ?? 'Temps'}</div>

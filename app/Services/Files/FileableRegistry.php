@@ -13,8 +13,11 @@ use App\Models\Purchases\Purchases;
 use App\Models\Purchases\PurchasesQuotation;
 use App\Models\Quality\QualityDerogation;
 use App\Models\Quality\QualityNonConformity;
+use App\Models\Quality\QualityTest;
 use App\Models\User;
 use App\Models\UserExpenseReport;
+use App\Models\Welding\WelderQualification;
+use App\Models\Welding\WeldingProcedure;
 use App\Models\Workflow\CreditNotes;
 use App\Models\Workflow\Deliverys;
 use App\Models\Workflow\Invoices;
@@ -59,6 +62,11 @@ class FileableRegistry
         'batch' => Batch::class,
         'non-conformity' => QualityNonConformity::class,
         'derogation' => QualityDerogation::class,
+        // Soudage : PV de QMOS, DMOS, certificats de qualification des soudeurs.
+        'welding-procedure' => WeldingProcedure::class,
+        'welder-qualification' => WelderQualification::class,
+        // Essai / CND : films, photos, rapports du sous-traitant ; le PV visé y est aussi.
+        'quality-test' => QualityTest::class,
         // Counting XLSX archived at inventory validation.
         'inventory' => Inventory::class,
         // Employee folder: confidential, see FilePolicy / self::CONFIDENTIAL.
@@ -103,6 +111,9 @@ class FileableRegistry
      */
     private const WRITE_PERMISSIONS = [
         'product' => 'products-edit',
+        'welding-procedure' => 'welding-manage',
+        'welder-qualification' => 'welding-manage',
+        'quality-test' => 'quality-tests-edit',
     ];
 
     public static function permissionFor(string $alias): ?string

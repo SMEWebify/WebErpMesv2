@@ -242,6 +242,9 @@ class TaskStatuController extends Controller
             // visa de libération de la phase : null si le poste n'en demande pas
             // et qu'aucune précédente n'attend son visa (écran inchangé)
             'phase_release'       => app(TaskRelease::class)->payload($task, Auth::user()),
+            // soudage : mode opératoire de l'opération et avertissement si la
+            // qualification du soudeur connecté ne le couvre pas ; null sans DMOS
+            'welding'             => app(\App\Services\Welding\WelderQualifications::class)->payload($task, Auth::user()),
         ]);
     }
 

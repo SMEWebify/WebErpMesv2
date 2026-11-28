@@ -130,6 +130,7 @@ class TaskManageApiController extends Controller
                 ? ['id' => $task->Component->id, 'code' => $task->Component->code, 'label' => $task->Component->label]
                 : null,
             'methods_tools_id'     => $task->methods_tools_id,
+            'welding_procedure_id' => $task->welding_procedure_id,
             'tool'                 => $task->MethodsTools
                 ? ['id' => $task->MethodsTools->id, 'code' => $task->MethodsTools->code, 'label' => $task->MethodsTools->label]
                 : null,
@@ -345,6 +346,9 @@ class TaskManageApiController extends Controller
                 ->get()
                 ->map(fn($p) => ['id' => $p->id, 'code' => $p->code, 'label' => $p->label, 'selling_price' => (float) ($p->selling_price ?? 0)]),
             'units' => MethodsUnits::select('id', 'code', 'label')->orderBy('label')->get(),
+            // Modes opératoires de soudage actifs ; vide = champ masqué dans la gamme
+            'welding_procedures' => \App\Models\Welding\WeldingProcedure::active()->orderBy('code')->get()
+                ->map(fn ($p) => ['id' => $p->id, 'reference' => $p->reference(), 'label' => $p->label]),
             'nomenclatures' => MethodsStandardNomenclature::withCount('tasks')->orderBy('id')->get()
                 ->map(fn($n) => ['id' => $n->id, 'label' => $n->label, 'task_count' => $n->tasks_count]),
             'initial_status_id' => Status::orderBy('order')->value('id'),
@@ -380,6 +384,8 @@ class TaskManageApiController extends Controller
             'methods_units_id'    => 'nullable|exists:methods_units,id',
             'start_date'          => 'nullable|date',
             'end_date'            => 'nullable|date|after_or_equal:start_date',
+            // Soudage : absent de la requête = inchangé
+            'welding_procedure_id' => 'sometimes|nullable|exists:welding_procedures,id',
         ]);
 
         if ($this->toolIsAlreadyBooked($validated['methods_tools_id'] ?? null, $validated['start_date'] ?? null, $validated['end_date'] ?? null)) {
@@ -445,6 +451,8 @@ class TaskManageApiController extends Controller
             'methods_units_id'    => 'nullable|exists:methods_units,id',
             'start_date'          => 'nullable|date',
             'end_date'            => 'nullable|date|after_or_equal:start_date',
+            // Soudage : absent de la requête = inchangé
+            'welding_procedure_id' => 'sometimes|nullable|exists:welding_procedures,id',
         ]);
 
         if ($this->toolIsAlreadyBooked($validated['methods_tools_id'] ?? null, $validated['start_date'] ?? null, $validated['end_date'] ?? null, $id)) {

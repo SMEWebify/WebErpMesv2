@@ -27,7 +27,9 @@ class TaskActivities extends Model
                             'timestamp',
                             'good_qt',
                             'bad_qt',
-                            'comment',];
+                            'comment',
+                            // mode opératoire de soudage de la tâche, figé au pointage
+                            'welding_procedure_id',];
 
 
     public function Tasks()

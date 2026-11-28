@@ -1245,6 +1245,71 @@ d'affiché : fonctionnement d'avant.
 - Tests : `tests/Feature/Production/TaskReleaseTest.php`, `AffairSummaryServiceTest`,
   `resources/js/tests/lib/taskRelease.test.js`.
 
+## Soudage : modes opératoires et qualifications des soudeurs
+
+Menu Qualité → « Modes opératoires de soudage » (`/quality/welding/procedures`) et « Soudeurs »
+(`/quality/welding/welders`), Blade, `Quality\WeldingController`. Lecture pour tous, écriture sous
+`welding-manage` (Admin par migration, middleware des routes). Rien ne se supprime : `active` à faux.
+- **Mode opératoire** `welding_procedures` (DMOS : code unique figé après création, indice, norme,
+  n° du QMOS en texte, domaine : procédé ISO 4063, joint, groupe de matériau, métal d'apport,
+  épaisseurs, diamètre, positions). **Qualification** `welder_qualifications` (soudeur `user_id`,
+  norme, désignation libre, même domaine + forme de produit, n° de certificat, organisme, date,
+  fin de validité nullable) ; **confirmations** semestrielles `welder_qualification_confirmations`
+  (date, auteur, commentaire), écrites par `WelderQualifications::confirm()` (ni future, ni avant la
+  qualification, ni sur une qualification retirée). Poinçon `users.welder_stamp` (unique, hors
+  `$fillable`, gardé à l'anonymisation : il identifie des soudures). Activitylog sur les deux modèles.
+- **État** (`App\Services\Welding\WelderQualifications::state()`, jamais stocké) : retirée > échue >
+  confirmation en retard (dernière confirmation, sinon date de qualification, + `welding.confirmation_months`,
+  6) > échéance proche / confirmation à faire (`welding.warning_days`, 30) > valide. Utilisable =
+  valide, échéance proche, confirmation à faire.
+- **Couverture** (`gaps()`, simplifiée) : procédé identique, joint (BW couvre FW), groupe de matériau
+  identique, plages d'épaisseur et de diamètre, chaque position du DMOS sur la qualification ; champ
+  vide d'un côté = non comparé. Métal d'apport et tables d'équivalence de la norme **non déroulés**.
+- **Gamme** : `tasks.welding_procedure_id` (champ du formulaire d'opération de `TaskManagePage`, affiché
+  dès qu'un DMOS actif existe ; absent de la requête = inchangé ; pas sur les gammes de modèle
+  `methods_standard_tasks`). Recopié avec la gamme (`replicate`), journalisé par `Task`.
+- **Pointage** : `task_activities.welding_procedure_id` figé par `TaskService::recordTaskActivity()`
+  (tous les chemins : écran tâche, scan, N2P) ; le soudeur = `user_id` de l'activité.
+- **Écran tâche** : bloc `welding` (null sans DMOS), carte « Soudage » et confirmation au Play quand
+  aucune qualification utilisable du soudeur connecté ne couvre le DMOS. **Jamais de blocage** (test).
+- **Fiche suiveuse** : sous-ligne `op-welding` (DMOS + case soudeur) seulement si renseigné ; sans DMOS,
+  HTML identique (`ProductionSheetLegacyRenderingTest`). `print/custom` ne l'affiche pas.
+- **GED** : alias `welding-procedure` et `welder-qualification` (lecture tous, écriture
+  `welding-manage`, non confidentiels : un certificat de soudeur se remet au client), rôles
+  `FileRole::forWelding()`. Rétention : `welder_qualifications.user_id` et `confirmed_by` protégés
+  (`RecordRetention`).
+- Non fait : alerte de confirmation / d'échéance, carnet de soudage (soudeur × soudure × OF) et
+  repérage des soudures sur plan, qualification de mode opératoire (QMOS) gérée comme document propre.
+- Tests : `tests/Feature/Welding/WeldingTest.php`.
+
+## Essais et contrôles non destructifs (DESP, CND)
+
+Menu Qualité → « Essais et CND » (`/quality/tests`, Blade, `Quality\QualityTestsController`).
+Lecture pour tous ; saisie `quality-tests-edit`, visa `quality-tests-approve` (Admin par migration,
+middleware des routes). Seule porte d'écriture : `App\Services\Quality\QualityTests`.
+- **`quality_tests`** : un essai = une zone d'une **ligne de commande** (obligatoire, ligne article),
+  type de la liste blanche `config('quality_tests.types')` (épreuve hydraulique / pneumatique,
+  étanchéité, VT, PT, MT, RT, UT ; `pressure` = champs de pression, sinon technique de CND ; norme
+  proposée à la création), opération de la ligne (autre ligne → refus), repère de pièce et de
+  soudure, soudeur (`welder_user_id`, poinçon affiché), norme, critère, étendue, pressions / unité /
+  maintien / fluide / température, opérateur salarié **ou** intervenant extérieur + certification,
+  appareil `quality_control_devices` (échéance d'étalonnage **figée** dans `device_calibration_due_at`),
+  témoin / organisme notifié, date, résultat `pending | accepted | rejected`, constat. Code `ESS-00042`.
+  Activitylog ; jamais supprimé.
+- **Visa** : exige résultat rendu, date, opérateur (422 sinon) ; fige l'essai (toute écriture → 409),
+  génère le PV `print/quality-test` (dompdf) rangé dans la GED de la **ligne de commande** et de l'essai
+  (rôle `controle`, `report_file_id`). Un PV ne se régénère pas.
+- **NC** : essai non conforme → `declareNonConformity()` (code `NC-ESS-{id}`, ligne, opération, constat),
+  une seule par essai, même après le visa.
+- **Avertissements, jamais bloquants** : appareil échu à la date de l'essai, intervenant extérieur sans
+  certification, non conforme sans NC. Ni BL, ni facture, ni dossier de fin de fabrication ne lisent les
+  essais (à faire : dossier de fin de fabrication avec liste des pièces attendues et PDF assemblé).
+- GED alias `quality-test` (écriture `quality-tests-edit`). Rétention : `approved_by` (visa),
+  `created_by`, `operator_user_id`, `welder_user_id`. Création possible avec `?order_line=` prérempli.
+- Non fait : bouton depuis la fiche commande / l'écran tâche, contrôle de la certification de
+  l'opérateur par la matrice de polyvalence, protection du PV contre le détachement dans la GED.
+- Tests : `tests/Feature/Quality/QualityTestsTest.php`.
+
 ## Temps masqués à l'atelier (écran tâche)
 
 `factory.hide_production_times` (case de Votre société, carte des réglages atelier, **faux par

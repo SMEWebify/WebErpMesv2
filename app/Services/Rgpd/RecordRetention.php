@@ -47,6 +47,8 @@ class RecordRetention
         'supplier_qualification_overrides' => ['user_id'],
         'required_operations_overrides'    => ['user_id'],
         'qonto_sync_reviews'               => ['resolved_by'],
+        'welder_qualification_confirmations' => ['confirmed_by'],
+        'quality_tests'                    => ['approved_by'],
     ];
 
     /** Auteurs d'enregistrements métier ou qualité (souvent en suppression en cascade). */
@@ -79,6 +81,10 @@ class RecordRetention
         'audit_findings'              => ['created_by'],
         'osh_incidents'               => ['user_id'],
         'task_activities'             => ['user_id'],
+        // Soudeur qualifié : la qualification est une preuve, sans suppression en cascade.
+        'welder_qualifications'       => ['user_id'],
+        // Essai / CND : auteur, opérateur et soudeur de la zone contrôlée.
+        'quality_tests'               => ['created_by', 'operator_user_id', 'welder_user_id'],
         'stock_moves'                 => ['user_id'],
         'files'                       => ['user_id'],
     ];

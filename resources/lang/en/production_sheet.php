@@ -69,6 +69,10 @@ return [
         'location' => 'Location',
         'lot' => 'Material lot',
     ],
+    'welding' => [
+        'procedure' => 'Welding procedure',
+        'welder' => 'Welder (stamp)',
+    ],
     'batches' => [
         'consumed' => 'Consumed batches',
         'code' => 'Batch',

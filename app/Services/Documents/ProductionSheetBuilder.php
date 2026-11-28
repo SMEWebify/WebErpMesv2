@@ -44,6 +44,7 @@ class ProductionSheetBuilder
                 'OrderLineDetails',
                 'TechnicalCut.service:id,code,label',
                 'TechnicalCut.machineResource:methods_ressources.id,code,label',
+                'TechnicalCut.weldingProcedure:id,code,revision,label',
                 'BOM.Component:id,code,label',
             ])
             ->orderBy('ordre')
@@ -149,6 +150,10 @@ class ProductionSheetBuilder
                 'planned_time_min' => (float) $task->TotalTime() * 60,
                 'barcode_src' => $scanCodes ? null : $this->taskBarcode($task),
                 'batches' => $batches->get($task->id, []),
+                // Soudage : DMOS de l'opération, imprimé en sous-ligne s'il est renseigné
+                'welding' => $task->weldingProcedure
+                    ? trim($task->weldingProcedure->reference() . ' ' . $task->weldingProcedure->label)
+                    : null,
             ] + ($scanCodes ? $this->scanCode($task) : []))->values()->all(),
             'components' => $line->BOM->map(fn (Task $task) => [
                 'ordre' => $task->ordre,

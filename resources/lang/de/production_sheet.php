@@ -69,6 +69,10 @@ return [
         'location' => 'Lagerplatz',
         'lot' => 'Materialcharge',
     ],
+    'welding' => [
+        'procedure' => 'Schweißanweisung',
+        'welder' => 'Schweißer (Stempel)',
+    ],
     'batches' => [
         'consumed' => 'Verbrauchte Chargen',
         'code' => 'Charge',

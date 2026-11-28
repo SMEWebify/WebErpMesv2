@@ -69,6 +69,10 @@ return [
         'location' => 'Emplacement',
         'lot' => 'Lot matière',
     ],
+    'welding' => [
+        'procedure' => 'Mode opératoire de soudage',
+        'welder' => 'Soudeur (poinçon)',
+    ],
     'batches' => [
         'consumed' => 'Lots consommés',
         'code' => 'Lot',

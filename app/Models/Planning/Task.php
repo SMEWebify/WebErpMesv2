@@ -77,6 +77,7 @@ class Task extends Model
                             'weight',
                             'methods_tools_id',
                             'secondary_user_id',
+                            'welding_procedure_id',
                             'origin'];
 
     protected $appends = ["open"];
@@ -310,6 +311,12 @@ class Task extends Model
     public function MethodsTools()
     {
         return $this->belongsTo(MethodsTools::class, 'methods_tools_id');
+    }
+
+    /** Mode opératoire de soudage (DMOS) de l'opération, recopié avec la gamme. */
+    public function weldingProcedure()
+    {
+        return $this->belongsTo(\App\Models\Welding\WeldingProcedure::class, 'welding_procedure_id');
     }
 
     public function overlapsWithExistingToolBooking(): bool
@@ -905,9 +912,10 @@ class Task extends Model
     public function getActivitylogOptions(): LogOptions
     {
         // released_* : visa de libération de phase (écrit par TaskRelease), journalisé avec
-        // l'ancienne valeur en plus de l'entrée « task_released ».
+        // l'ancienne valeur en plus de l'entrée « task_released ». welding_procedure_id :
+        // changement de mode opératoire de soudage.
         return LogOptions::defaults()->logOnly(['code', 'quote_lines_id', 'order_lines_id', 'products_id',
-            'released_at', 'released_by', 'release_comment']);
+            'released_at', 'released_by', 'release_comment', 'welding_procedure_id']);
         // Chain fluent methods for configuration options
     }
 

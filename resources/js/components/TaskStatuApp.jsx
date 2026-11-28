@@ -344,11 +344,17 @@ function RunControls({ task, apiBase, onReload, trans, purchasesRequestUrl, stac
 
     // Visa de libération : une précédente non libérée avertit, sans jamais bloquer.
     const releaseWarning = task.phase_release?.warning ?? null;
+    // Soudage : qualification du soudeur qui ne couvre pas le DMOS, avertissement seul.
+    const weldingWarning = task.welding?.warning ?? null;
 
     async function action(type) {
         if (type === 'start' && releaseWarning) {
             const confirmText = task.phase_release?.labels?.start_confirm ?? 'Démarrer quand même ?';
             if (!window.confirm(`${releaseWarning}\n\n${confirmText}`)) return;
+        }
+        if (type === 'start' && weldingWarning) {
+            const confirmText = task.welding?.labels?.start_confirm ?? 'Démarrer quand même ?';
+            if (!window.confirm(`${weldingWarning}\n\n${confirmText}`)) return;
         }
         setBusy(true);
         setRefusal(null);
@@ -427,6 +433,37 @@ function RunControls({ task, apiBase, onReload, trans, purchasesRequestUrl, stac
                 {btn(canFinish, 'stop', 'fas fa-stop', t('end_trans_key'), 'finish')}
             </div>
         </>
+    );
+}
+
+// ---------------------------------------------------------------------------
+// WeldingCard — mode opératoire de soudage (DMOS) de l'opération
+// ---------------------------------------------------------------------------
+function WeldingCard({ task }) {
+    const welding = task.welding;
+    if (!welding?.procedure) return null;
+    const l = (key, fallback) => welding.labels?.[key] ?? fallback;
+    const p = welding.procedure;
+
+    return (
+        <Card title={l('title', 'Soudage')} tight>
+            <div className="mb-1">
+                <i className="fas fa-fire me-1" />
+                <strong>{p.reference}</strong> — {p.label}
+            </div>
+            <div className="small text-body-secondary">
+                {p.wpqr_reference && <div>{l('wpqr', 'QMOS')} : {p.wpqr_reference}</div>}
+                {p.process && <div>{l('process', 'Procédé')} : {p.process}</div>}
+                {p.positions && <div>{l('positions', 'Positions')} : {p.positions}</div>}
+                {p.filler_material && <div>{l('filler', "Métal d'apport")} : {p.filler_material}</div>}
+            </div>
+            {welding.warning && (
+                <div className="ts-alert ts-alert--warn mt-2" role="status">
+                    <i className="fas fa-exclamation-triangle me-1" />
+                    {welding.warning}
+                </div>
+            )}
+        </Card>
     );
 }
 
@@ -1158,6 +1195,8 @@ function TaskDetail({
                     </Card>
 
                     <PhaseReleaseCard task={task} apiBase={apiBase} onReload={reload} />
+
+                    <WeldingCard task={task} />
 
                     <Card title={t('qty_trans_key')} tight>
                         <div className="ts-declare ts-declare--stack">

@@ -69,6 +69,10 @@ return [
         'location' => 'Ubicazione',
         'lot' => 'Lotto materiale',
     ],
+    'welding' => [
+        'procedure' => 'Procedura di saldatura',
+        'welder' => 'Saldatore (punzone)',
+    ],
     'batches' => [
         'consumed' => 'Lotti consumati',
         'code' => 'Lotto',

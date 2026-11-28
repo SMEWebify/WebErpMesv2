@@ -87,6 +87,9 @@ class TaskService
         $taskActivity = TaskActivities::create([
             'task_id' => $taskId,
             'methods_ressources_id' => $this->resolveResourceId($taskId),
+            // Soudage : le mode opératoire suivi est figé avec le soudeur (user_id),
+            // même si la gamme change ensuite.
+            'welding_procedure_id' => Task::whereKey($taskId)->value('welding_procedure_id'),
             'user_id'=> $userId,
             'type' => $type,
             'timestamp' => $timestamp,
