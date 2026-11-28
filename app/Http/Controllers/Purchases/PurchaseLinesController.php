@@ -309,12 +309,21 @@ class PurchaseLinesController extends Controller
     {
         abort_unless(auth()->check(), 403);
         $purchase = Purchases::findOrFail($purchaseId);
-        abort_if($purchase->statu != 1, 403);
+        // Réception possible tant que la commande n'est pas annulée : la réserver aux commandes
+        // « en cours » interdisait justement de réceptionner une commande envoyée.
+        if ((int) $purchase->statu === 5) {
+            return response()->json(['error' => __('general_content.receipt_cancelled_purchase_trans_key')], 422);
+        }
 
         $request->validate([
             'line_ids'   => 'required|array|min:1',
             'line_ids.*' => 'integer|exists:purchase_lines,id',
         ]);
+
+        $foreign = PurchaseLines::whereIn('id', $request->line_ids)
+            ->where('purchases_id', '!=', $purchase->id)
+            ->exists();
+        abort_if($foreign, 403);
 
         $lastReceipt    = PurchaseReceipt::latest()->first();
         $purchaseReceiptId = $lastReceipt ? $lastReceipt->id : 0;

@@ -7,6 +7,12 @@ export function canAcknowledge(purchaseStatu) {
     return Number.isFinite(statu) && statu !== 1 && statu !== 5;
 }
 
+/** Réception depuis la fiche commande : tout statut sauf annulée (5). */
+export function canReceivePurchase(purchaseStatu) {
+    const statu = Number(purchaseStatu);
+    return Number.isFinite(statu) && statu !== 5;
+}
+
 /** Date de référence des retards : confirmée par le fournisseur, sinon demandée. */
 export function referenceDate(line) {
     return line?.confirmed_delivery_date || line?.delivery_date || null;

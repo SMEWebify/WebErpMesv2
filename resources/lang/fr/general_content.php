@@ -1966,4 +1966,5 @@ return [
     'hide_production_times_trans_key' => 'Masquer les temps et l\'avancement sur l\'écran tâche',
     'hide_production_times_help_trans_key' => 'Les opérateurs ne voient plus ni temps prévus, ni temps pointé, ni TRS, ni avancement en temps ; le pointage et la déclaration des pièces sont inchangés. Le droit « production-times-view » garde l\'affichage complet.',
     'scan_code_not_found_trans_key' => 'Aucune tâche ne correspond au code « :code ».',
+    'receipt_cancelled_purchase_trans_key' => 'Une commande annulée ne se réceptionne pas.',
 ];

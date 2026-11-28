@@ -1966,4 +1966,5 @@ return [
     'hide_production_times_trans_key' => 'Hide times and progress on the task screen',
     'hide_production_times_help_trans_key' => 'Operators no longer see planned times, logged time, OEE or time progress; clocking and part declaration are unchanged. The "production-times-view" permission keeps the full display.',
     'scan_code_not_found_trans_key' => 'No task matches the code ":code".',
+    'receipt_cancelled_purchase_trans_key' => 'A cancelled order cannot be received.',
 ];

@@ -3,7 +3,7 @@ import { formatQty } from '../utils';
 import useProductSearch from '../hooks/useProductSearch';
 import { apiRequest as apiFetch } from '../lib/http';
 import { CRITICALITY_FIELDS, applyProductCriticality, criticalityChoices, criticalityBadges } from '../lib/purchaseCriticality';
-import { canAcknowledge, referenceDate, gapBadgeClass, formatGap } from '../lib/supplierAck';
+import { canAcknowledge, canReceivePurchase, referenceDate, gapBadgeClass, formatGap } from '../lib/supplierAck';
 import SupplierAckModal from './purchases/SupplierAckModal';
 import GuideHelp from './GuideHelp';
 import { fmt } from '../lib/i18n.js';
@@ -596,7 +596,7 @@ function LineDrawer({ open, onClose, onOpenCreate, editingLine, selectData, endp
 // ---------------------------------------------------------------------------
 
 function LineRow({
-    line, isReadOnly, onEdit, onDelete, onDuplicate, onToggleSelect, selected,
+    line, isReadOnly, canReceiptLines, onEdit, onDelete, onDuplicate, onToggleSelect, selected,
     onDragStart, onDragEnter, onDragEnd, isDragOver, isDragging,
     ackEnabled, onAcknowledge, ackTrans,
 }) {
@@ -657,7 +657,7 @@ function LineRow({
 
             {/* Select (uniquement si reste à recevoir) */}
             <td style={{ width: 32 }}>
-                {!isReadOnly && canReceive && (
+                {canReceiptLines && canReceive && (
                     <input type="checkbox" checked={selected} onChange={() => onToggleSelect(line.id)} />
                 )}
             </td>
@@ -800,6 +800,9 @@ export default function PurchaseLinesPage({ purchaseId, purchaseStatu: initialSt
     const [dragOver, setDragOver]       = useState(null);
 
     const isReadOnly = purchaseStatu !== 1;
+    // Réception : lignes figées une fois la commande envoyée, mais toujours réceptionnables
+    // (sauf commande annulée).
+    const canReceiptLines = canReceivePurchase(purchaseStatu);
     // AR fournisseur : commande passée (ni en cours, ni annulée)
     const ackEnabled = !!ack && canAcknowledge(purchaseStatu);
     const ackTrans   = ack?.trans ?? {};
@@ -1029,7 +1032,7 @@ export default function PurchaseLinesPage({ purchaseId, purchaseStatu: initialSt
             </div>
 
             {/* Bulk actions — création BR */}
-            {selected.size > 0 && !isReadOnly && (
+            {selected.size > 0 && canReceiptLines && (
                 <div className="card card-outline card-info mb-3">
                     <div className="card-body py-2 px-3">
                         <div className="d-flex flex-wrap align-items-center" style={{ gap: '0.75rem' }}>
@@ -1063,7 +1066,7 @@ export default function PurchaseLinesPage({ purchaseId, purchaseStatu: initialSt
                                 <i className="fas fa-grip-vertical text-muted" />
                             </th>
                             <th style={{ width: 32 }} title={L.select_for_receipt ?? 'Sélectionner pour BR'}>
-                                {!isReadOnly && selectableLines.length > 0 && (
+                                {canReceiptLines && selectableLines.length > 0 && (
                                     <input type="checkbox" checked={allSelected} onChange={handleToggleAll} />
                                 )}
                             </th>
@@ -1106,6 +1109,7 @@ export default function PurchaseLinesPage({ purchaseId, purchaseStatu: initialSt
                                 key={line.id}
                                 line={line}
                                 isReadOnly={isReadOnly}
+                                canReceiptLines={canReceiptLines}
                                 onEdit={handleEdit}
                                 onDelete={handleDelete}
                                 onDuplicate={handleDuplicate}

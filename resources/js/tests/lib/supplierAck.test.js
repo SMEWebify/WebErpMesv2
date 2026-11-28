@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-    canAcknowledge, referenceDate, gapDays, gapBadgeClass, formatGap, ackDraftLines, ackPayload,
+    canAcknowledge, canReceivePurchase, referenceDate, gapDays, gapBadgeClass, formatGap, ackDraftLines, ackPayload,
 } from '../../lib/supplierAck';
 
 describe('supplierAck', () => {
@@ -10,6 +10,14 @@ describe('supplierAck', () => {
         expect(canAcknowledge(2)).toBe(true);
         expect(canAcknowledge('3')).toBe(true);
         expect(canAcknowledge(4)).toBe(true);
+    });
+
+    it('allows a receipt from the order unless it is cancelled', () => {
+        expect(canReceivePurchase(1)).toBe(true);
+        expect(canReceivePurchase(2)).toBe(true);
+        expect(canReceivePurchase('3')).toBe(true);
+        expect(canReceivePurchase(5)).toBe(false);
+        expect(canReceivePurchase(undefined)).toBe(false);
     });
 
     it('uses the confirmed date as reference, otherwise the requested one', () => {
