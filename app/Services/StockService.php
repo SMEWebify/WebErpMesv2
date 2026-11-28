@@ -35,21 +35,26 @@ class StockService
             $data['batch_id'] = Batch::where('code', $data['tracability'])->value('id');
         }
 
-        $move = StockMove::create($data);
+        // Mouvement et CUMP dans la même transaction : sans elle, le verrou de
+        // recalculateAndPersist tomberait aussitôt pris.
+        return DB::transaction(function () use ($data) {
+            $move = StockMove::create($data);
 
-        if (
-            in_array($data['typ_move'] ?? null, self::INCOMING_TYPES, true)
-            && isset($data['stock_location_products_id'])
-            && ($data['qty'] ?? 0) > 0
-        ) {
-            app(StockCalculationService::class)->recalculateAndPersist(
-                (int) $data['stock_location_products_id'],
-                (float) $data['qty'],
-                (float) ($data['component_price'] ?? 0),
-            );
-        }
+            if (
+                in_array($data['typ_move'] ?? null, self::INCOMING_TYPES, true)
+                && isset($data['stock_location_products_id'])
+                && ($data['qty'] ?? 0) > 0
+            ) {
+                app(StockCalculationService::class)->recalculateAndPersist(
+                    (int) $data['stock_location_products_id'],
+                    (float) $data['qty'],
+                    (float) ($data['component_price'] ?? 0),
+                    $move->id,
+                );
+            }
 
-        return $move;
+            return $move;
+        });
     }
 
     /**

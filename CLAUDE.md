@@ -1852,13 +1852,15 @@ Le stock reste une somme de mouvements ; une **pièce** = mouvements de même lo
 - **Chute** = pièce dont une entrée porte `stock_moves.remnant_source_move_id` (sortie d'origine,
   hors `$fillable`), **ou** dont le format diffère de celui de l'article (chute retrouvée à l'inventaire).
 - **Sorties sans géométrie** (écrites avant, ou écran tâche) : leur solde négatif est imputé aux
-  pièces au format de l'article d'abord, puis aux chutes ; la somme des pièces = stock de la ligne.
+  pièces **de leur lot** (format de l'article d'abord, puis chutes), le reste seulement aux autres
+  lots : la liste des pièces dit la même coulée que la tâche. La somme des pièces = stock de la ligne.
 - **Ligne de stock** : carte « Pièces en stock » et, dans la sortie, choix de la pièce + 2 chutes
   (X × Y, nombre). Sans pièce choisie, sortie d'avant inchangée ; chute sans pièce refusée.
   La sortie recopie la géométrie et le lot de la pièce, sous verrou de la ligne.
 - **Entrée de chute** : `typ_move` 5 (aucune liste de types touchée), même ligne, lot, traçabilité
   et tâche que la sortie, épaisseur de la pièce. Valeur = CUMP × surface chute / surface pièce
-  (passe par `StockService::createStockMove`) ; dimensions ou coût inconnus → sans valeur, CUMP intact.
+  (passe par `StockService::createStockMove`) ; dimensions ou coût inconnus → entrée à 0, valeur du
+  stock inchangée (CUMP dilué : une chute compte pour une pièce).
 - **Refus** (`DomainException`, flash `error` ou 422) : chute qui ne tient pas dans la pièce (rotation
   admise), chutes ≥ surface sortie, quantité > pièce, dimensions invalides, plus de 4 lignes.
 - **Dessin de la chute** (DXF / SVG, facultatif, `remnants[i][drawing]`) : sortie depuis la ligne de stock
@@ -2311,7 +2313,12 @@ simples devis / factures ? Rien n'existe aujourd'hui hors ce qui est marqué « 
 
 #### Stock — suite de la refonte
 - **Stock projeté** (courbe temporelle physique + PO en attente − réservations) : algo `projectionForProduct(daysHorizon)`, colonne "Rupture prévue à J+X" sur écran Statut du stock, courbe chart.js sur fiche produit
-- **Bug 3 — CUMP dirty read** : `StockCalculationService::recalculateAndPersist()` fait `lockForUpdate` sur SLP puis appelle `getCurrentStockMove()` en 2 sous-requêtes hors lock → réécrire en un SQL agrégé unique dans le lock
+- ✅ **Bug 3 — CUMP** (corrigé 2026-11-28) : `recalculateAndPersist()` comptait l'entrée déjà écrite
+  dans le stock « d'avant » (5 × 100 € sur stock vide → CUMP 50). Désormais stock sans l'entrée
+  (`$incomingMoveId`), une somme SQL sous verrou, `createStockMove` en transaction ; stock nul ou
+  négatif avant → prix d'entrée (gardé si l'entrée est à 0). Aucune reprise des CUMP existants : le
+  stock n'était utilisé par aucun client à cette date.
+  Tests : `tests/Feature/Products/StockCumpTest.php`.
 - **Bug — sorting TOCTOU** : `StockLocationProductsController::sorting()` fait `canDispatch()` sans lock ni transaction, même schéma que le transfert avant fix (voir commit f29bad10)
 - **Bug — transfer.destination race** : `StockService::transfer()` fait un `firstOrCreate` sur la destination sans lock → race possible si deux transferts créent la même paire (stock_locations_id, products_id) simultanément
 - **Inventaire physique** : table `inventory_details` créée en 2021, jamais reliée à un contrôleur ni à une UI, `typ_move=1 "Inventories"` jamais émis. À activer complètement (comptage, écarts, régularisation)

@@ -241,7 +241,7 @@ class SheetRemnants
      * moyen de la ligne : la valeur du stock reste celle de la matière restante.
      *
      * Dimensions de la pièce inconnues → celles de l'article ; inconnues aussi →
-     * chute acceptée sans contrôle de taille, sans valeur (CUMP non touché).
+     * chute acceptée sans contrôle de taille, entrée à 0 (valeur du stock inchangée).
      *
      * @param  array<int, array{x_size: float, y_size: float, qty: int}>  $remnants
      * @return array<int, StockMove>
@@ -296,13 +296,14 @@ class SheetRemnants
                 'z_size'                     => $pieceZ,
             ];
 
-            if ($pieceArea !== null && $unitCost > 0) {
-                $data['component_price'] = round($unitCost * ($r['x_size'] * $r['y_size']) / $pieceArea, 3);
-                $move = $this->stockService->createStockMove($data);
-            } else {
-                // Sans valeur connue, ne pas tirer le CUMP vers zéro.
-                $move = StockMove::create($data);
-            }
+            // Valeur inconnue (dimensions de la pièce ou coût absents) : entrée à 0,
+            // CUMP recalculé comme toute entrée. La valeur du stock (qté × CUMP)
+            // reste celle d'avant la chute ; écrite hors CUMP, la chute était
+            // valorisée comme une pièce entière.
+            $data['component_price'] = ($pieceArea !== null && $unitCost > 0)
+                ? round($unitCost * ($r['x_size'] * $r['y_size']) / $pieceArea, 3)
+                : 0;
+            $move = $this->stockService->createStockMove($data);
 
             $move->forceFill(['remnant_source_move_id' => $exit->id, 'nest_id' => $exit->nest_id])->save();
 
@@ -451,27 +452,47 @@ class SheetRemnants
                 return $piece;
             })->values()->all();
 
-            $deficit = 0.0;
+            // Déficit par lot : une sortie sans géométrie rattachée à un lot (écran
+            // tâche, FIFO par lot) est prise sur les pièces de CE lot d'abord, pour
+            // que la liste des pièces dise la même coulée que la tâche. Ce qui reste
+            // (sortie sans lot, lot sans assez de pièces) passe aux autres lots.
+            $deficits = [];
             foreach ($pieces as $i => $p) {
                 if ($p['qty'] < 0) {
-                    $deficit -= $p['qty'];
+                    $batch = $p['batch_id'] ?? '';
+                    $deficits[$batch] = ($deficits[$batch] ?? 0.0) - $p['qty'];
                     $pieces[$i]['qty'] = 0.0;
                 }
             }
 
-            if ($deficit > self::EPSILON) {
-                $order = collect($pieces)->keys()->sortBy([
-                    fn ($a, $b) => $pieces[$a]['is_remnant'] <=> $pieces[$b]['is_remnant'],
-                    fn ($a, $b) => $pieces[$a]['first_id'] <=> $pieces[$b]['first_id'],
-                ]);
+            $order = collect($pieces)->keys()->sortBy([
+                fn ($a, $b) => $pieces[$a]['is_remnant'] <=> $pieces[$b]['is_remnant'],
+                fn ($a, $b) => $pieces[$a]['first_id'] <=> $pieces[$b]['first_id'],
+            ])->values();
+
+            $leftover = 0.0;
+            foreach ($deficits as $batch => $deficit) {
                 foreach ($order as $i) {
-                    $take = min($pieces[$i]['qty'], $deficit);
-                    $pieces[$i]['qty'] -= $take;
-                    $deficit -= $take;
                     if ($deficit <= self::EPSILON) {
                         break;
                     }
+                    if (($pieces[$i]['batch_id'] ?? '') !== $batch) {
+                        continue;
+                    }
+                    $take = min($pieces[$i]['qty'], $deficit);
+                    $pieces[$i]['qty'] -= $take;
+                    $deficit -= $take;
                 }
+                $leftover += max(0.0, $deficit);
+            }
+
+            foreach ($order as $i) {
+                if ($leftover <= self::EPSILON) {
+                    break;
+                }
+                $take = min($pieces[$i]['qty'], $leftover);
+                $pieces[$i]['qty'] -= $take;
+                $leftover -= $take;
             }
 
             return $pieces;
