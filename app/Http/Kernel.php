@@ -41,6 +41,8 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\CheckBanned::class,
             // Compte de poste atelier (workshop-kiosk) : écran de scan seulement.
             \App\Http\Middleware\RestrictWorkshopKiosk::class,
+            // Opérateur atelier seulement (workshop-only) : pages du bureau renvoyées vers /workshop.
+            \App\Http\Middleware\RestrictWorkshopOnly::class,
         ],
 
         'api' => [

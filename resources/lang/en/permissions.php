@@ -60,6 +60,7 @@ return [
         'affair-risk-close' => 'Close a critical risk of an affair risk register.',
         'quality-rework-order' => 'Launch a rework order from a non-conformity (tasks on the order line) and postpone the line delivery date.',
         'workshop-kiosk' => 'Shared workshop station account: only opens the scan screen, and every scan needs an operator badge. Give it only to a dedicated "Workshop station" role.',
+        'workshop-only' => 'Operator limited to the workshop interface (tablet screens): lands there at login whatever mode is chosen, and desktop pages send them back to the workshop. Give it only to an "Operator" role; an account without it keeps the desktop / workshop choice.',
         'production-times-view' => 'See planned times, logged time, OEE and progress on the task screen when the "Hide times and progress" option is on.',
     ],
 ];

@@ -60,6 +60,7 @@ return [
         'affair-risk-close' => 'Ein kritisches Risiko im Risikoregister eines Projekts schließen.',
         'quality-rework-order' => 'Aus einer Abweichung einen Nacharbeitsauftrag starten (Aufgaben auf der Auftragsposition) und den Liefertermin der Position verschieben.',
         'workshop-kiosk' => 'Gemeinsames Werkstatt-Terminalkonto: öffnet nur den Scan-Bildschirm, und jede Zeiterfassung erfordert den Ausweis eines Bedieners. Nur einer eigenen Rolle „Werkstatt-Terminal“ zuweisen.',
+        'workshop-only' => 'Bediener nur für die Werkstattoberfläche (Tablet-Bildschirme): landet beim Anmelden dort, unabhängig vom gewählten Modus, und Desktop-Seiten leiten ihn zur Werkstatt zurück. Nur einer Rolle „Bediener“ zuweisen; ein Konto ohne dieses Recht behält die Wahl Desktop / Werkstatt.',
         'production-times-view' => 'Vorgabezeiten, gebuchte Zeit, OEE und Fortschritt auf dem Aufgabenbildschirm sehen, wenn die Option „Zeiten und Fortschritt ausblenden“ aktiv ist.',
     ],
 ];

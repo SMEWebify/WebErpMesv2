@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\RestrictWorkshopOnly;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Http\Request;
@@ -36,7 +37,8 @@ class AuthenticatedSessionController extends Controller
         // Mode atelier choisi explicitement au login : il l'emporte sur la page
         // mémorisée avant la connexion (url.intended), sinon une page de bureau
         // rechargée après une déconnexion renverrait l'opérateur hors de l'atelier.
-        if ($request->input('modeView') === 'workshop') {
+        // Un opérateur « atelier seulement » y va quel que soit le mode choisi.
+        if ($request->input('modeView') === 'workshop' || RestrictWorkshopOnly::applies($request->user())) {
             $request->session()->forget('url.intended');
 
             return redirect()->to(RouteServiceProvider::WORKSHOP);

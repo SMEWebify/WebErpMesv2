@@ -1341,6 +1341,11 @@ Contrat commun dans `docs/pointage-scan.md` (codes `N2P:{of}*{ligne}*{op}*{seq}`
   `App\Services\Production\ScanStation` + `TaskExecution` (mêmes activités que l'écran tâche).
 - **Badges** `users.badge_code` (RH, masqué, effacé par l'anonymisation) ; compte de poste
   `workshop-kiosk` enfermé sur l'écran de scan (`RestrictWorkshopKiosk`), badge obligatoire.
+- **Opérateur atelier seulement** : permission `workshop-only` (donnée à personne, rôle « Opérateur ») →
+  `/workshop` à la connexion quel que soit le mode choisi, pages du bureau (navigation GET `text/html`)
+  renvoyées vers l'atelier (`RestrictWorkshopOnly`, écran tâche du bureau → son équivalent atelier).
+  Affichage seulement : AJAX et formulaires passent, chaque route garde ses droits. Sans la permission,
+  choix bureau / atelier inchangé. Tests : `tests/Feature/Production/WorkshopOnlyTest.php`.
 - Tests : `tests/Feature/IntegrationInboundTest.php`, `tests/Feature/Production/{ScanStation,ProductionSheetScanCode}Test.php`.
 
 ## Dossier de fin de fabrication (BL et facture bloqués)
