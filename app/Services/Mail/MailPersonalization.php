@@ -30,7 +30,8 @@ class MailPersonalization
 
         return [
             '{code}'        => (string) ($document->code ?? ''),
-            '{libelle}'     => (string) ($document->label ?? ''),
+            // Une piste n'a pas de libellé : l'objet de l'e-mail reçu en tient lieu.
+            '{libelle}'     => (string) ($document->label ?? $document->subject ?? ''),
             '{client}'      => (string) ($document->companie?->label ?? ''),
             '{contact}'     => $contact
                 ? trim(implode(' ', array_filter([$contact->civility, $contact->first_name, $contact->name])))

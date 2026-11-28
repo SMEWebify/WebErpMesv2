@@ -9,6 +9,7 @@ use Illuminate\Support\Number;
 use App\Models\User;
 use App\Models\Workflow\Quotes;
 use App\Models\Workflow\Leads;
+use App\Models\Workflow\Opportunities;
 use App\Models\Workflow\Orders;
 use App\Models\Workflow\Deliverys;
 use App\Models\Workflow\Invoices;
@@ -707,12 +708,21 @@ class CompaniesController extends Controller
             \App\Models\Workflow\CreditNotes::class       => ['invoices-menu', 'credit.notes.show'],
             Purchases::class                              => ['purchases-menu', 'purchases.show'],
             \App\Models\Purchases\PurchasesQuotation::class => ['purchases-menu', 'purchases.quotations.show'],
+            Leads::class                                  => ['leads-menu', 'leads.show'],
+            Opportunities::class                          => ['opportunities-menu', 'opportunities.show'],
         ])->filter(fn ($rule) => auth()->user()->can($rule[0]));
 
         if ($mailed->isNotEmpty()) {
             \App\Models\EmailLog::query()
                 ->whereHasMorph('emailable', $mailed->keys()->all(), fn ($q) => $q->where('companies_id', $companyId))
-                ->with('emailable:id,code')
+                // Piste et opportunité n'ont pas de numéro : nommées par leur objet / libellé.
+                ->with(['emailable' => fn ($morph) => $morph->constrain(
+                    $mailed->keys()->mapWithKeys(fn ($class) => [$class => fn ($q) => $q->select(match ($class) {
+                        Leads::class         => ['id', 'subject'],
+                        Opportunities::class => ['id', 'label'],
+                        default              => ['id', 'code'],
+                    })])->all()
+                )])
                 ->latest('id')
                 ->limit(200)
                 ->get()
@@ -720,7 +730,7 @@ class CompaniesController extends Controller
                     $items->push([
                         'type'   => 'email',
                         'id'     => $mail->id,
-                        'code'   => $mail->emailable?->code,
+                        'code'   => $mail->emailable?->code ?? $mail->emailable?->label ?? $mail->emailable?->subject,
                         'label'  => trim($mail->subject . ' → ' . $mail->to),
                         'statu'  => $mail->status,
                         'amount' => null,

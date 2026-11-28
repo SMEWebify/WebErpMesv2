@@ -64,6 +64,7 @@
                 @include('include.ai-rewrite-rich', ['target' => 'message', 'personal' => true])
             </div>
 
+            @if($hasPdf ?? true)
             <div class="mb-3">
                 <div class="form-check form-switch">
                     <input type="hidden" name="attach_pdf" value="0">
@@ -82,6 +83,7 @@
                     </a>
                 @endif
             </div>
+            @endif
 
             <div class="mb-3">
                 <label for="attachment">{{ __('general_content.attachment_trans_key') }}

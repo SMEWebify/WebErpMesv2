@@ -85,6 +85,12 @@ class Leads extends Model
         return $this->morphToMany(File::class, 'fileable')->withPivot(['role', 'is_primary']);
     }
 
+    // E-mails envoyés depuis la fiche
+    public function emailLogs()
+    {
+        return $this->morphMany(\App\Models\EmailLog::class, 'emailable');
+    }
+
     // Relationship with the lead associated with the Opportunities
     public function Opportunity()
     {

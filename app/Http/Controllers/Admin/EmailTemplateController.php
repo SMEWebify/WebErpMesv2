@@ -54,6 +54,14 @@ class EmailTemplateController extends Controller
     {
         $documentTypes = [];
 
+        if (auth()->user()->can('leads-menu')) {
+            $documentTypes['lead'] = 'general_content.lead_trans_key';
+        }
+
+        if (auth()->user()->can('opportunities-menu')) {
+            $documentTypes['opportunity'] = 'general_content.opportunity_trans_key';
+        }
+
         if (auth()->user()->can('quotes-menu')) {
             $documentTypes['quote'] = 'general_content.quote_trans_key';
         }

@@ -68,6 +68,12 @@ class Opportunities extends Model
         return $this->belongsTo(CompaniesContacts::class, 'companies_contacts_id');
     }
 
+    // E-mails envoyés depuis la fiche
+    public function emailLogs()
+    {
+        return $this->morphMany(\App\Models\EmailLog::class, 'emailable');
+    }
+
     // Relationship with the adresse associated with the Opportunities
     public function adresse()
     {

@@ -163,7 +163,9 @@ $leadSteps = json_encode([
           {{ __('inbound_leads.new_quote') }}
         </button>
       </form>
+      <p class="mt-2 mb-0"><x-ButtonTextEmail route="{{ route('email.create', ['type' => 'lead', 'id' => $Lead->id]) }}" /></p>
     </x-adminlte-card>
+    @include('include.email-list', ['mailsList' => $Lead->emailLogs])
   </div>
 </div>
 @stop

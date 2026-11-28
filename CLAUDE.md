@@ -138,7 +138,6 @@ ne sait pas lire) dans `<x-FormTextareaComment>`, sous les éditeurs riches (`in
 et `ReadAloudButton.jsx` dans le lecteur d'e-mails de la GED. Tests : `tests/Feature/ReadAloudTest.php`,
 `resources/js/tests/lib/readAloud.test.js`.
 
-
 ## Commandes Artisan
 
 ### Commandes métier custom
@@ -851,7 +850,10 @@ d'IA est configuré (`QuoteDictation::isAvailable()`). `components/quotes/QuoteD
 ## E-mails des documents : variables et signature
 
 `App\Services\Mail\MailPersonalization`, appelé par `EmailController::create` (devis, commande,
-BL, facture, avoir, achats) et `InvoiceReminderService::preview` (relances). Tout est remplacé
+BL, facture, avoir, achats, piste, opportunité) et `InvoiceReminderService::preview` (relances).
+Piste et opportunité (`EmailController::WITHOUT_PDF`) : aucun PDF joint, `leads-menu` /
+`opportunities-menu` exigés, objet = objet du mail reçu / libellé, destinataire de repli
+`leads.sender_email` ; listées dans l'historique de la société. Tout est remplacé
 **à l'ouverture** de l'écran d'envoi : l'éditeur montre ce qui partira, rien n'est recalculé à l'envoi.
 - **Variables** : `{code}`, `{libelle}`, `{client}`, `{contact}`, `{utilisateur}`, `{entreprise}`,
   `{signature}` (échappées en HTML ; inconnue = laissée telle quelle). Objet sans `{code}` : numéro

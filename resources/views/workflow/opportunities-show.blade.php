@@ -178,6 +178,7 @@ $lossDialog = app(\App\Services\Workflow\LossReasonRecorder::class)->dialog($Opp
                   {{ __('general_content.new_quote_trans_key') }}
                 </a>
               </p>
+              <p><x-ButtonTextEmail route="{{ route('email.create', ['type' => 'opportunity', 'id' => $Opportunity->id]) }}" /></p>
               @forelse($Opportunity->Quotes as $Quote)
                 <hr>
                 <x-QuoteButton id="{{ $Quote->id }}" code="{{ $Quote->code }}"  />
@@ -186,6 +187,7 @@ $lossDialog = app(\App\Services\Workflow\LossReasonRecorder::class)->dialog($Opp
               {{ __('general_content.no_data_trans_key') }}
               @endforelse
             </x-adminlte-card>
+            @include('include.email-list', ['mailsList' => $Opportunity->emailLogs])
           </div>
         </div>
       </div>   

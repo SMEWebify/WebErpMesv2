@@ -77,6 +77,23 @@ class CompanyEmailJournalTest extends TestCase
         $this->assertSame([], collect($this->timeline())->where('type', 'email')->values()->all());
     }
 
+    public function test_e_mail_sent_from_a_lead_is_listed_under_its_subject(): void
+    {
+        $this->user->givePermissionTo('leads-menu');
+        $contact = \App\Models\Companies\CompaniesContacts::factory()->create(['companies_id' => $this->company->id]);
+        $address = \App\Models\Companies\CompaniesAddresses::factory()->create(['companies_id' => $this->company->id]);
+        $lead = Leads::create([
+            'companies_id' => $this->company->id, 'companies_contacts_id' => $contact->id, 'companies_addresses_id' => $address->id,
+            'source' => 'E-mail', 'subject' => 'Matrices LVD',
+        ]);
+        $this->mail($lead);
+
+        $email = collect($this->timeline())->firstWhere('type', 'email');
+
+        $this->assertSame('Matrices LVD', $email['code']);
+        $this->assertSame(route('leads.show', $lead->id), $email['url']);
+    }
+
     public function test_lead_is_named_by_its_subject(): void
     {
         $this->user->givePermissionTo('leads-menu');

@@ -22,6 +22,17 @@ class EmailController extends Controller
         'creditnote'         => \App\Models\Workflow\CreditNotes::class,
         'purchase'           => \App\Models\Purchases\Purchases::class,
         'purchase-quotation' => \App\Models\Purchases\PurchasesQuotation::class,
+        'lead'               => \App\Models\Workflow\Leads::class,
+        'opportunity'        => \App\Models\Workflow\Opportunities::class,
+    ];
+
+    /**
+     * Fiches CRM : pas de document à joindre, un simple e-mail au contact.
+     * Ouvertes seulement aux porteurs du menu du module.
+     */
+    private const WITHOUT_PDF = [
+        'lead'        => 'leads-menu',
+        'opportunity' => 'opportunities-menu',
     ];
 
     public function __construct(private readonly DocumentPdfService $pdfService) {}
@@ -35,15 +46,18 @@ class EmailController extends Controller
         $model = $this->models[$type]::findOrFail($id);
         $this->guardSendable($type, $model);
 
-        $contactMail = $model->contact->mail ?? null;
+        // Une piste reçue par e-mail sans contact renseigné : on répond à l'expéditeur.
+        $contactMail = $model->contact->mail ?? $model->sender_email ?? null;
         $emailTemplate = EmailTemplate::where('document_type', $type)->first();
         $values = MailPersonalization::documentValues($model, Auth::user());
 
         // Un objet sans {code} reçoit le numéro à la suite, comme avant les variables.
+        // Piste et opportunité n'ont pas de numéro : leur libellé (objet du mail reçu) sert d'objet.
+        $code = $model->code ?? null;
         $object = $emailTemplate
-            ? MailPersonalization::replace($emailTemplate->subject, $values, html: false)
-                . (str_contains($emailTemplate->subject, '{code}') ? '' : ' ' . $model->code)
-            : $model->code;
+            ? trim(MailPersonalization::replace($emailTemplate->subject, $values, html: false)
+                . (str_contains($emailTemplate->subject, '{code}') || ! $code ? '' : ' ' . $code))
+            : ($code ?? $values['{libelle}']);
 
         $message = MailPersonalization::withSignature(
             MailPersonalization::replace($emailTemplate->content ?? '', $values, html: true),
@@ -52,9 +66,10 @@ class EmailController extends Controller
 
         session(['previous_url' => url()->previous()]);
 
-        $pdfPreviewUrl = $this->pdfPreviewUrl($type, $model);
+        $hasPdf = ! isset(self::WITHOUT_PDF[$type]);
+        $pdfPreviewUrl = $hasPdf ? $this->pdfPreviewUrl($type, $model) : null;
 
-        return view('emails.create', compact('model', 'type', 'object', 'message', 'contactMail', 'pdfPreviewUrl'));
+        return view('emails.create', compact('model', 'type', 'object', 'message', 'contactMail', 'pdfPreviewUrl', 'hasPdf'));
     }
 
     /**
@@ -92,7 +107,7 @@ class EmailController extends Controller
         // Génère le PDF avant l'envoi pour ne pas retenter à chaque échec SMTP.
         $pdfBytes    = null;
         $pdfFileName = null;
-        if ($request->boolean('attach_pdf', true)) {
+        if (! isset(self::WITHOUT_PDF[$type]) && $request->boolean('attach_pdf', true)) {
             try {
                 $pdfBytes    = $this->pdfService->render($model);
                 $pdfFileName = $this->pdfService->fileName($model);
@@ -158,6 +173,10 @@ class EmailController extends Controller
      */
     private function guardSendable(string $type, $model): void
     {
+        if (isset(self::WITHOUT_PDF[$type]) && ! Auth::user()?->can(self::WITHOUT_PDF[$type])) {
+            abort(403);
+        }
+
         if ($type === 'invoice' && (int) $model->statu === 1) {
             abort(403, __('general_content.invoice_draft_no_email_trans_key'));
         }
@@ -188,7 +207,7 @@ class EmailController extends Controller
      */
     public function previewPdf(string $type, int $id)
     {
-        if (! isset($this->models[$type])) {
+        if (! isset($this->models[$type]) || isset(self::WITHOUT_PDF[$type])) {
             abort(404);
         }
 
