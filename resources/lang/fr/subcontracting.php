@@ -59,6 +59,7 @@ return [
 
     'refused' => [
         'nothing_to_ship'          => 'Cette commande d\'achat n\'a plus de pièces à envoyer.',
+        'supplier_nothing_to_ship' => 'Ce fournisseur n\'a aucune opération sous-traitée commandée qui reste à envoyer.',
         'cancelled'                => 'Ce bon est annulé.',
         'other_company'            => 'L\'adresse ou le contact appartient à un autre tiers.',
         'not_candidate'            => 'Cette ligne d\'achat n\'est pas proposée : opération terminée, ligne reçue, commande annulée ou autre fournisseur.',
@@ -75,6 +76,8 @@ return [
     'filter'         => 'Filtrer',
     'all_suppliers'  => 'Tous les sous-traitants',
     'all_statuses'   => 'Tous les statuts',
+    'nothing_to_ship_any' => 'Aucun sous-traitant n\'a de pièces à envoyer : commandez d\'abord l\'opération (Demande d\'achat).',
+    'operations_count' => '{1} :count opération|[2,*] :count opérations',
     'create'         => 'Créer le bon',
     'add_line'       => 'Ajouter une opération',
     'no_candidate'   => 'Aucune autre opération à envoyer chez ce sous-traitant.',

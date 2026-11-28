@@ -53,13 +53,19 @@ class SubcontractShipments
      * Bon en préparation pour un fournisseur ; depuis une commande d'achat, ses lignes
      * sous-traitées sont reprises avec ce qui reste à envoyer.
      *
-     * @throws SubcontractShipmentException commande sans rien à envoyer
+     * Sans commande, le fournisseur doit avoir des pièces à envoyer : un bon vide ne se
+     * remplirait jamais (son fournisseur ne se change pas).
+     *
+     * @throws SubcontractShipmentException commande ou fournisseur sans rien à envoyer
      */
     public function create(int $companyId, User $by, ?Purchases $purchase = null): SubcontractShipment
     {
         $candidates = $purchase ? $this->candidates((int) $purchase->companies_id, (int) $purchase->id) : collect();
         if ($purchase && $candidates->isEmpty()) {
             throw new SubcontractShipmentException(__('subcontracting.refused.nothing_to_ship'), 422);
+        }
+        if (! $purchase && $this->candidates($companyId)->isEmpty()) {
+            throw new SubcontractShipmentException(__('subcontracting.refused.supplier_nothing_to_ship'), 422);
         }
         $companyId = $purchase ? (int) $purchase->companies_id : $companyId;
 
@@ -269,21 +275,21 @@ class SubcontractShipments
     }
 
     /**
-     * Lignes de commande d'achat sous-traitées d'un fournisseur où il reste des pièces
+     * Lignes de commande d'achat sous-traitées d'un fournisseur (tous si null) où il reste des pièces
      * à envoyer : commande non annulée, ligne pas entièrement reçue, opération de type 7
      * non terminée. Reste = commandé − déjà sur un bon préparé ou envoyé.
      *
      * @return Collection<int, array<string, mixed>>
      */
-    public function candidates(int $companyId, ?int $purchaseId = null): Collection
+    public function candidates(?int $companyId, ?int $purchaseId = null): Collection
     {
         $finished = Status::where('title', self::STATUS_FINISHED)->value('id');
 
         $lines = PurchaseLines::query()
-            ->select('purchase_lines.*')
+            ->select('purchase_lines.*', 'purchases.companies_id as supplier_id')
             ->join('purchases', 'purchases.id', '=', 'purchase_lines.purchases_id')
             ->whereNull('purchases.deleted_at')
-            ->where('purchases.companies_id', $companyId)
+            ->when($companyId !== null, fn ($q) => $q->where('purchases.companies_id', $companyId))
             ->where('purchases.statu', '!=', self::PURCHASE_CANCELLED)
             ->when($purchaseId, fn ($q) => $q->where('purchase_lines.purchases_id', $purchaseId))
             ->whereColumn('purchase_lines.receipt_qty', '<', 'purchase_lines.qty')
@@ -316,6 +322,7 @@ class SubcontractShipments
             return [
                 'purchase_line_id' => $line->id,
                 'purchase_id'      => $line->purchases_id,
+                'companies_id'     => (int) $line->supplier_id,
                 'purchase_code'    => $line->purchase?->code,
                 'task_id'          => $task->id,
                 'task_label'       => $this->taskLabel($task),
@@ -328,6 +335,19 @@ class SubcontractShipments
                 'unit_weight'      => $orderLine ? ($weights[$orderLine->id] ?? null) : null,
             ];
         })->filter(fn ($c) => $c['remaining'] > 0)->values();
+    }
+
+    /**
+     * Fournisseurs qui ont des pièces à envoyer, pour la création d'un bon : id => nombre
+     * d'opérations. Requêtes en nombre constant, quel que soit le nombre de fournisseurs.
+     *
+     * @return Collection<int, int>
+     */
+    public function suppliersToShip(): Collection
+    {
+        return $this->candidates(null)
+            ->groupBy('companies_id')
+            ->map(fn (Collection $rows) => $rows->pluck('task_id')->unique()->count());
     }
 
     /**

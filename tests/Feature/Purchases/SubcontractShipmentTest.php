@@ -183,7 +183,9 @@ class SubcontractShipmentTest extends TestCase
 
     public function test_an_empty_note_is_not_shipped(): void
     {
-        $shipment = $this->service->create((int) $this->supplier->id, $this->user);
+        $line = $this->purchaseLine($this->task());
+        $shipment = $this->service->create(0, $this->user, $line->purchase);
+        $this->service->removeLine($shipment->lines()->first());
 
         $this->post(route('purchases.subcontracting.ship', $shipment))->assertSessionHas('error');
         $this->assertTrue($shipment->fresh()->isDraft());
@@ -276,6 +278,7 @@ class SubcontractShipmentTest extends TestCase
 
     public function test_address_of_another_company_is_refused(): void
     {
+        $line = $this->purchaseLine($this->task());
         $shipment = $this->service->create((int) $this->supplier->id, $this->user);
         $other = CompaniesAddresses::factory()->create(['companies_id' => Companies::factory()->create()->id]);
 
@@ -283,7 +286,6 @@ class SubcontractShipmentTest extends TestCase
         $this->assertNotSame((int) $other->id, (int) $shipment->fresh()->companies_addresses_id);
 
         // Après l'envoi, le n° de suivi reste modifiable
-        $line = $this->purchaseLine($this->task());
         $this->service->addLine($shipment, $line->id, 2);
         $this->service->ship($shipment, $this->user);
         $this->post(route('purchases.subcontracting.update', $shipment), ['tracking_number' => 'XY123'])->assertSessionHas('success');
@@ -309,6 +311,25 @@ class SubcontractShipmentTest extends TestCase
         $pdf = $this->get(route('purchases.subcontracting.pdf', $shipment));
         $pdf->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $pdf->headers->get('Content-Type'));
+    }
+
+    public function test_a_supplier_with_nothing_to_ship_gets_no_note(): void
+    {
+        $idle = $this->supplier('Sans commande');
+        $this->purchaseLine($this->task());
+
+        $this->post(route('purchases.subcontracting.store'), ['companies_id' => $idle->id])->assertSessionHas('error');
+        $this->assertSame(0, SubcontractShipment::count());
+
+        // Seul le fournisseur qui a des pièces à envoyer est proposé à la création
+        $this->assertSame([(int) $this->supplier->id => 1], $this->service->suppliersToShip()->all());
+        $this->post(route('purchases.subcontracting.store'), ['companies_id' => $this->supplier->id])->assertRedirect();
+        $this->assertSame(1, SubcontractShipment::count());
+    }
+
+    public function test_creation_form_explains_when_nothing_is_to_ship(): void
+    {
+        $this->get(route('purchases.subcontracting'))->assertOk()->assertSee(__('subcontracting.nothing_to_ship_any'));
     }
 
     public function test_store_from_purchase_with_nothing_left_is_refused(): void

@@ -59,6 +59,7 @@ return [
 
     'refused' => [
         'nothing_to_ship'          => 'This purchase order has no parts left to ship.',
+        'supplier_nothing_to_ship' => 'This supplier has no ordered subcontracted operation left to ship.',
         'cancelled'                => 'This note is cancelled.',
         'other_company'            => 'The address or contact belongs to another company.',
         'not_candidate'            => 'This purchase line is not offered: operation finished, line received, order cancelled or other supplier.',
@@ -75,6 +76,8 @@ return [
     'filter'         => 'Filter',
     'all_suppliers'  => 'All subcontractors',
     'all_statuses'   => 'All statuses',
+    'nothing_to_ship_any' => 'No subcontractor has parts to ship: order the operation first (Purchase request).',
+    'operations_count' => '{1} :count operation|[2,*] :count operations',
     'create'         => 'Create note',
     'add_line'       => 'Add an operation',
     'no_candidate'   => 'No other operation to ship to this subcontractor.',

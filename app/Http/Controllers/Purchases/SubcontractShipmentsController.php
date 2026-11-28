@@ -41,10 +41,16 @@ class SubcontractShipmentsController extends Controller
             ->paginate(50)
             ->withQueryString();
 
+        // Création : seulement les fournisseurs qui ont des pièces à envoyer (id => opérations),
+        // même s'ils ne sont plus marqués fournisseurs (la commande d'achat existe)
+        $toShip = $this->shipments->suppliersToShip();
+
         return view('purchases/subcontract-shipments', [
             'shipments'   => $shipments,
             'outstanding' => $this->shipments->outstanding($companyId),
             'suppliers'   => Companies::where('statu_supplier', 2)->orderBy('label')->get(['id', 'code', 'label']),
+            'toShip'      => $toShip,
+            'shipSuppliers' => $toShip->isEmpty() ? collect() : Companies::whereIn('id', $toShip->keys())->orderBy('label')->get(['id', 'code', 'label']),
             'filters'     => ['companies_id' => $companyId, 'statu' => $statu],
         ]);
     }

@@ -123,20 +123,26 @@
       <form method="POST" action="{{ route('purchases.subcontracting.store') }}">
         <x-adminlte-card title="{{ __('subcontracting.new') }}" theme="secondary">
           @csrf
+          @if ($toShip->isEmpty())
+            <p class="text-body-secondary mb-0">{{ __('subcontracting.nothing_to_ship_any') }}</p>
+          @else
           <div class="mb-3">
             <label for="companies_id">{{ __('subcontracting.fields.supplier') }}</label>
             <select class="form-select @error('companies_id') is-invalid @enderror" name="companies_id" id="companies_id" required>
               <option value=""></option>
-              @foreach ($suppliers as $supplier)
-                <option value="{{ $supplier->id }}" @selected((int) old('companies_id', $filters['companies_id']) === $supplier->id)>{{ $supplier->code }} - {{ $supplier->label }}</option>
+              @foreach ($shipSuppliers as $supplier)
+                <option value="{{ $supplier->id }}" @selected((int) old('companies_id', $filters['companies_id']) === $supplier->id)>{{ $supplier->code }} - {{ $supplier->label }} ({{ trans_choice('subcontracting.operations_count', $toShip[$supplier->id], ['count' => $toShip[$supplier->id]]) }})</option>
               @endforeach
             </select>
             @error('companies_id')<span class="text-danger small">{{ $message }}</span>@enderror
           </div>
+          @endif
           <div class="form-text">{{ __('subcontracting.new_help') }}</div>
+          @if ($toShip->isNotEmpty())
           <x-slot name="footerSlot">
             <x-adminlte-button class="rounded-0" type="submit" label="{{ __('subcontracting.create') }}" theme="danger" icon="fas fa-lg fa-save"/>
           </x-slot>
+          @endif
         </x-adminlte-card>
       </form>
     </div>
