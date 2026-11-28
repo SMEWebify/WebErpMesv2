@@ -875,6 +875,9 @@ signature et relances appellent `DocumentPdfService::render($doc)` sans modèle,
 - **Vues client** (non versionnées) : `print/custom/{client}/` si `PDF_CUSTOM_CLIENT` est renseigné
   (local : `dcmetal`), puis `print/custom/` (déploiements d'avant) — `PdfThemeResolver::customView()`.
   Les modèles client passent alors dans `print/custom/{client}/layouts`. Le service est couvert par `SalesPdfLegacyRenderingTest` (mêmes références).
+  La fiche suiveuse suit la même règle (`print/custom/{client}/production-sheet`) ; `ProductionSheetBuilder`
+  fournit pour ces vues `orderLabel`, `orderComment`, `orderDate`, `quoteCode`, `followedBy` et, par
+  opération, `service_code / _label / _color` (ignorés par la fiche standard).
 - **Un modèle = un dossier** qui reprend les noms de fichier de `print/` :
   `print/layouts/{modèle}/pdf-sales.blade.php` (versionné) ou `print/custom/layouts/{modèle}/…`
   (client, non versionné, prioritaire fichier par fichier). Proposé pour un document dès que

@@ -95,7 +95,9 @@ class PrintController extends Controller
      */
     public function printOrderManufacturingInstruction(Orders $Document, ProductionSheetBuilder $builder)
     {
-        $pdf = PDF::loadView('print/production-sheet', $builder->build($Document));
+        // Vue client (print/custom/{client}/production-sheet) si elle existe, sinon la fiche standard.
+        $view = app(PdfThemeResolver::class)->customView('print/production-sheet') ?? 'print/production-sheet';
+        $pdf = PDF::loadView($view, $builder->build($Document));
 
         return $pdf->stream(sprintf(
             __('production_sheet.file_name'),

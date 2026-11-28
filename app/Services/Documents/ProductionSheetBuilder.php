@@ -42,7 +42,7 @@ class ProductionSheetBuilder
                 'files',
                 'Unit:id,label',
                 'OrderLineDetails',
-                'TechnicalCut.service:id,code,label',
+                'TechnicalCut.service:id,code,label,color',
                 'TechnicalCut.machineResource:methods_ressources.id,code,label',
                 'TechnicalCut.weldingProcedure:id,code,revision,label',
                 'BOM.Component:id,code,label',
@@ -73,6 +73,12 @@ class ProductionSheetBuilder
             'sheets' => $sheets,
             'totalRequired' => (float) $sheets->sum('qty'),
             'totalDelivered' => (float) $sheets->sum('delivered_qty'),
+            // Lus seulement par les vues client (print/custom/{client}/production-sheet).
+            'orderLabel' => $order->label,
+            'orderComment' => $order->comment,
+            'orderDate' => $order->created_at,
+            'quoteCode' => $order->Quote?->code,
+            'followedBy' => $order->UserManagement?->name,
         ];
     }
 
@@ -137,14 +143,20 @@ class ProductionSheetBuilder
             'finishing' => $details?->finishing,
             'cad_file' => $details?->cad_file,
             'notes' => $details?->internal_comment,
-            'image_src' => $this->gedImage($line->files) ?? $this->gedImage($line->Product?->files)
+            'image_src' => $imageSrc = $this->gedImage($line->files) ?? $this->gedImage($line->Product?->files)
                 ?? $this->image($details?->picture, $line->Product),
+            // Miniature du plan (PDF compris, files.thumbnail_path) quand aucune image
+            // n'a été trouvée. Lue seulement par les vues client.
+            'plan_thumbnail_src' => $imageSrc === null ? app(PlanThumbnail::class)->forLine($line) : null,
             'planned_start' => $operations->pluck('start_date')->filter()->sort()->first(),
             'planned_end' => $operations->pluck('end_date')->filter()->sort()->last(),
             'operations' => $operations->map(fn (Task $task) => [
                 'ordre' => $task->ordre,
                 'label' => $task->label,
                 'service' => $task->service?->code ?: $task->service?->label,
+                'service_code' => $task->service?->code,
+                'service_label' => $task->service?->label,
+                'service_color' => $task->service?->color,
                 'workcenter' => $task->machineResource->first()?->label ?: $task->service?->label,
                 // Stockage en heures (TimeDisplay) : la fiche affiche en h/min.
                 'planned_time_min' => (float) $task->TotalTime() * 60,
