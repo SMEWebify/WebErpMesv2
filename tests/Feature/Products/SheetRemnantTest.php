@@ -291,12 +291,195 @@ class SheetRemnantTest extends TestCase
             'qty' => 1, 'component_id' => $slp->products_id,
         ])->assertOk();
 
-        // La tâche enregistre la coulée A (FIFO) : c'est la chute A qui sort, la tôle B reste.
-        $this->assertSame($batchA->id, (int) StockMove::where('typ_move', 2)->sole()->batch_id);
+        // La tâche prend la tôle entière (coulée B) plutôt que la chute plus ancienne
+        // de la coulée A, et la sortie dit laquelle : lot et format recopiés.
+        $exit = StockMove::where('typ_move', 2)->sole();
+        $this->assertSame($batchB->id, (int) $exit->batch_id);
+        $this->assertSame('LOT-B', $exit->tracability);
+        $this->assertEquals([1500.0, 3000.0], [(float) $exit->x_size, (float) $exit->y_size]);
+        $pieces = $this->pieces($slp);
+        $this->assertCount(1, $pieces);
+        $this->assertSame($batchA->id, $pieces[0]['batch_id']);
+        $this->assertTrue($pieces[0]['is_remnant']);
+    }
+
+    private function componentTask(StockLocationProducts $slp): Task
+    {
+        return Task::factory()->create([
+            'quote_lines_id' => null, 'order_lines_id' => null, 'products_id' => null, 'sub_assembly_id' => null,
+            'component_id' => $slp->products_id,
+        ]);
+    }
+
+    public function test_a_stock_withdrawal_is_not_a_good_parts_declaration(): void
+    {
+        $slp = $this->sheetLine(2);
+        $task = $this->componentTask($slp);
+
+        $this->postJson(route('production.task.statu.api.good_qty_stock', ['id' => $task->id]), [
+            'qty' => 1, 'component_id' => $slp->products_id,
+        ])->assertOk()
+            ->assertJson(['negative_stock' => false, 'withdrawn' => 1])
+            ->assertJsonPath('message', __('stock_remnants.task_withdraw_done', ['qty' => '1']));
+
+        $this->assertSame(0, \App\Models\Planning\TaskActivities::where('task_id', $task->id)->count());
+        $this->assertEquals(0, $task->fresh()->getTotalLogGoodQt());
+    }
+
+    public function test_a_withdrawal_without_stock_is_refused_and_records_nothing(): void
+    {
+        $slp = $this->sheetLine(0);
+        $task = $this->componentTask($slp);
+
+        $this->postJson(route('production.task.statu.api.good_qty_stock', ['id' => $task->id]), [
+            'qty' => 1, 'component_id' => $slp->products_id,
+        ])->assertStatus(422)->assertJsonPath('message', __('stock_remnants.task_withdraw_none'));
+
+        $this->assertSame(0, StockMove::where('typ_move', 2)->count());
+        $this->assertSame(0, \App\Models\Planning\TaskActivities::where('task_id', $task->id)->count());
+    }
+
+    public function test_a_partial_withdrawal_says_how_much_was_taken_out(): void
+    {
+        $slp = $this->sheetLine(1);
+        $task = $this->componentTask($slp);
+
+        $this->postJson(route('production.task.statu.api.good_qty_stock', ['id' => $task->id]), [
+            'qty' => 3, 'component_id' => $slp->products_id,
+        ])->assertOk()
+            ->assertJson(['negative_stock' => true, 'withdrawn' => 1])
+            ->assertJsonPath('message', __('stock_remnants.task_withdraw_partial', ['done' => '1', 'qty' => '3']));
+    }
+
+    public function test_only_the_component_of_the_task_can_be_taken_out(): void
+    {
+        $slp = $this->sheetLine(2);
+        $other = $this->sheetLine(2);
+        $task = $this->componentTask($slp);
+
+        $this->postJson(route('production.task.statu.api.good_qty_stock', ['id' => $task->id]), [
+            'qty' => 1, 'component_id' => $other->products_id,
+        ])->assertStatus(422);
+
+        $this->assertSame(0, StockMove::where('typ_move', 2)->count());
+    }
+
+    public function test_the_task_screen_takes_an_offcut_only_when_no_full_piece_is_left(): void
+    {
+        $slp = $this->sheetLine(1);
+        $this->sortPiece($slp, $this->pieces($slp)[0]['key'], 1, [['x_size' => 1500, 'y_size' => 2000]]);
+        $task = Task::factory()->create([
+            'quote_lines_id' => null, 'order_lines_id' => null, 'products_id' => null, 'sub_assembly_id' => null,
+            'component_id' => $slp->products_id,
+        ]);
+
+        $this->postJson(route('production.task.statu.api.good_qty_stock', ['id' => $task->id]), [
+            'qty' => 1, 'component_id' => $slp->products_id,
+        ])->assertOk();
+
+        $exit = StockMove::where('typ_move', 2)->sole();
+        $this->assertEquals([1500.0, 2000.0], [(float) $exit->x_size, (float) $exit->y_size]);
+        $this->assertSame([], $this->pieces($slp));
+    }
+
+    public function test_an_exit_without_geometry_is_taken_from_the_pieces_of_its_own_batch(): void
+    {
+        $product = Products::factory()->create();
+        $batchA = Batch::create(['code' => 'LOT-A', 'product_id' => $product->id]);
+        $batchB = Batch::create(['code' => 'LOT-B', 'product_id' => $product->id]);
+        $slp = $this->sheetLine(1, $batchA);
+        StockMove::create([
+            'user_id' => $this->user->id, 'qty' => 1, 'stock_location_products_id' => $slp->id, 'typ_move' => 3,
+            'x_size' => 1500, 'y_size' => 3000, 'z_size' => 10, 'batch_id' => $batchB->id, 'tracability' => 'LOT-B',
+        ]);
+        $pieceA = collect($this->pieces($slp))->firstWhere('batch_id', $batchA->id);
+        $this->sortPiece($slp, $pieceA['key'], 1, [['x_size' => 1000, 'y_size' => 1000]]);
+
+        // Sortie manuelle de la coulée A, sans format : c'est la chute A qui part, pas la tôle B.
+        StockMove::create([
+            'user_id' => $this->user->id, 'qty' => 1, 'stock_location_products_id' => $slp->id, 'typ_move' => 6,
+            'batch_id' => $batchA->id, 'tracability' => 'LOT-A',
+        ]);
+
         $pieces = $this->pieces($slp);
         $this->assertCount(1, $pieces);
         $this->assertSame($batchB->id, $pieces[0]['batch_id']);
         $this->assertFalse($pieces[0]['is_remnant']);
+    }
+
+    // ------------------------------------------------------------------
+    // Barres / tubes : chute en longueur seule
+    // ------------------------------------------------------------------
+
+    private function barLine(): StockLocationProducts
+    {
+        $service = MethodsServices::factory()->create(['type' => 3]);
+        $family = MethodsFamilies::factory()->create(['methods_services_id' => $service->id, 'nest_type' => 'bar']);
+        $product = Products::factory()->create([
+            'methods_families_id' => $family->id, 'material' => 'S235', 'thickness' => 0,
+            'x_size' => 6000, 'y_size' => 40, 'z_size' => 40,
+        ]);
+        $slp = StockLocationProducts::factory()->create(['products_id' => $product->id]);
+        StockMove::create([
+            'user_id' => $this->user->id, 'qty' => 2, 'stock_location_products_id' => $slp->id, 'typ_move' => 3,
+            'x_size' => 6000, 'y_size' => 40, 'z_size' => 40,
+        ]);
+
+        return $slp;
+    }
+
+    public function test_a_bar_offcut_is_entered_by_its_length_only(): void
+    {
+        $slp = $this->barLine();
+
+        $this->sortPiece($slp, $this->pieces($slp)[0]['key'], 1, [['x_size' => 2500, 'y_size' => '']])
+            ->assertSessionHas('success');
+
+        $offcut = StockMove::whereNotNull('remnant_source_move_id')->sole();
+        $this->assertEquals([2500.0, 40.0, 40.0], [(float) $offcut->x_size, (float) $offcut->y_size, (float) $offcut->z_size]);
+        $this->assertSame([
+            ['6000 × 40 × 40', 'entière', 1.0],
+            ['2500 × 40 × 40', 'chute', 1.0],
+        ], $this->summary($slp));
+    }
+
+    public function test_the_task_screen_takes_a_bar_offcut_by_its_length(): void
+    {
+        $slp = $this->barLine();
+        $task = Task::factory()->create([
+            'quote_lines_id' => null, 'order_lines_id' => null, 'products_id' => null, 'sub_assembly_id' => null,
+            'component_id' => $slp->products_id,
+        ]);
+
+        $this->assertTrue($this->getJson(route('production.task.statu.api.show', ['id' => $task->id]))->json('component.is_bar'));
+
+        $this->postJson(route('production.task.statu.api.good_qty_stock', ['id' => $task->id]), [
+            'qty' => 1, 'component_id' => $slp->products_id,
+            'remnants' => [['x_size' => 1800]],
+        ])->assertOk();
+
+        $offcut = StockMove::whereNotNull('remnant_source_move_id')->sole();
+        $this->assertEquals([1800.0, 40.0], [(float) $offcut->x_size, (float) $offcut->y_size]);
+    }
+
+    public function test_the_stock_line_page_of_a_bar_asks_for_the_length(): void
+    {
+        $slp = $this->barLine();
+
+        $this->get(route('products.stockline.show', ['id' => $slp->id]))
+            ->assertOk()
+            ->assertSee(__('stock_remnants.remnants_hint_bar'))
+            ->assertDontSee('name="remnants[0][y_size]"', false);
+    }
+
+    public function test_a_sheet_offcut_still_needs_both_dimensions(): void
+    {
+        $slp = $this->sheetLine(1);
+
+        $this->sortPiece($slp, $this->pieces($slp)[0]['key'], 1, [['x_size' => 1000, 'y_size' => '']])
+            ->assertSessionHas('error', __('stock_remnants.invalid_dimensions'));
+
+        $this->assertSame(1, StockMove::count());
     }
 
     public function test_an_offcut_of_unknown_value_leaves_the_stock_value_unchanged(): void

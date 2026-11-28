@@ -14,6 +14,8 @@ return [
     'piece_hint'         => 'Die Wahl des Teils ermöglicht es, sein Restblech wieder einzulagern.',
     'remnants_title'     => 'Wieder einzulagernde Restbleche',
     'remnants_hint'      => 'Abmessungen der wiederverwendbaren rechteckigen Restbleche (mm). Ein L-förmiges Restblech wird als zwei Rechtecke erfasst. Leer lassen, wenn keine vorhanden sind.',
+    'remnants_hint_bar'  => 'Länge der wiederverwendbaren Stangenreste (mm); das Profil ist das des Artikels. Leer lassen, wenn keine vorhanden sind.',
+    'length'             => 'Länge',
     'remnant_n'          => 'Restblech :n',
     'remnant_qty'        => 'Anz.',
     'remnant_entry'      => 'Restblech wieder eingelagert',
@@ -34,4 +36,8 @@ return [
     'drawing_invalid'      => 'Zeichnung des Restblechs: nur DXF- und SVG-Dateien sind zulässig.',
     'drawing_without_size' => 'Zeichnung des Restblechs: bitte auch die Abmessungen angeben.',
     'drawing_failed'       => 'Die Zeichnung des Restblechs konnte nicht gespeichert werden: es wurde nichts aus dem Lager entnommen. Bitte erneut versuchen.',
+    'task_withdraw_done'              => ':qty aus dem Lager entnommen.',
+    'task_withdraw_partial'           => 'Bestand nicht ausreichend: :done von :qty angeforderten entnommen.',
+    'task_withdraw_none'              => 'Kein Bestand für diese Komponente verfügbar: nichts wurde entnommen.',
+    'task_withdraw_wrong_component'   => 'Diese Komponente gehört nicht zur Aufgabe.',
 ];

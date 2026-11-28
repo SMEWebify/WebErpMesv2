@@ -14,6 +14,8 @@ return [
     'piece_hint'         => 'Choosing the piece lets you put its offcut back into stock.',
     'remnants_title'     => 'Offcuts to put back into stock',
     'remnants_hint'      => 'Size of the reusable rectangular offcuts (mm). An L-shaped offcut is entered as two rectangles. Leave empty if there is none.',
+    'remnants_hint_bar'  => 'Length of the reusable bar offcuts (mm); the profile is the one of the item. Leave empty if there is none.',
+    'length'             => 'Length',
     'remnant_n'          => 'Offcut :n',
     'remnant_qty'        => 'Qty',
     'remnant_entry'      => 'Offcut put back into stock',
@@ -34,4 +36,8 @@ return [
     'drawing_invalid'      => 'Offcut drawing: only DXF and SVG files are accepted.',
     'drawing_without_size' => 'Offcut drawing: enter the offcut size as well.',
     'drawing_failed'       => 'The offcut drawing could not be saved: nothing was taken out of stock. Try again.',
+    'task_withdraw_done'              => ':qty taken out of stock.',
+    'task_withdraw_partial'           => 'Not enough stock: :done taken out of :qty requested.',
+    'task_withdraw_none'              => 'No stock available for this component: nothing was taken out.',
+    'task_withdraw_wrong_component'   => 'This component is not the one of the task.',
 ];

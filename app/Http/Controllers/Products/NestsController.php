@@ -81,7 +81,7 @@ class NestsController extends Controller
                 $validated['piece'],
                 (float) $validated['sheet_qty'],
                 $parts,
-                $this->remnants->normalize($request->input('remnants'), $request->file('remnants')),
+                $this->remnants->normalize($request->input('remnants'), $request->file('remnants'), $slp->Product),
                 [
                     'name'          => $validated['name'],
                     'usage_percent' => $validated['usage_percent'] ?? null,

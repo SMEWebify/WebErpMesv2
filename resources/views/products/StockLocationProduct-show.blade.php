@@ -319,13 +319,19 @@
           </div>
           <div class="mb-3">
             <label>{{ __('stock_remnants.remnants_title') }}</label>
-            <div class="form-text mt-0 mb-1">{{ __('stock_remnants.remnants_hint') }}</div>
+            @php($isBar = \App\Services\Stock\SheetRemnants::isBar($Product))
+            <div class="form-text mt-0 mb-1">{{ __($isBar ? 'stock_remnants.remnants_hint_bar' : 'stock_remnants.remnants_hint') }}</div>
             @for ($i = 0; $i < 2; $i++)
             <div class="input-group input-group-sm mb-1">
               <span class="input-group-text">{{ __('stock_remnants.remnant_n', ['n' => $i + 1]) }}</span>
+              @if($isBar)
+              <input type="number" class="form-control" name="remnants[{{ $i }}][x_size]" placeholder="{{ __('stock_remnants.length') }}" min="0" step=".001" aria-label="{{ __('stock_remnants.length') }}">
+              <span class="input-group-text">mm</span>
+              @else
               <input type="number" class="form-control" name="remnants[{{ $i }}][x_size]" placeholder="X" min="0" step=".001" aria-label="X">
               <span class="input-group-text">×</span>
               <input type="number" class="form-control" name="remnants[{{ $i }}][y_size]" placeholder="Y" min="0" step=".001" aria-label="Y">
+              @endif
               <input type="number" class="form-control" style="max-width: 4.5rem" name="remnants[{{ $i }}][qty]" placeholder="1" min="1" step="1" aria-label="{{ __('stock_remnants.remnant_qty') }}">
             </div>
             <input type="file" class="form-control form-control-sm mb-2" name="remnants[{{ $i }}][drawing]" accept=".dxf,.svg"

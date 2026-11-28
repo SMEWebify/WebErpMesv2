@@ -839,21 +839,29 @@ function StockWithdrawalCard({ task, apiBase, onReload, trans }) {
     const [busy, setBusy] = useState(false);
     const [remnant, setRemnant] = useState({ x_size: '', y_size: '' });
     const [error, setError] = useState(null);
+    // Résultat de la dernière sortie : tout sorti (vert) ou stock insuffisant (orange).
+    const [notice, setNotice] = useState(null);
     const r = task.reservation;
     // Composant au format tôle : la chute peut être remise en stock.
     const isSheet = task.component?.x_size > 0 && task.component?.y_size > 0;
+    // Barre / tube : longueur seule, le serveur reprend le profil de l'article.
+    const isBar = !!task.component?.is_bar;
 
     async function handleSubmit(e) {
         e.preventDefault();
         if (qty <= 0) return;
         setBusy(true);
         setError(null);
+        setNotice(null);
         try {
             const body = { qty, component_id: task.component_id };
             if (isSheet && (remnant.x_size !== '' || remnant.y_size !== '')) {
                 body.remnants = [remnant];
             }
-            await apiFetch(`${apiBase}/${task.id}/good-qty-stock`, 'POST', body);
+            const res = await apiFetch(`${apiBase}/${task.id}/good-qty-stock`, 'POST', body);
+            if (res?.message) {
+                setNotice({ text: res.message, tone: res.negative_stock ? 'warning' : 'success' });
+            }
             setQty(0);
             setRemnant({ x_size: '', y_size: '' });
             onReload();
@@ -889,34 +897,56 @@ function StockWithdrawalCard({ task, apiBase, onReload, trans }) {
                 {isSheet && (
                     <div className="mt-2">
                         <div className="small text-body-secondary mb-1">{t('task_remnant_trans_key')}</div>
-                        <div className="ts-field">
-                            <input
-                                type="number"
-                                className="ts-input"
-                                min="0"
-                                step="any"
-                                placeholder="X"
-                                aria-label="X"
-                                title={t('task_remnant_hint_trans_key')}
-                                value={remnant.x_size}
-                                onChange={(e) => setRemnant({ ...remnant, x_size: e.target.value })}
-                            />
-                            <span className="align-self-center">×</span>
-                            <input
-                                type="number"
-                                className="ts-input"
-                                min="0"
-                                step="any"
-                                placeholder="Y"
-                                aria-label="Y"
-                                title={t('task_remnant_hint_trans_key')}
-                                value={remnant.y_size}
-                                onChange={(e) => setRemnant({ ...remnant, y_size: e.target.value })}
-                            />
-                        </div>
+                        {isBar ? (
+                            <div className="ts-field">
+                                <input
+                                    type="number"
+                                    className="ts-input"
+                                    min="0"
+                                    step="any"
+                                    placeholder={t('task_remnant_length_trans_key')}
+                                    aria-label={t('task_remnant_length_trans_key')}
+                                    title={t('task_remnant_hint_bar_trans_key')}
+                                    value={remnant.x_size}
+                                    onChange={(e) => setRemnant({ ...remnant, x_size: e.target.value })}
+                                />
+                                <span className="align-self-center">mm</span>
+                            </div>
+                        ) : (
+                            <div className="ts-field">
+                                <input
+                                    type="number"
+                                    className="ts-input"
+                                    min="0"
+                                    step="any"
+                                    placeholder="X"
+                                    aria-label="X"
+                                    title={t('task_remnant_hint_trans_key')}
+                                    value={remnant.x_size}
+                                    onChange={(e) => setRemnant({ ...remnant, x_size: e.target.value })}
+                                />
+                                <span className="align-self-center">×</span>
+                                <input
+                                    type="number"
+                                    className="ts-input"
+                                    min="0"
+                                    step="any"
+                                    placeholder="Y"
+                                    aria-label="Y"
+                                    title={t('task_remnant_hint_trans_key')}
+                                    value={remnant.y_size}
+                                    onChange={(e) => setRemnant({ ...remnant, y_size: e.target.value })}
+                                />
+                            </div>
+                        )}
                     </div>
                 )}
                 {error && <div className="text-danger small mt-1" role="alert">{error}</div>}
+                {notice && (
+                    <div className={`text-${notice.tone === 'warning' ? 'warning-emphasis' : 'success'} small mt-1`} role="status">
+                        {notice.text}
+                    </div>
+                )}
             </form>
             <ConsumedBatches batches={task.consumed_batches} trans={trans} />
         </Card>

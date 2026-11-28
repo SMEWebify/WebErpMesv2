@@ -305,7 +305,7 @@ class NestRecorder
                 $this->remnants->dispatchPiece($slp, $piece['key'], $qty, $this->remnants->normalize(array_map(
                     fn ($r) => ['x_size' => $r['width'] ?? null, 'y_size' => $r['height'] ?? null, 'qty' => $r['quantity'] ?? 1],
                     $remnants,
-                )), [
+                ), null, $slp->Product), [
                     'user_id'         => $user->id,
                     'typ_move'        => self::EXIT_TYPE,
                     'task_id'         => count($taskIds) === 1 ? $taskIds[0] : null,
@@ -445,7 +445,7 @@ class NestRecorder
         try {
             $this->remnants->putBack(
                 $exit,
-                $this->remnants->normalize($input),
+                $this->remnants->normalize($input, null, $exit->StockLocationProducts?->Product),
                 $consumed > 0 ? $consumed : (float) $exit->qty,
                 $nest->sheet_x,
                 $nest->sheet_y,

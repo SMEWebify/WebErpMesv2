@@ -338,7 +338,7 @@ class StockLocationProductsController extends Controller
         $remnants = app(SheetRemnants::class);
 
         try {
-            $rows = $remnants->normalize($request->input('remnants'), $request->file('remnants'));
+            $rows = $remnants->normalize($request->input('remnants'), $request->file('remnants'), $stockLocationProduct->Product);
             // Une chute sans pièce choisie ne saurait d'où elle vient.
             if (! $request->filled('piece')) {
                 if ($rows !== []) {

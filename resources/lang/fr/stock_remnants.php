@@ -14,6 +14,8 @@ return [
     'piece_hint'         => 'Choisir la pièce permet de remettre sa chute en stock.',
     'remnants_title'     => 'Chutes à remettre en stock',
     'remnants_hint'      => 'Dimensions des chutes rectangulaires réutilisables (mm). Une chute en L se déclare en deux rectangles. Laisser vide s\'il n\'y en a pas.',
+    'remnants_hint_bar'  => 'Longueur des chutes de barre réutilisables (mm), le profil est celui de l\'article. Laisser vide s\'il n\'y en a pas.',
+    'length'             => 'Longueur',
     'remnant_n'          => 'Chute :n',
     'remnant_qty'        => 'Nb',
     'remnant_entry'      => 'Chute remise en stock',
@@ -34,4 +36,8 @@ return [
     'drawing_invalid'      => 'Dessin de chute : seuls les fichiers DXF et SVG sont acceptés.',
     'drawing_without_size' => 'Dessin de chute : indiquer aussi les dimensions de la chute.',
     'drawing_failed'       => 'Le dessin de la chute n\'a pas pu être enregistré : rien n\'a été sorti du stock. Réessayez.',
+    'task_withdraw_done'              => ':qty sortie(s) du stock.',
+    'task_withdraw_partial'           => 'Stock insuffisant : :done sortie(s) sur :qty demandée(s).',
+    'task_withdraw_none'              => 'Aucun stock disponible pour ce composant : rien n\'a été sorti.',
+    'task_withdraw_wrong_component'   => 'Ce composant n\'est pas celui de la tâche.',
 ];

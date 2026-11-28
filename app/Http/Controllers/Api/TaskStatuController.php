@@ -10,6 +10,7 @@ use App\Models\Planning\TaskActivities;
 use App\Models\Planning\TaskResources;
 use App\Models\Methods\MethodsRessources;
 use App\Models\Products\Batch;
+use App\Models\Products\Products;
 use App\Models\Products\StockMove;
 use App\Models\Products\StockLocationProducts;
 use App\Models\Products\StockReservation;
@@ -69,7 +70,7 @@ class TaskStatuController extends Controller
             'OrderLines.Product',
             'OrderLines.files',
             'OrderLines.Product.files',
-            'Component',
+            'Component.family',
             'Component.files',
             'purchaseLines.purchase',
             'purchaseLines.purchaseReceiptLines',
@@ -214,6 +215,8 @@ class TaskStatuController extends Controller
                 // format de tôle : l'écran propose de remettre la chute en stock
                 'x_size'       => $task->Component->x_size !== null ? (float) $task->Component->x_size : null,
                 'y_size'       => $task->Component->y_size !== null ? (float) $task->Component->y_size : null,
+                // barre / tube : la chute se saisit en longueur seule
+                'is_bar'       => SheetRemnants::isBar($task->Component),
             ] : null,
             // navigation
             'previous_task'       => $previousTask,
@@ -510,8 +513,14 @@ class TaskStatuController extends Controller
         $componentId = (int) $request->component_id;
         $userId      = Auth::id();
 
+        // Seul le composant de la tâche se sort depuis cette tâche.
+        $task = Task::findOrFail($id);
+        if ((int) $task->component_id !== $componentId) {
+            return response()->json(['message' => __('stock_remnants.task_withdraw_wrong_component')], 422);
+        }
+
         try {
-            $remnants = app(SheetRemnants::class)->normalize($request->input('remnants'));
+            $remnants = app(SheetRemnants::class)->normalize($request->input('remnants'), null, Products::with('family')->find($componentId));
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -520,14 +529,28 @@ class TaskStatuController extends Controller
         // verrou pessimiste sur les StockLocationProducts + calcul du
         // disponible en un unique SUM agrégé sous ce verrou.
         try {
-            $negativeStock = $this->withdrawForTask($id, $qty, $componentId, $userId, $remnants);
+            $withdrawn = $this->withdrawForTask($id, $qty, $componentId, $userId, $remnants);
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        $this->taskService->recordTaskActivity($id, TaskActivities::TYPE_DECLARE_GOOD, $qty, 0);
+        // Une sortie de matière n'est pas une déclaration de pièces bonnes : aucune
+        // activité, le journal de la tâche liste déjà les mouvements de stock.
+        $format = fn (float $v) => rtrim(rtrim(number_format($v, 3, ',', ''), '0'), ',');
+        if ($withdrawn <= 0.0001) {
+            return response()->json(['message' => __('stock_remnants.task_withdraw_none')], 422);
+        }
 
-        return response()->json(['success' => true, 'negative_stock' => $negativeStock]);
+        $partial = $withdrawn + 0.0001 < $qty;
+
+        return response()->json([
+            'success'        => true,
+            'withdrawn'      => $withdrawn,
+            'negative_stock' => $partial,
+            'message'        => $partial
+                ? __('stock_remnants.task_withdraw_partial', ['done' => $format($withdrawn), 'qty' => $format($qty)])
+                : __('stock_remnants.task_withdraw_done', ['qty' => $format($withdrawn)]),
+        ]);
     }
 
     /**
@@ -535,9 +558,9 @@ class TaskStatuController extends Controller
      * ligne et le lot de la dernière sortie (pièce au format de l'article).
      *
      * @param  array<int, array{x_size: float, y_size: float, qty: int}>  $remnants
-     * @return bool vrai si le stock n'a pas suffi
+     * @return float quantité réellement sortie (moins que demandé si le stock n'a pas suffi)
      */
-    private function withdrawForTask(int $id, float $qty, int $componentId, ?int $userId, array $remnants): bool
+    private function withdrawForTask(int $id, float $qty, int $componentId, ?int $userId, array $remnants): float
     {
         return DB::transaction(function () use ($id, $qty, $componentId, $userId, $remnants) {
             $remaining = $qty;
@@ -564,15 +587,15 @@ class TaskStatuController extends Controller
                     continue;
                 }
 
-                // Une sortie par lot présent sur l'emplacement (le plus ancien d'abord) :
-                // la tâche garde ainsi la coulée consommée. Sans lot, une seule sortie.
-                foreach ($this->splitByBatch($stock->id, $toWithdraw) as [$batchId, $tracability, $part]) {
-                    $lastMove = StockMove::create([
+                // Une sortie par pièce prise (pièces entières d'abord, la plus ancienne en
+                // premier, puis les chutes) : la tâche garde la coulée consommée et la
+                // liste des pièces sait laquelle est partie. Sans lot ni format, une seule sortie.
+                foreach ($this->splitByPiece($stock, $toWithdraw) as [$attributes, $tracability, $part]) {
+                    $lastMove = StockMove::create($attributes + [
                         'user_id'                    => $userId,
                         'qty'                        => $part,
                         'stock_location_products_id' => $stock->id,
                         'task_id'                    => $id,
-                        'batch_id'                   => $batchId,
                         'tracability'                => $tracability,
                         'typ_move'                   => 2,
                     ]);
@@ -585,60 +608,52 @@ class TaskStatuController extends Controller
             if ($remnants !== []) {
                 if (! $lastMove) {
                     // Rien n'est sorti : pas de pièce d'où viendrait la chute.
-                    throw new \DomainException(__('stock_remnants.piece_not_found'));
+                    throw new \DomainException(__('stock_remnants.task_withdraw_none'));
                 }
-                app(SheetRemnants::class)->putBack($lastMove, $remnants, (float) $lastMove->qty, null, null, null);
+                // Chute découpée dans la dernière pièce sortie : ses dimensions bornent la chute.
+                app(SheetRemnants::class)->putBack(
+                    $lastMove,
+                    $remnants,
+                    (float) $lastMove->qty,
+                    $lastMove->x_size !== null ? (float) $lastMove->x_size : null,
+                    $lastMove->y_size !== null ? (float) $lastMove->y_size : null,
+                    $lastMove->z_size !== null ? (float) $lastMove->z_size : null,
+                );
             }
 
-            return $remaining > 0;
+            return $qty - max(0.0, $remaining);
         });
     }
 
     /**
-     * Répartit une sortie sur les lots d'un emplacement, en FIFO (ordre du premier
-     * mouvement de chaque lot ; le stock sans lot compte comme un lot). Seuls les
-     * soldes positifs sont prélevés ; un reliquat éventuel part sans lot.
+     * Répartit une sortie sur les pièces d'un emplacement (SheetRemnants::consumptionOrder) :
+     * pièces au format de l'article d'abord, en FIFO, puis les chutes. Chaque part
+     * recopie le lot et la géométrie de sa pièce. Un reliquat éventuel part sans lot.
      *
-     * @return array<int, array{0: int|null, 1: string|null, 2: float}>
+     * @return array<int, array{0: array<string, mixed>, 1: string|null, 2: float}>
      */
-    private function splitByBatch(int $stockLocationProductId, float $qty): array
+    private function splitByPiece(StockLocationProducts $stock, float $qty): array
     {
-        $buckets = StockMove::where('stock_location_products_id', $stockLocationProductId)
-            ->groupBy('batch_id')
-            ->selectRaw("
-                batch_id,
-                MIN(id) AS first_id,
-                COALESCE(SUM(CASE
-                    WHEN typ_move IN (1,3,5,12,14) THEN qty
-                    WHEN typ_move IN (2,4,6,9,15)  THEN -qty
-                    ELSE 0
-                END), 0) AS balance
-            ")
-            ->orderBy('first_id')
-            ->get();
-
-        if ($buckets->whereNotNull('batch_id')->isEmpty()) {
-            return [[null, null, $qty]];
-        }
-
-        $codes = Batch::whereIn('id', $buckets->pluck('batch_id')->filter())->pluck('code', 'id');
-
         $parts = [];
-        foreach ($buckets as $bucket) {
-            $take = min((float) $bucket->balance, $qty);
+        foreach (app(SheetRemnants::class)->consumptionOrder($stock) as $piece) {
+            $take = min($piece['qty'], $qty);
             if ($take <= 0) {
                 continue;
             }
-            $batchId = $bucket->batch_id ? (int) $bucket->batch_id : null;
-            $parts[] = [$batchId, $batchId ? $codes[$batchId] ?? null : null, $take];
+            $parts[] = [
+                SheetRemnants::pieceAttributes($piece),
+                $piece['batch_code'],
+                $take,
+            ];
             $qty -= $take;
-            if ($qty <= 0) {
+            if ($qty <= 0.0001) {
+                $qty = 0;
                 break;
             }
         }
 
         if ($qty > 0) {
-            $parts[] = [null, null, $qty];
+            $parts[] = [[], null, $qty];
         }
 
         return $parts;
@@ -771,7 +786,8 @@ class TaskStatuController extends Controller
         foreach ($task->StockMove as $move) {
             [$icon, $content] = match ($move->typ_move) {
                 3       => ['fas fa-list bg-primary', __('general_content.new_entry_stock_trans_key') . ' x' . $move->qty . ' - ' . __('general_content.purchase_order_reception_trans_key')],
-                2, 6    => ['fas fa-list bg-warning', __('general_content.new_sorting_stock_trans_key') . ' x' . $move->qty . ' - ' . __('general_content.task_allocation_trans_key')],
+                2, 6    => ['fas fa-list bg-warning', __('general_content.new_sorting_stock_trans_key') . ' x' . ($move->qty + 0) . ' - ' . __('general_content.task_allocation_trans_key')
+                    . ($move->tracability ? ' — ' . $move->tracability : '')],
                 default => ['fas fa-list bg-secondary', 'Stock move x' . $move->qty],
             };
 

@@ -58,13 +58,19 @@
                         <div class="form-text mt-n2 mb-3">{{ __('nests.sheet_qty_hint') }}</div>
 
                         <label class="form-label">{{ __('stock_remnants.remnants_title') }}</label>
-                        <div class="form-text mt-0 mb-1">{{ __('stock_remnants.remnants_hint') }}</div>
+                        @php($isBar = \App\Services\Stock\SheetRemnants::isBar($Product))
+                        <div class="form-text mt-0 mb-1">{{ __($isBar ? 'stock_remnants.remnants_hint_bar' : 'stock_remnants.remnants_hint') }}</div>
                         @for ($i = 0; $i < 3; $i++)
                         <div class="input-group input-group-sm mb-1">
                             <span class="input-group-text">{{ __('stock_remnants.remnant_n', ['n' => $i + 1]) }}</span>
+                            @if($isBar)
+                            <input type="number" class="form-control" name="remnants[{{ $i }}][x_size]" placeholder="{{ __('stock_remnants.length') }}" min="0" step="any" aria-label="{{ __('stock_remnants.length') }}" value="{{ old("remnants.$i.x_size") }}">
+                            <span class="input-group-text">mm</span>
+                            @else
                             <input type="number" class="form-control" name="remnants[{{ $i }}][x_size]" placeholder="X" min="0" step="any" aria-label="X" value="{{ old("remnants.$i.x_size") }}">
                             <span class="input-group-text">×</span>
                             <input type="number" class="form-control" name="remnants[{{ $i }}][y_size]" placeholder="Y" min="0" step="any" aria-label="Y" value="{{ old("remnants.$i.y_size") }}">
+                            @endif
                             <input type="number" class="form-control" style="max-width: 4.5rem" name="remnants[{{ $i }}][qty]" placeholder="1" min="1" step="1" aria-label="{{ __('stock_remnants.remnant_qty') }}" value="{{ old("remnants.$i.qty") }}">
                         </div>
                         <input type="file" class="form-control form-control-sm mb-2" name="remnants[{{ $i }}][drawing]" accept=".dxf,.svg"

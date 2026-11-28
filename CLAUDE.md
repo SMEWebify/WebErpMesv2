@@ -1857,8 +1857,9 @@ descente complète reste un chantier séparé.
   avant. Certificat repris de `received_certificate_type` de la ligne s'il n'est pas saisi.
 - **Lien mouvement → lot** : `StockService::createStockMove` rattache `batch_id` quand
   `tracability` est le code d'un lot (sorties manuelles, transferts). `goodQtyStock` (sortie
-  depuis l'écran tâche) répartit la sortie **par lot, en FIFO** (premier mouvement du lot) :
-  une ligne par lot, une seule sans lot comme avant.
+  depuis l'écran tâche) répartit la sortie **par pièce** (`SheetRemnants::consumptionOrder`) :
+  pièces au format de l'article en FIFO, puis chutes ; une ligne par pièce, avec son lot et son
+  format, une seule sans lot ni format comme avant.
 - **Certificat** : GED du lot, alias `batch` (permission `stock-lot-serial-management`), rôles
   `FileRole::forBatches()`. Fiche lot `/products/batches/{batch}` (coulée, réception, GED,
   mouvements), journal des consultations `audit.access:batch`.
@@ -1880,7 +1881,7 @@ Le stock reste une somme de mouvements ; une **pièce** = mouvements de même lo
 `App\Services\Stock\SheetRemnants`, aucune table en plus.
 - **Chute** = pièce dont une entrée porte `stock_moves.remnant_source_move_id` (sortie d'origine,
   hors `$fillable`), **ou** dont le format diffère de celui de l'article (chute retrouvée à l'inventaire).
-- **Sorties sans géométrie** (écrites avant, ou écran tâche) : leur solde négatif est imputé aux
+- **Sorties sans géométrie** (écrites avant, ou sortie manuelle sans pièce choisie) : leur solde négatif est imputé aux
   pièces **de leur lot** (format de l'article d'abord, puis chutes), le reste seulement aux autres
   lots : la liste des pièces dit la même coulée que la tâche. La somme des pièces = stock de la ligne.
 - **Ligne de stock** : carte « Pièces en stock » et, dans la sortie, choix de la pièce + 2 chutes
@@ -1898,8 +1899,15 @@ Le stock reste une somme de mouvements ; une **pièce** = mouvements de même lo
   échec d'écriture = toute la sortie annulée. La pièce reste identifiée par lot + dimensions : deux
   chutes de même format et même lot sont **une même pièce**, qui liste leurs dessins (`pieces()['drawings']`).
 - **Écran tâche** : `good-qty-stock` accepte `remnants` (composant au format tôle,
-  `component.x_size / y_size` du JSON) ; chute posée sur la ligne et le lot de la dernière sortie.
-  Le FIFO de la tâche reste aveugle au format (une chute peut partir comme une tôle).
+  `component.x_size / y_size` du JSON) ; chute posée sur la ligne et le lot de la dernière sortie,
+  bornée par le format de la pièce sortie. Une chute ne part comme une tôle que s'il ne reste plus
+  de pièce au format de l'article. La sortie **n'enregistre aucune activité** (avant 2026-11-28 elle
+  écrivait une « déclaration de pièces bonnes », comptée dans l'avancement de la tâche) ; seul le
+  composant de la tâche est accepté ; rien en stock → 422, stock insuffisant → `negative_stock` + message.
+- **Barres / tubes** (`SheetRemnants::isBar` : famille `nest_type = bar`, longueur = `x_size`,
+  profil = `y_size × z_size`) : chute saisie en **longueur seule** (ligne de stock, imbrication,
+  écran tâche via `component.is_bar`), `normalize(..., $product)` reprend le Y de l'article ; un Y
+  envoyé reste pris tel quel (API, N2P). Une tôle exige toujours les deux cotes.
 - **Nesting** : `sheet-stock` renvoie `stock_qty` sans les chutes et `remnant_qty` à part.
   NestEngine ne reçoit pas encore les chutes comme formats disponibles.
 - **API** `GET /api/remnants` (`api.remnants.index`, `RemnantController`, Sanctum, capacité

@@ -3,6 +3,7 @@
 namespace App\Services\Stock;
 
 use App\Models\Products\Batch;
+use App\Models\Products\Products;
 use App\Models\Products\StockLocationProducts;
 use App\Models\Products\StockMove;
 use App\Services\Files\FileRole;
@@ -345,10 +346,12 @@ class SheetRemnants
      *
      * @throws \DomainException ligne à moitié remplie, valeur non positive, dessin sans dimensions ou d'un autre format
      */
-    public function normalize($input, $files = null): array
+    public function normalize($input, $files = null, ?Products $product = null): array
     {
         $input = is_array($input) ? $input : [];
         $files = is_array($files) ? $files : [];
+        // Barre / tube : la chute se saisit en longueur seule, le profil (Y) est celui de l'article.
+        $barProfile = self::isBar($product) && (float) $product->y_size > 0 ? (float) $product->y_size : null;
 
         $out = [];
         foreach ($input + $files as $i => $_) {
@@ -358,6 +361,9 @@ class SheetRemnants
 
             $x = $row['x_size'] ?? null;
             $y = $row['y_size'] ?? null;
+            if ($barProfile !== null && $x !== null && $x !== '' && ($y === null || $y === '')) {
+                $y = $barProfile;
+            }
             if (($x === null || $x === '') && ($y === null || $y === '')) {
                 if ($drawing) {
                     throw new \DomainException(__('stock_remnants.drawing_without_size'));
@@ -380,6 +386,45 @@ class SheetRemnants
         }
 
         return $out;
+    }
+
+    /** Article barre / tube (famille d'imbrication « bar ») : longueur = x_size, profil = y_size × z_size. */
+    public static function isBar(?Products $product): bool
+    {
+        return $product !== null && $product->family?->nest_type === 'bar';
+    }
+
+    /**
+     * Pièces d'une ligne de stock dans l'ordre où une sortie sans pièce choisie
+     * (écran tâche) les consomme : pièces au format de l'article d'abord, la plus
+     * ancienne en premier (FIFO), puis les chutes, de la plus grande à la plus
+     * petite. Une chute ne part donc comme une pièce entière que s'il n'y a plus
+     * de pièce entière. Une requête (plus une pour les codes de lot).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function consumptionOrder(StockLocationProducts $slp): array
+    {
+        $pieces = $this->settle($this->balances(slpIds: [$slp->id]))
+            ->filter(fn ($p) => $p['qty'] > self::EPSILON)
+            ->sortBy([
+                fn ($a, $b) => $a['is_remnant'] <=> $b['is_remnant'],
+                fn ($a, $b) => $a['is_remnant'] ? $this->area($b) <=> $this->area($a) : 0,
+                fn ($a, $b) => $a['first_id'] <=> $b['first_id'],
+            ])
+            ->values();
+
+        $codes = Batch::whereIn('id', $pieces->pluck('batch_id')->filter()->unique())->pluck('code', 'id');
+
+        return $pieces->map(fn ($p) => $p + [
+            'batch_code' => $p['batch_id'] ? ($codes[$p['batch_id']] ?? null) : null,
+        ])->all();
+    }
+
+    /** Colonnes de géométrie et de lot d'une pièce, à recopier sur la sortie qui la prend. */
+    public static function pieceAttributes(array $piece): array
+    {
+        return array_intersect_key($piece, array_flip(self::PIECE_COLUMNS));
     }
 
     /**

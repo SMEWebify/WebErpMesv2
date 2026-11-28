@@ -14,6 +14,8 @@ return [
     'piece_hint'         => 'Scegliere il pezzo consente di ricaricare il suo sfrido a magazzino.',
     'remnants_title'     => 'Sfridi da ricaricare a magazzino',
     'remnants_hint'      => 'Dimensioni degli sfridi rettangolari riutilizzabili (mm). Uno sfrido a L si dichiara come due rettangoli. Lasciare vuoto se non ce ne sono.',
+    'remnants_hint_bar'  => 'Lunghezza degli sfridi di barra riutilizzabili (mm); il profilo è quello dell\'articolo. Lasciare vuoto se non ce ne sono.',
+    'length'             => 'Lunghezza',
     'remnant_n'          => 'Sfrido :n',
     'remnant_qty'        => 'N.',
     'remnant_entry'      => 'Sfrido ricaricato a magazzino',
@@ -34,4 +36,8 @@ return [
     'drawing_invalid'      => 'Disegno dello sfrido: sono accettati solo file DXF e SVG.',
     'drawing_without_size' => 'Disegno dello sfrido: indicare anche le dimensioni dello sfrido.',
     'drawing_failed'       => 'Il disegno dello sfrido non è stato salvato: nulla è stato scaricato dal magazzino. Riprovare.',
+    'task_withdraw_done'              => ':qty prelevato/i dal magazzino.',
+    'task_withdraw_partial'           => 'Scorta insufficiente: :done prelevato/i su :qty richiesto/i.',
+    'task_withdraw_none'              => 'Nessuna scorta disponibile per questo componente: nulla è stato prelevato.',
+    'task_withdraw_wrong_component'   => 'Questo componente non è quello dell\'attività.',
 ];

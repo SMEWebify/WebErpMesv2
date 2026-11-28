@@ -243,6 +243,8 @@ class WorkshopController extends Controller
             'consumed_batches_trans_key'         => __('batches.consumed_batches'),
             'task_remnant_trans_key'             => __('stock_remnants.task_remnant'),
             'task_remnant_hint_trans_key'        => __('stock_remnants.task_remnant_hint'),
+            'task_remnant_length_trans_key'      => __('stock_remnants.length'),
+            'task_remnant_hint_bar_trans_key'    => __('stock_remnants.remnants_hint_bar'),
             'heat_trans_key'                     => __('batches.heat_short'),
             'good_rejected_trans_key'            => __('general_content.good_rejected_trans_key'),
             'quantity_rejected_trans_key'        => __('general_content.quantity_rejected_trans_key'),
