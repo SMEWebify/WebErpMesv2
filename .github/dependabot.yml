@@ -6,6 +6,10 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 10
+    ignore:
+      # v5 change le schéma et le contenu de `properties` : montée à faire à la main (CLAUDE.md)
+      - dependency-name: "spatie/laravel-activitylog"
+        update-types: ["version-update:semver-major"]
     groups:
       composer:
         patterns:
