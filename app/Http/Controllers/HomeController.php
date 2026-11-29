@@ -194,6 +194,14 @@ class HomeController extends Controller
             'currency'             => $currency,
             'locale'               => $intlLocale,
             'canPurchases'         => Gate::allows('purchases-menu'),
+            // Widgets réservés à un module : masqués du catalogue sans son menu.
+            'can' => [
+                'purchases' => Gate::allows('purchases-menu'),
+                'invoices'  => Gate::allows('invoices-menu'),
+                'quality'   => Gate::allows('quality-menu'),
+                'quotes'    => Gate::allows('quotes-menu'),
+                'leads'     => Gate::allows('leads-menu'),
+            ],
 
             'kpi' => [
                 'customers_count'          => $data['customers_count'],
@@ -268,6 +276,11 @@ class HomeController extends Controller
                 'purchases_show'  => route('purchases') . '/',
                 'quality'         => route('quality'),
                 'calendar'        => route('production.calendar.orders'),
+                'invoice_reminders' => route('invoices.reminders'),
+                'non_conformities'  => route('quality.nonConformitie'),
+                'subcontracting'    => route('purchases.subcontracting'),
+                'gtd'               => route('production.task.gtd'),
+                'leads_show'        => route('leads') . '/',
             ],
 
             'endpoints' => [
@@ -283,6 +296,13 @@ class HomeController extends Controller
                 'nc_stats'           => route('kpi.nc.stats'),
                 'supplier_delays'    => route('kpi.supplier.delays'),
                 'otd'                => route('kpi.otd'),
+                'invoice_reminders'  => route('kpi.invoice.reminders'),
+                'non_quality_cost'   => route('kpi.non.quality.cost'),
+                'subcontracting'     => route('kpi.subcontracting'),
+                'my_tasks'           => route('kpi.my.tasks'),
+                'my_quotes'          => route('kpi.my.quotes'),
+                'my_leads'           => route('kpi.my.leads'),
+                'absences_to_validate' => route('kpi.absences.to.validate'),
                 'mood'               => route('kpi.mood'),
                 'dashboard_config'      => route('dashboard.config.show'),
                 'today_config'         => route('today.config.show'),

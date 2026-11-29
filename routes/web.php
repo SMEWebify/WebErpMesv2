@@ -107,6 +107,13 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/nc-stats',          'App\Http\Controllers\Api\KpiController@ncStats')->name('nc.stats');
         Route::get('/supplier-delays',   'App\Http\Controllers\Api\KpiController@supplierDelays')->name('supplier.delays');
         Route::get('/otd',               'App\Http\Controllers\Api\KpiController@otd')->name('otd');
+        Route::get('/invoice-reminders', 'App\Http\Controllers\Api\KpiController@invoiceReminders')->name('invoice.reminders');
+        Route::get('/non-quality-cost',  'App\Http\Controllers\Api\KpiController@nonQualityCost')->name('non.quality.cost');
+        Route::get('/subcontracting',    'App\Http\Controllers\Api\KpiController@subcontracting')->name('subcontracting');
+        Route::get('/my-tasks',          'App\Http\Controllers\Api\KpiController@myTasks')->name('my.tasks');
+        Route::get('/my-quotes',         'App\Http\Controllers\Api\KpiController@myQuotes')->name('my.quotes');
+        Route::get('/my-leads',          'App\Http\Controllers\Api\KpiController@myLeads')->name('my.leads');
+        Route::get('/absences-to-validate', 'App\Http\Controllers\Api\KpiController@absencesToValidate')->name('absences.to.validate');
         Route::get('/mood',              'App\Http\Controllers\Api\KpiController@mood')->name('mood');
         Route::post('/mood',             'App\Http\Controllers\Api\KpiController@setMood')->name('mood.set');
     });

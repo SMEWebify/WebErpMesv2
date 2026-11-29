@@ -65,6 +65,8 @@ export function readingOrder(layout) {
 function canSeeWidget(widgetDef, permissions = {}) {
     if (!widgetDef.permission) return true;
     if (widgetDef.permission === 'purchases') return !!permissions.canPurchases;
+    // Module absent de la liste envoyée par le serveur : visible, comme avant.
+    if (permissions.can && widgetDef.permission in permissions.can) return !!permissions.can[widgetDef.permission];
     return true;
 }
 
@@ -165,7 +167,7 @@ function AddWidgetPanel({ activeIds, onAdd, onClose, permissions, onDragStart, o
 // ─── DashboardGrid ────────────────────────────────────────────────────────────
 
 export default function DashboardGrid({ dashProps, configEndpoint, editMode = false, onEditModeChange }) {
-    const permissions = { canPurchases: !!dashProps?.canPurchases };
+    const permissions = { canPurchases: !!dashProps?.canPurchases, can: dashProps?.can ?? {} };
     const [layout,          setLayout]          = useState(null);
     const [showAdd,         setShowAdd]         = useState(false);
     const [saving,          setSaving]          = useState(false);

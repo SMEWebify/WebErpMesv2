@@ -11,6 +11,13 @@ import TopClientsWidget    from './widgets/TopClientsWidget.jsx';
 import NcStatsWidget       from './widgets/NcStatsWidget.jsx';
 import SupplierDelayWidget from './widgets/SupplierDelayWidget.jsx';
 import OtdWidget           from './widgets/OtdWidget.jsx';
+import InvoiceRemindersWidget   from './widgets/InvoiceRemindersWidget.jsx';
+import NonQualityCostWidget     from './widgets/NonQualityCostWidget.jsx';
+import SubcontractingWidget     from './widgets/SubcontractingWidget.jsx';
+import MyTasksWidget            from './widgets/MyTasksWidget.jsx';
+import MyQuotesWidget           from './widgets/MyQuotesWidget.jsx';
+import MyLeadsWidget            from './widgets/MyLeadsWidget.jsx';
+import AbsencesToValidateWidget from './widgets/AbsencesToValidateWidget.jsx';
 import { dashboardTexts as L } from './texts.js';
 
 const REGISTRY = [
@@ -222,6 +229,102 @@ const REGISTRY = [
         getProps: (p) => ({
             endpoint: p.endpoints?.otd,
             trans:    p.trans,
+        }),
+    },
+    {
+        id: 'invoice_reminders',
+        get label() { return L.widget_invoice_reminders ?? 'À relancer aujourd\'hui'; },
+        icon: 'fa-bell',
+        permission: 'invoices',
+        defaultW: 4, defaultH: 5,
+        minW: 3,     minH: 3,
+        component: InvoiceRemindersWidget,
+        getProps: (p) => ({
+            endpoint: p.endpoints?.invoice_reminders,
+            currency: p.currency,
+            locale:   p.locale,
+            urls:     { reminders: p.urls.invoice_reminders, companies_show: p.urls.companies_show },
+        }),
+    },
+    {
+        id: 'non_quality_cost',
+        get label() { return L.widget_non_quality_cost ?? 'Coût de non-qualité (12 mois)'; },
+        icon: 'fa-euro-sign',
+        permission: 'quality',
+        defaultW: 4, defaultH: 5,
+        minW: 3,     minH: 4,
+        component: NonQualityCostWidget,
+        getProps: (p) => ({
+            endpoint: p.endpoints?.non_quality_cost,
+            currency: p.currency,
+            locale:   p.locale,
+            urls:     { non_conformities: p.urls.non_conformities },
+        }),
+    },
+    {
+        id: 'subcontracting',
+        get label() { return L.widget_subcontracting ?? 'Pièces chez les sous-traitants'; },
+        icon: 'fa-people-carry',
+        permission: 'purchases',
+        defaultW: 4, defaultH: 5,
+        minW: 3,     minH: 3,
+        component: SubcontractingWidget,
+        getProps: (p) => ({
+            endpoint: p.endpoints?.subcontracting,
+            locale:   p.locale,
+            urls:     { subcontracting: p.urls.subcontracting, orders_show: p.urls.orders_show },
+        }),
+    },
+    {
+        id: 'my_tasks',
+        get label() { return L.widget_my_tasks ?? 'Mes tâches'; },
+        icon: 'fa-tasks',
+        defaultW: 4, defaultH: 5,
+        minW: 3,     minH: 3,
+        component: MyTasksWidget,
+        getProps: (p) => ({
+            endpoint: p.endpoints?.my_tasks,
+            locale:   p.locale,
+            urls:     { gtd: p.urls.gtd },
+        }),
+    },
+    {
+        id: 'my_quotes',
+        get label() { return L.widget_my_quotes ?? 'Mes devis sans réponse'; },
+        icon: 'fa-hourglass-half',
+        permission: 'quotes',
+        defaultW: 4, defaultH: 5,
+        minW: 3,     minH: 3,
+        component: MyQuotesWidget,
+        getProps: (p) => ({
+            endpoint: p.endpoints?.my_quotes,
+            locale:   p.locale,
+            urls:     { quotes_show: p.urls.quotes_show },
+        }),
+    },
+    {
+        id: 'my_leads',
+        get label() { return L.widget_my_leads ?? 'Mes pistes à traiter'; },
+        icon: 'fa-funnel-dollar',
+        permission: 'leads',
+        defaultW: 4, defaultH: 5,
+        minW: 3,     minH: 3,
+        component: MyLeadsWidget,
+        getProps: (p) => ({
+            endpoint: p.endpoints?.my_leads,
+            urls:     { leads_show: p.urls.leads_show },
+        }),
+    },
+    {
+        id: 'absences_to_validate',
+        get label() { return L.widget_absences_to_validate ?? 'Absences à valider'; },
+        icon: 'fa-plane-departure',
+        defaultW: 4, defaultH: 4,
+        minW: 3,     minH: 3,
+        component: AbsencesToValidateWidget,
+        getProps: (p) => ({
+            endpoint: p.endpoints?.absences_to_validate,
+            locale:   p.locale,
         }),
     },
     {

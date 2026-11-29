@@ -39,6 +39,7 @@ export default function HomeDashboard({
     currency,
     locale,
     canPurchases,
+    can = {},
     kpi,
     charts,
     delivery,
@@ -83,7 +84,7 @@ export default function HomeDashboard({
     }
 
     const dashProps = {
-        year, fiscalYearStartMonth, currency, locale, canPurchases,
+        year, fiscalYearStartMonth, currency, locale, canPurchases, can,
         kpi, charts, delivery, recentOrders, recentQuotes,
         announcement, trans: trans ?? {}, urls: urls ?? {}, endpoints,
     };

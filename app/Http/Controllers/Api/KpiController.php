@@ -19,7 +19,14 @@ use App\Models\Workflow\Quotes;
 use App\Models\Workflow\Invoices;
 use App\Models\Workflow\Deliverys;
 use App\Models\Purchases\Purchases;
+use App\Models\Planning\Status;
+use App\Models\Planning\Task;
+use App\Models\Times\TimesAbsence;
+use App\Models\Workflow\Leads;
 use App\Models\Mood;
+use App\Services\Purchases\SubcontractShipments;
+use App\Services\Quality\NonConformityImpact;
+use App\Services\Receivables\InvoiceReminderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -394,6 +401,229 @@ class KpiController extends Controller
             'onTime'   => $onTime,
             'total'    => $total,
             'promised' => $service->getPromisedDateServiceRate(),
+        ]);
+    }
+
+    /**
+     * GET /kpi/invoice-reminders
+     * Clients dont une facture échue attend une relance (niveau proposé), le plus en
+     * retard d'abord. Lecture seule : l'envoi reste sur l'écran des relances.
+     */
+    public function invoiceReminders(InvoiceReminderService $service)
+    {
+        abort_unless(Gate::allows('invoices-menu'), 403);
+
+        $overdue = $service->overdue();
+        $toRemind = $overdue->whereNotNull('proposed_level');
+
+        $companies = $toRemind->groupBy('companies_id')
+            ->map(function ($invoices) {
+                $highest = $invoices->sortByDesc('proposed_level')->first();
+
+                return [
+                    'companies_id'   => $highest['companies_id'],
+                    'company_label'  => $highest['company_label'],
+                    'invoices'       => $invoices->count(),
+                    'balance'        => round((float) $invoices->sum('balance'), 2),
+                    'days_late'      => (int) $invoices->max('days_late'),
+                    'proposed_label' => $highest['proposed_label'],
+                    'proposed_color' => $highest['proposed_color'],
+                ];
+            })
+            ->sortByDesc('days_late')
+            ->values();
+
+        return response()->json([
+            'overdue_total'   => round((float) $overdue->sum('balance'), 2),
+            'to_remind_total' => round((float) $toRemind->sum('balance'), 2),
+            'invoices'        => $toRemind->count(),
+            'companies_count' => $companies->count(),
+            'companies'       => $companies->take(8)->values(),
+        ]);
+    }
+
+    /**
+     * GET /kpi/non-quality-cost
+     * Coût de non-qualité des 12 derniers mois, par mois (NonConformityImpact).
+     */
+    public function nonQualityCost(NonConformityImpact $impact)
+    {
+        abort_unless(Gate::allows('quality-menu'), 403);
+
+        return response()->json($impact->nonQualityCosts(12, null, 3));
+    }
+
+    /**
+     * GET /kpi/subcontracting
+     * Pièces encore chez les sous-traitants (bons d'envoi envoyés − réceptions),
+     * retours en retard d'abord.
+     */
+    public function subcontracting(SubcontractShipments $shipments)
+    {
+        abort_unless(Gate::allows('purchases-menu'), 403);
+
+        $rows = $shipments->outstanding()
+            ->sortBy(fn ($r) => [$r['late'] ? 0 : 1, $r['planned_return_date']?->timestamp ?? PHP_INT_MAX])
+            ->values();
+
+        return response()->json([
+            'pieces'    => (int) $rows->sum('at_supplier'),
+            'suppliers' => $rows->pluck('companies_id')->unique()->count(),
+            'late'      => $rows->where('late', true)->count(),
+            'rows'      => $rows->take(8)->map(fn ($r) => [
+                'supplier'            => $r['supplier'],
+                'of_code'             => $r['of_code'],
+                'order_code'          => $r['order_code'],
+                'orders_id'           => $r['orders_id'],
+                'task_label'          => $r['task_label'],
+                'at_supplier'         => $r['at_supplier'],
+                'planned_return_date' => $r['planned_return_date']?->toDateString(),
+                'late'                => $r['late'],
+            ])->values(),
+        ]);
+    }
+
+    /**
+     * GET /kpi/my-tasks
+     * Tâches de la GTD attribuées à l'utilisateur (principal ou second), non terminées,
+     * par priorité puis échéance.
+     */
+    public function myTasks()
+    {
+        $userId = Auth::id();
+        $doneIds = Status::all()
+            ->filter(fn ($s) => in_array(mb_strtolower((string) $s->title), ['finished', 'done', 'completed'], true))
+            ->pluck('id');
+
+        $query = Task::query()
+            ->whereNull('quote_lines_id')
+            ->whereNull('order_lines_id')
+            ->whereNull('products_id')
+            ->whereNull('sub_assembly_id')
+            ->where(fn ($q) => $q->where('user_id', $userId)->orWhere('secondary_user_id', $userId))
+            ->where(fn ($q) => $q->whereNull('status_id')->orWhereNotIn('status_id', $doneIds));
+
+        $total = (clone $query)->count();
+        $today = Carbon::today();
+
+        $tasks = $query->with('status:id,title')
+            ->orderBy('priority')
+            ->orderByRaw('due_date IS NULL, due_date')
+            ->take(10)
+            ->get(['id', 'label', 'priority', 'due_date', 'status_id'])
+            ->map(fn ($t) => [
+                'id'       => $t->id,
+                'label'    => $t->label,
+                'priority' => $t->priority,
+                'due_date' => $t->due_date?->toDateString(),
+                'late'     => $t->due_date !== null && $t->due_date->lt($today),
+                'status'   => $t->status?->title,
+            ]);
+
+        return response()->json([
+            'total'      => $total,
+            'tasks'      => $tasks,
+            'priorities' => Task::priorityLabels(),
+        ]);
+    }
+
+    /**
+     * GET /kpi/my-quotes
+     * Devis envoyés dont l'utilisateur est responsable, en attente de réponse ;
+     * ceux qui expirent le plus tôt d'abord.
+     */
+    public function myQuotes()
+    {
+        abort_unless(Gate::allows('quotes-menu'), 403);
+
+        $query = Quotes::where('user_id', Auth::id())->where('statu', 2);
+        $total = (clone $query)->count();
+        $today = Carbon::today();
+
+        $quotes = $query->with('companie:id,label')
+            ->orderByRaw('validity_date IS NULL, validity_date')
+            ->take(8)
+            ->get()
+            ->map(function ($q) use ($today) {
+                $validity = $q->validity_date ? Carbon::parse($q->validity_date)->startOfDay() : null;
+
+                return [
+                    'id'             => $q->id,
+                    'code'           => $q->code,
+                    'label'          => $q->label,
+                    'companie_label' => $q->companie?->label,
+                    'validity_date'  => $validity?->toDateString(),
+                    'days_left'      => $validity ? (int) $today->diffInDays($validity, false) : null,
+                ];
+            });
+
+        return response()->json(['total' => $total, 'quotes' => $quotes]);
+    }
+
+    /**
+     * GET /kpi/my-leads
+     * Pistes nouvelles attribuées à l'utilisateur, les plus anciennes d'abord.
+     */
+    public function myLeads()
+    {
+        abort_unless(Gate::allows('leads-menu'), 403);
+
+        $query = Leads::where('user_id', Auth::id())->where('statu', 1);
+        $total = (clone $query)->count();
+
+        $leads = $query->with('companie:id,label')
+            ->orderByRaw('COALESCE(received_at, created_at)')
+            ->take(8)
+            ->get()
+            ->map(function ($l) {
+                $received = $l->received_at ?? $l->created_at;
+
+                return [
+                    'id'             => $l->id,
+                    'subject'        => $l->subject,
+                    'companie_label' => $l->companie?->label,
+                    'received_at'    => $received?->toDateString(),
+                    'age_days'       => $received ? (int) $received->copy()->startOfDay()->diffInDays(Carbon::today()) : null,
+                ];
+            });
+
+        return response()->json(['total' => $total, 'leads' => $leads]);
+    }
+
+    /**
+     * GET /kpi/absences-to-validate
+     * Demandes d'absence à valider : toutes pour les RH, celles de son équipe directe
+     * (users.supervisor_id) pour un responsable. Jamais les siennes.
+     */
+    public function absencesToValidate()
+    {
+        $user = Auth::user();
+        $isHr = $user->can('human-resources-menu');
+
+        $query = TimesAbsence::where('statu', 1)
+            ->where('user_id', '!=', $user->id)
+            ->when(! $isHr, fn ($q) => $q->whereHas('User', fn ($u) => $u->where('supervisor_id', $user->id)));
+
+        $total = (clone $query)->count();
+
+        $absences = $query->with(['User:id,name', 'leaveType:id,label'])
+            ->orderBy('start_date')
+            ->take(8)
+            ->get()
+            ->map(fn ($a) => [
+                'id'         => $a->id,
+                'user'       => $a->User?->name,
+                'type'       => $a->leaveType?->label,
+                'start_date' => $a->start_date,
+                'end_date'   => $a->end_date,
+                'days_count' => $a->days_count !== null ? (float) $a->days_count : null,
+            ]);
+
+        return response()->json([
+            'total'    => $total,
+            'absences' => $absences,
+            // Les RH valident depuis l'écran Temps, un responsable depuis son profil.
+            'url'      => $isHr ? route('times') : route('user.profile', ['id' => $user->id]) . '#LeaveRequest',
         ]);
     }
 }
