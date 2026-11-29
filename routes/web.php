@@ -199,6 +199,18 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         // Écran de scan (docs/pointage-scan.md) : douchette ou caméra, mode de factory.scan_mode.
         Route::get('/Scan', 'App\Http\Controllers\Workshop\ScanStationController@index')->name('workshop.scan');
         Route::post('/Scan', 'App\Http\Controllers\Workshop\ScanStationController@scan')->middleware('throttle:120,1')->name('workshop.scan.store');
+        // Réception fournisseur et documents (fiche suiveuse, bon de sous-traitance) côté atelier.
+        Route::get('/Receipt', 'App\Http\Controllers\Workshop\WorkshopReceiptController@index')->name('workshop.receipt');
+        Route::post('/Receipt', 'App\Http\Controllers\Workshop\WorkshopReceiptController@store')->name('workshop.receipt.store');
+        Route::get('/Receipt/{receipt}/Stock', 'App\Http\Controllers\Workshop\WorkshopReceiptController@stock')->whereNumber('receipt')->name('workshop.receipt.stock');
+        Route::post('/Receipt/{receipt}/Stock/{line}', 'App\Http\Controllers\Workshop\WorkshopReceiptController@storeStock')->whereNumber(['receipt', 'line'])->name('workshop.receipt.stock.store');
+        Route::get('/Task/{task}/NonConformity', 'App\Http\Controllers\Workshop\WorkshopNonConformityController@create')->whereNumber('task')->name('workshop.nc.create');
+        Route::post('/Task/{task}/NonConformity', 'App\Http\Controllers\Workshop\WorkshopNonConformityController@store')->whereNumber('task')->name('workshop.nc.store');
+        Route::get('/Station', 'App\Http\Controllers\Workshop\WorkstationController@index')->name('workshop.station');
+        Route::get('/Station/{resource}', 'App\Http\Controllers\Workshop\WorkstationController@show')->whereNumber('resource')->name('workshop.station.show');
+        Route::get('/Documents', 'App\Http\Controllers\Workshop\WorkshopDocumentsController@index')->name('workshop.documents');
+        Route::get('/Documents/Order/{order}/ProductionSheet', 'App\Http\Controllers\Workshop\WorkshopDocumentsController@productionSheet')->whereNumber('order')->name('workshop.documents.production-sheet');
+        Route::get('/Documents/Subcontracting/{shipment}', 'App\Http\Controllers\Workshop\WorkshopDocumentsController@subcontractShipment')->whereNumber('shipment')->name('workshop.documents.subcontract-shipment');
         Route::get('/Stock/Detail/{id}', 'App\Http\Controllers\Workshop\WorkshopController@stockDetail')->name('workshop.stock.detail.id');
         Route::get('/Stock/Detail', 'App\Http\Controllers\Workshop\WorkshopController@stockDetail')->name('workshop.stock.detail');
         Route::get('/Stock/Scan', 'App\Http\Controllers\Workshop\WorkshopController@stockScan')->name('workshop.stock.scan');

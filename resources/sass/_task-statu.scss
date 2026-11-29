@@ -507,6 +507,22 @@
     margin-bottom: 14px;
 }
 
+// Plan en plein écran (bouton du coin) : la scène prend toute la hauteur de l'écran.
+.ts-stage:fullscreen {
+    --ts-stage-h: calc(100vh - 90px);
+    margin: 0;
+    border-radius: 0;
+    overflow: auto;
+}
+
+// En bas à gauche : la barre du lecteur PDF du navigateur occupe le haut.
+.ts-stage__fullscreen {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    z-index: 5;
+}
+
 .ts-stage__bar {
     display: flex;
     align-items: center;
@@ -569,6 +585,7 @@
 }
 
 .ts-stage__canvas {
+    position: relative;
     padding: 10px;
 
     // La scène 3D se fond dans la carte plutôt que d'y découper un rectangle.

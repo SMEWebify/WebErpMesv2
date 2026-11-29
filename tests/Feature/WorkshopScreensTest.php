@@ -28,22 +28,27 @@ class WorkshopScreensTest extends TestCase
         $this->actingAs($this->user);
     }
 
-    /** L'accueil tablette : 4 tuiles plein écran, chacune entièrement cliquable. */
-    public function test_home_shows_four_full_screen_tiles(): void
+    /** L'accueil tablette : des tuiles plein écran, chacune entièrement cliquable. */
+    public function test_home_shows_full_screen_tiles(): void
     {
         $response = $this->get(route('workshop'))->assertOk();
 
-        foreach ([
+        $urls = [
+            route('workshop.scan'),
+            route('workshop.station'),
+            route('workshop.andon'),
             route('workshop.task.lines'),
             route('workshop.task.statu'),
             route('workshop.stock.detail'),
             route('workshop.reports'),
-        ] as $url) {
-            $response->assertSee('class="ws-tile ws-tile--', false);
+            route('workshop.receipt'),
+            route('workshop.documents'),
+        ];
+        foreach ($urls as $url) {
             $response->assertSee('href="' . $url . '"', false);
         }
 
-        $this->assertSame(4, substr_count($response->getContent(), 'class="ws-tile ws-tile--'));
+        $this->assertSame(count($urls), substr_count($response->getContent(), 'class="ws-tile ws-tile--'));
     }
 
     /** La carte "Stocks" de l'accueil atelier pointe ici, sans id : c'était un 404. */

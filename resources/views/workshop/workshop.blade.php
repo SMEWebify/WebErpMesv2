@@ -4,7 +4,7 @@
 
 @section('content')
 {{--
-  Accueil atelier : 4 tuiles qui remplissent l'écran de la tablette (2 x 2).
+  Accueil atelier : des tuiles qui remplissent l'écran de la tablette (5 x 2, scanner sur deux lignes).
   Toute la tuile est cliquable — pas de petit bouton à viser avec des gants.
 --}}
 <div class="ws-home">
@@ -12,6 +12,12 @@
         <i class="ws-tile__icon fas fa-qrcode"></i>
         <span class="ws-tile__title">{{ __('scan_station.screen.title') }}</span>
         <span class="ws-tile__text">{{ __('scan_station.modes.' . \App\Services\Production\ScanStation::mode()) }}</span>
+    </a>
+
+    <a class="ws-tile ws-tile--station" href="{{ route('workshop.station') }}">
+        <i class="ws-tile__icon fas fa-industry"></i>
+        <span class="ws-tile__title">{{ __('workshop_station.title') }}</span>
+        <span class="ws-tile__text">{{ __('workshop_station.tile_text') }}</span>
     </a>
 
     <a class="ws-tile ws-tile--tasks" href="{{ route('workshop.task.lines') }}">
@@ -41,6 +47,24 @@
         <span class="ws-tile__title">Reports</span>
         <span class="ws-tile__text">Réalisé pointé, rebuts, charge machine, andon</span>
     </a>
+
+    <a class="ws-tile ws-tile--receipt" href="{{ route('workshop.receipt') }}">
+        <i class="ws-tile__icon fas fa-truck-loading"></i>
+        <span class="ws-tile__title">{{ __('workshop_receipt.title') }}</span>
+        <span class="ws-tile__text">{{ __('workshop_receipt.tile_text') }}</span>
+    </a>
+
+    <a class="ws-tile ws-tile--andon" href="{{ route('workshop.andon') }}">
+        <i class="ws-tile__icon fas fa-bell"></i>
+        <span class="ws-tile__title">{{ __('workshop_documents.andon') }}</span>
+        <span class="ws-tile__text">{{ __('workshop_documents.andon_text') }}</span>
+    </a>
+
+    <a class="ws-tile ws-tile--documents" href="{{ route('workshop.documents') }}">
+        <i class="ws-tile__icon fas fa-file-pdf"></i>
+        <span class="ws-tile__title">{{ __('workshop_documents.title') }}</span>
+        <span class="ws-tile__text">{{ __('workshop_documents.tile_text') }}</span>
+    </a>
 </div>
 @stop
 
@@ -61,7 +85,7 @@
     .ws-home {
         flex: 1 1 auto;
         display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-columns: repeat(5, 1fr);
         grid-template-rows: 1fr 1fr;
         gap: 12px;
         padding: 12px;
@@ -104,14 +128,27 @@
     .ws-tile--reports    { background-color: #ffc107; color: #212529; }
     .ws-tile--reports:hover,
     .ws-tile--reports:focus { color: #212529; }
+    .ws-tile--receipt    { background-color: #fd7e14; }
+    .ws-tile--documents  { background-color: #0d6efd; }
+    .ws-tile--andon      { background-color: #6c757d; }
+    .ws-tile--station    { background-color: #20c997; }
 
-    /* Téléphone en portrait : on empile plutôt que d'écraser 4 tuiles. */
+    /* Tablette en portrait : 2 colonnes, le scanner sur toute la largeur. */
+    @media (max-width: 991px) {
+        .ws-home {
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: repeat(5, minmax(140px, 1fr));
+        }
+        .ws-tile--scan { grid-row: auto; grid-column: span 2; }
+    }
+
+    /* Téléphone en portrait : on empile plutôt que d'écraser les tuiles. */
     @media (max-width: 575px) {
         .ws-home {
             grid-template-columns: 1fr;
-            grid-template-rows: repeat(5, minmax(110px, 1fr));
+            grid-template-rows: repeat(9, minmax(110px, 1fr));
         }
-        .ws-tile--scan { grid-row: auto; }
+        .ws-tile--scan { grid-row: auto; grid-column: auto; }
         .ws-tile__text { display: none; }
     }
 </style>

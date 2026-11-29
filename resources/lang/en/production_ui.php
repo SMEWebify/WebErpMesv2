@@ -172,4 +172,6 @@ return [
     'row_resource' => 'resource',
     'row_service' => 'service',
     'add_drawer_title' => 'Add — :label',
+    'production_sheet' => 'Production sheet',
+    'full_screen' => 'Full screen',
 ];

@@ -172,4 +172,6 @@ return [
     'row_resource' => 'risorsa',
     'row_service' => 'centro di lavoro',
     'add_drawer_title' => 'Aggiungi — :label',
+    'production_sheet' => 'Scheda di lavorazione',
+    'full_screen' => 'Schermo intero',
 ];

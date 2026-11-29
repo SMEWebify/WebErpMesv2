@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Log;
 use App\Models\Purchases\PurchaseReceiptLines;
 use App\Services\StockCalculationService;
 use App\Services\Stock\SheetRemnants;
+use App\Services\Stock\ReceiptStockEntry;
 use App\Services\Files\FileRole;
 use App\Models\Products\StockLocationProducts;
 use App\Http\Requests\Products\StoreStockMoveRequest;
@@ -181,46 +182,15 @@ class StockLocationProductsController extends Controller
     {
         $lotData = $request->validate(BatchService::receiptRules());
         $purchaseReceiptLine = PurchaseReceiptLines::findOrFail($request->purchase_receipt_line_id);
-        $receivedQty = $this->resolveAcceptedQty($purchaseReceiptLine);
 
-        [$StockLocationProduct, $batch] = DB::transaction(function () use ($request, $purchaseReceiptLine, $receivedQty, $lotData) {
-            $StockLocationProduct = StockLocationProducts::create($request->only('code',
-                                                                    'user_id',
-                                                                    'stock_locations_id',
-                                                                    'products_id',
-                                                                    'mini_qty',
-                                                                    'end_date',
-                                                                    'addressing',
-                                                ));
-
-            $product = Products::find($StockLocationProduct->products_id);
-            // Lot créé si l'article est suivi par lot (comme le n° BATCH-… d'avant,
-            // qui devient son code) ou si une coulée est saisie.
-            $batch = $this->receiptBatch($purchaseReceiptLine, $product, $lotData);
-            $tracability = $batch?->code;
-
-            $data = [
-                'user_id' => $request->user_id,
-                'qty' => $receivedQty,
-                'stock_location_products_id' => $StockLocationProduct->id,
-                'task_id' => $request->task_id,
-                'purchase_receipt_line_id' => $request->purchase_receipt_line_id,
-                'batch_id' => $batch?->id,
-                'typ_move' => 3,
-                'component_price' => $request->component_price,
-                'x_size' => $product->x_size,
-                'y_size' => $product->y_size,
-                'z_size' => $product->z_size,
-                'tracability' => $tracability,
-            ];
-
-            $this->stockService->createStockMove($data);
-
-            // Mise à jour de la ligne de réception de l'achat
-            $this->stockService->updatePurchaseReceiptLine($request->purchase_receipt_line_id, $StockLocationProduct->id);
-
-            return [$StockLocationProduct, $batch];
-        });
+        // Lot créé si l'article est suivi par lot (comme le n° BATCH-… d'avant,
+        // qui devient son code) ou si une coulée est saisie.
+        [$StockLocationProduct, $batch] = app(ReceiptStockEntry::class)->intoNewLine(
+            $purchaseReceiptLine,
+            $request->only('code', 'user_id', 'stock_locations_id', 'products_id', 'mini_qty', 'end_date', 'addressing'),
+            ['user_id' => $request->user_id, 'task_id' => $request->task_id, 'component_price' => $request->component_price],
+            $lotData,
+        );
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -242,26 +212,14 @@ class StockLocationProductsController extends Controller
     {
         $lotData = $request->validate(BatchService::receiptRules());
         $purchaseReceiptLine = PurchaseReceiptLines::findOrFail($request->purchase_receipt_line_id);
-        $receivedQty = $this->resolveAcceptedQty($purchaseReceiptLine);
         $slp = StockLocationProducts::find($request->stock_location_products_id);
 
-        $batch = DB::transaction(function () use ($request, $purchaseReceiptLine, $receivedQty, $lotData, $slp) {
-            $data = $request->only('user_id', 'stock_location_products_id', 'task_id', 'purchase_receipt_line_id', 'typ_move', 'component_price');
-            $data['qty'] = $receivedQty;
-
-            $batch = $this->receiptBatch($purchaseReceiptLine, $slp ? Products::find($slp->products_id) : null, $lotData);
-            if ($batch) {
-                $data['batch_id'] = $batch->id;
-                $data['tracability'] = $batch->code;
-            }
-
-            $this->stockService->createStockMove($data);
-
-            // Mise à jour de la ligne de réception de l'achat
-            $this->stockService->updatePurchaseReceiptLine($request->purchase_receipt_line_id, $request->stock_location_products_id);
-
-            return $batch;
-        });
+        $batch = app(ReceiptStockEntry::class)->intoExistingLine(
+            $purchaseReceiptLine,
+            (int) $request->stock_location_products_id,
+            $request->only('user_id', 'task_id', 'typ_move', 'component_price'),
+            $lotData,
+        );
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -398,19 +356,6 @@ class StockLocationProductsController extends Controller
         }
     }
 
-    /**
-     * Lot créé à la mise en stock d'une ligne de réception, ou null si l'article
-     * n'est pas suivi par lot et qu'aucune coulée n'est saisie.
-     */
-    private function receiptBatch(PurchaseReceiptLines $line, ?Products $product, array $lotData): ?Batch
-    {
-        if (! $product || ! $this->batchService->receiptNeedsBatch($product, $lotData)) {
-            return null;
-        }
-
-        return $this->batchService->createFromReceiptLine($line, $product->id, $lotData);
-    }
-
     private function batchPayload(?Batch $batch): ?array
     {
         return $batch ? [
@@ -421,27 +366,5 @@ class StockLocationProductsController extends Controller
             'certificate_type'    => $batch->certificate_type,
             'url'                 => route('products.batches.show', ['batch' => $batch->id]),
         ] : null;
-    }
-
-    private function resolveAcceptedQty(PurchaseReceiptLines $purchaseReceiptLine): int
-    {
-        if ($purchaseReceiptLine->accepted_qty === null) {
-            return (int) $purchaseReceiptLine->receipt_qty;
-        }
-
-        if ($purchaseReceiptLine->accepted_qty === 0 && ! $this->hasInspection($purchaseReceiptLine)) {
-            return (int) $purchaseReceiptLine->receipt_qty;
-        }
-
-        return (int) $purchaseReceiptLine->accepted_qty;
-    }
-
-    private function hasInspection(PurchaseReceiptLines $purchaseReceiptLine): bool
-    {
-        return $purchaseReceiptLine->inspected_by !== null
-            || $purchaseReceiptLine->inspection_date !== null
-            || $purchaseReceiptLine->inspection_result !== null
-            || (int) $purchaseReceiptLine->rejected_qty > 0
-            || $purchaseReceiptLine->quality_non_conformity_id !== null;
     }
 }

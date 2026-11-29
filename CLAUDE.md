@@ -1346,6 +1346,27 @@ Contrat commun dans `docs/pointage-scan.md` (codes `N2P:{of}*{ligne}*{op}*{seq}`
   renvoyées vers l'atelier (`RestrictWorkshopOnly`, écran tâche du bureau → son équivalent atelier).
   Affichage seulement : AJAX et formulaires passent, chaque route garde ses droits. Sans la permission,
   choix bureau / atelier inchangé. Tests : `tests/Feature/Production/WorkshopOnlyTest.php`.
+- **Écrans atelier en plus** (tuiles de `/workshop`, routes `workshop.*` donc ouvertes à `workshop-only`) :
+  - **Réception** `/workshop/Receipt` (`WorkshopReceiptController`) : fournisseur → lignes cochées → n° et
+    photo du BL, même création que « En attente de réception » (`PurchaseReceiptService`, toute la quantité
+    restante, code généré, auteur = l'opérateur, BL rôle `bl_fournisseur`), sans permission dédiée (comme
+    au bureau). Puis **mise en stock** `/workshop/Receipt/{id}/Stock` : ligne de stock existante de l'article
+    ou nouvel emplacement, coulée / lot fournisseur, ligne verrouillée (pas de double entrée). Écriture
+    partagée avec le tiroir de la fiche réception : `App\Services\Stock\ReceiptStockEntry`. Contrôle à
+    réception : au bureau.
+  - **Documents** `/workshop/Documents` (lecture) : fiche suiveuse des commandes statu 1-3 (même rendu que
+    `print.manufacturing.instruction`) et PDF des bons d'envoi en préparation / envoyés ; un code `N2P:…`
+    douché retrouve la commande (`ScanCode`).
+  - **Poste** `/workshop/Station/{ressource}` (`WorkstationQueue`) : opérations non terminées des commandes
+    statu 1-3 affectées à la ressource (ou sans ressource sur son poste de charge), en cours d'abord puis
+    `start_date` / `end_date` ; quantités seulement, jamais de temps. Poste retenu par la tablette
+    (localStorage `ws_station_url`), page relue chaque minute.
+  - **NC au poste** `/workshop/Task/{id}/NonConformity` (`WorkshopNonConformityController`) : quantité, défaut,
+    description, photos (GED, rôle `photo`) → NC interne (code `non-conformities`, tâche, ligne de commande),
+    notification qualité. L'écran tâche atelier y mène (`data-nc-create-url`) ; le bureau garde l'ancien bouton.
+  - Écran tâche : bouton « Fiche suiveuse » (`data-production-sheet-url`, les deux écrans), « Plein écran »
+    du plan (Fullscreen API), lien vers la fiche commande masqué à l'atelier (`data-workshop`). Tuile Andon.
+  Tests : `tests/Feature/Production/WorkshopReceiptDocumentsTest.php`, `WorkshopFloorTest.php`.
 - Tests : `tests/Feature/IntegrationInboundTest.php`, `tests/Feature/Production/{ScanStation,ProductionSheetScanCode}Test.php`.
 
 ## Dossier de fin de fabrication (BL et facture bloqués)
@@ -1693,8 +1714,10 @@ commande client et décompte le reste à livrer.
   ligne pas entièrement reçue, tâche non terminée), pièces (entier) et poids (proposé = poids du détail
   de la ligne de commande, sinon de l'article, × pièces). Jamais plus que commandé − déjà sur un bon
   **préparé ou envoyé** (`candidates()`). Une tâche une fois par bon.
-- Création depuis l'index (fournisseur) ou la carte « Sous-traitance » de la fiche commande d'achat
-  (lignes reprises avec leur reste). Code `subcontract-shipment` de `DocumentCodeGenerator` (modèle
+- Création depuis l'index ou la carte « Sous-traitance » de la fiche commande d'achat (lignes reprises
+  avec leur reste). L'index ne propose que les fournisseurs qui ont des pièces à envoyer
+  (`suppliersToShip()`) et refuse les autres : le fournisseur d'un bon ne se change pas, un bon vide ne
+  se remplirait jamais. Code `subcontract-shipment` de `DocumentCodeGenerator` (modèle
   réglable dans Votre société). GED alias `subcontract-shipment`. PDF `print/subcontract-shipment` :
   aucun prix, client final jamais cité (OF, article, commande d'achat).
 - **Statuts** 1 préparation (supprimable) → 2 envoyé (lignes figées ; en-tête, suivi, retour prévu

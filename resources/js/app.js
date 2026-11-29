@@ -1101,6 +1101,9 @@ async function mountTaskStatuApp() {
             apiBaseUrl:           element.dataset.apiBaseUrl           ?? '',
             andonStoreUrl:        element.dataset.andonStoreUrl        ?? '',
             purchasesRequestUrl:  element.dataset.purchasesRequestUrl  ?? '',
+            productionSheetUrl:   element.dataset.productionSheetUrl   ?? '',
+            ncCreateUrl:          element.dataset.ncCreateUrl          ?? '',
+            workshop:             element.dataset.workshop === '1',
             trans:                parse('trans')            ?? {},
             fileTrans:            parse('fileTrans')        ?? {},
         })

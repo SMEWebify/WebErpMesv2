@@ -172,4 +172,6 @@ return [
     'row_resource' => 'Ressource',
     'row_service' => 'Arbeitsplatz',
     'add_drawer_title' => 'Hinzufügen — :label',
+    'production_sheet' => 'Laufkarte',
+    'full_screen' => 'Vollbild',
 ];

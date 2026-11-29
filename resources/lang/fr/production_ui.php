@@ -172,4 +172,6 @@ return [
     'row_resource' => 'ressource',
     'row_service' => 'service',
     'add_drawer_title' => 'Ajouter — :label',
+    'production_sheet' => 'Fiche suiveuse',
+    'full_screen' => 'Plein écran',
 ];

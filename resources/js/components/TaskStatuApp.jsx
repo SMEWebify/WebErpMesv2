@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { getTimeUnit, hoursToUnit, unitLabel } from '../lib/duration.js';
 import GuideHelp from './GuideHelp';
 import { fmt } from '../lib/i18n.js';
@@ -654,6 +654,23 @@ function DocumentStage({ documents, fileTrans, trans }) {
     const ft = (key) => fileTrans?.[key] ?? key;
 
     const [activeId, setActiveId] = useState(documents[0]?.id ?? null);
+    const stageRef = useRef(null);
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    const canFullscreen = typeof document !== 'undefined' && !!document.fullscreenEnabled;
+
+    useEffect(() => {
+        const onChange = () => setIsFullscreen(document.fullscreenElement === stageRef.current);
+        document.addEventListener('fullscreenchange', onChange);
+        return () => document.removeEventListener('fullscreenchange', onChange);
+    }, []);
+
+    function toggleFullscreen() {
+        if (document.fullscreenElement) {
+            document.exitFullscreen?.();
+        } else {
+            stageRef.current?.requestFullscreen?.().catch(() => {});
+        }
+    }
 
     useEffect(() => {
         setActiveId(documents[0]?.id ?? null);
@@ -674,7 +691,7 @@ function DocumentStage({ documents, fileTrans, trans }) {
     }
 
     return (
-        <div className="ts-stage">
+        <div className="ts-stage" ref={stageRef}>
             {/* Un seul document : rien à choisir, donc pas de barre du tout. */}
             {documents.length > 1 && (
                 <div className="ts-stage__bar">
@@ -697,6 +714,17 @@ function DocumentStage({ documents, fileTrans, trans }) {
             )}
 
             <div className="ts-stage__canvas">
+                {canFullscreen && (
+                    <button
+                        type="button"
+                        className="ts-btn ts-btn--sm ts-stage__fullscreen"
+                        onClick={toggleFullscreen}
+                        title={L.full_screen ?? 'Plein écran'}
+                    >
+                        <i className={`fas ${isFullscreen ? 'fa-compress' : 'fa-expand'}`} />
+                        {L.full_screen ?? 'Plein écran'}
+                    </button>
+                )}
                 <Suspense
                     fallback={
                         <div className="ts-stage__empty">
@@ -715,7 +743,7 @@ function DocumentStage({ documents, fileTrans, trans }) {
 // ---------------------------------------------------------------------------
 // PartCard — part identity, drawing, photo, component
 // ---------------------------------------------------------------------------
-function PartCard({ task, trans }) {
+function PartCard({ task, trans, productionSheetUrl, workshop }) {
     const t = (key) => trans?.[key] ?? key;
     const ol = task.order_lines;
     const product = ol?.product;
@@ -743,10 +771,23 @@ function PartCard({ task, trans }) {
                     </span>
 
                     <div className="ts-part__actions">
-                        {ol && (
+                        {/* À l'atelier, la fiche commande du bureau n'est pas ouverte : la fiche suiveuse la remplace. */}
+                        {ol && !workshop && (
                             <a className="ts-btn ts-btn--sm" href={`/orders/${ol.orders_id}`}>
                                 <i className="fas fa-file-invoice" />
                                 {ol.order?.code}
+                            </a>
+                        )}
+                        {ol && productionSheetUrl && (
+                            <a
+                                className="ts-btn ts-btn--sm"
+                                href={productionSheetUrl.replace('__ID__', ol.orders_id)}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                <i className="fas fa-clipboard-list" />
+                                {L.production_sheet ?? 'Fiche suiveuse'}
+                                {workshop && ol.order?.code ? ` ${ol.order.code}` : ''}
                             </a>
                         )}
                         {ol?.picture && (
@@ -1099,7 +1140,7 @@ function PlanningCard({ task, apiBase, onReload, trans }) {
 // ---------------------------------------------------------------------------
 // QualityCard — non conformity + Andon alert
 // ---------------------------------------------------------------------------
-function QualityCard({ task, apiBase, andonStoreUrl, trans }) {
+function QualityCard({ task, apiBase, andonStoreUrl, ncCreateUrl, trans }) {
     const t = (key) => trans?.[key] ?? key;
     const [showAndon, setShowAndon] = useState(false);
     const [andonType, setAndonType] = useState('');
@@ -1113,10 +1154,18 @@ function QualityCard({ task, apiBase, andonStoreUrl, trans }) {
     return (
         <Card title={t('quality_trans_key')}>
             <div className="ts-part__actions" style={{ marginTop: 0 }}>
-                <button type="button" className="ts-btn ts-btn--sm" onClick={handleCreateNc}>
-                    <i className="fas fa-exclamation-triangle" />
-                    {t('new_non_conformitie_trans_key')}
-                </button>
+                {/* Atelier : formulaire de déclaration (quantité, défaut, photos) ; bureau : NC vide puis liste qualité. */}
+                {ncCreateUrl ? (
+                    <a className="ts-btn ts-btn--sm" href={ncCreateUrl.replace('__ID__', task.id)}>
+                        <i className="fas fa-exclamation-triangle" />
+                        {t('new_non_conformitie_trans_key')}
+                    </a>
+                ) : (
+                    <button type="button" className="ts-btn ts-btn--sm" onClick={handleCreateNc}>
+                        <i className="fas fa-exclamation-triangle" />
+                        {t('new_non_conformitie_trans_key')}
+                    </button>
+                )}
                 <button type="button" className="ts-btn ts-btn--sm" onClick={() => setShowAndon(!showAndon)}>
                     <i className="fas fa-bell" />
                     {L.andon_alert ?? 'Alerte Andon'}
@@ -1169,6 +1218,9 @@ function TaskDetail({
     apiBase,
     andonStoreUrl,
     purchasesRequestUrl,
+    productionSheetUrl,
+    ncCreateUrl,
+    workshop,
     onNavigate,
     onRefresh,
     onInspectionSummary,
@@ -1252,7 +1304,7 @@ function TaskDetail({
                         </div>
                     </Card>
 
-                    <QualityCard task={task} apiBase={apiBase} andonStoreUrl={andonStoreUrl} trans={trans} />
+                    <QualityCard task={task} apiBase={apiBase} andonStoreUrl={andonStoreUrl} ncCreateUrl={ncCreateUrl} trans={trans} />
                 </aside>
 
                 {/* Centre — le plan */}
@@ -1286,7 +1338,7 @@ function TaskDetail({
 
                 {/* Rail droit — contexte */}
                 <aside className="ts-shop__rail ts-shop__rail--info">
-                    <PartCard task={task} trans={trans} />
+                    <PartCard task={task} trans={trans} productionSheetUrl={productionSheetUrl} workshop={workshop} />
 
                     {task.component_id && (
                         <StockWithdrawalCard task={task} apiBase={apiBase} onReload={reload} trans={trans} />
@@ -1353,6 +1405,9 @@ export default function TaskStatuApp({
     apiBaseUrl,
     andonStoreUrl,
     purchasesRequestUrl,
+    productionSheetUrl = '',
+    ncCreateUrl = '',
+    workshop = false,
     trans,
     fileTrans,
 }) {
@@ -1474,6 +1529,9 @@ export default function TaskStatuApp({
                     apiBase={apiBaseUrl}
                     andonStoreUrl={andonStoreUrl}
                     purchasesRequestUrl={purchasesRequestUrl}
+                    productionSheetUrl={productionSheetUrl}
+                    ncCreateUrl={ncCreateUrl}
+                    workshop={workshop}
                     onNavigate={handleNavigate}
                     onRefresh={refreshTask}
                     onInspectionSummary={(summary) => summary && setTask((current) => ({ ...current, inspection: { ...current.inspection, ...summary } }))}
