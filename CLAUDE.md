@@ -1947,6 +1947,10 @@ Le stock reste une somme de mouvements ; une **pièce** = mouvements de même lo
   dessin (ou de tout fichier de la GED) par jeton : `GET /api/files/json/{file}/download`
   (`api.files.download`, même `FilePolicy::view` et journal des consultations que `files.download`).
   Tests : `tests/Feature/Products/RemnantApiTest.php`.
+- **Export Excel** (boutons de l'écran Stock, `products.stock.sheets.export`, `?scope=remnants` =
+  chutes seules) : mêmes lignes que l'API (`App\Services\Stock\RemnantInventory`, partagé), sans
+  plafond d'articles, limité aux familles tôle / barre et aux articles qui ont une chute (sinon
+  « entière » listerait tout le stock). Tests : `tests/Feature/Products/SheetStockExportTest.php`.
 - **Droits sous jeton** : `User::$guard_name = 'web'` (Spatie). Sans lui, une requête Sanctum
   cherchait les permissions de la garde `sanctum` et `can()` refusait tout (GED par l'API comprise).
   Tests : `tests/Feature/Files/FileApiTokenTest.php`.

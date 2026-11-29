@@ -10,6 +10,16 @@
 
 @section('content')
   @include('include.alert-result')
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <div class="btn-group">
+      <a href="{{ route('products.stock.sheets.export') }}" class="btn btn-outline-success">
+        <i class="fa-solid fa-file-excel me-1"></i>{{ __('stock_remnants.export.button') }}
+      </a>
+      <a href="{{ route('products.stock.sheets.export', ['scope' => 'remnants']) }}" class="btn btn-outline-success">
+        {{ __('stock_remnants.export.button_remnants') }}
+      </a>
+    </div>
+  </div>
   <div class="row">
     <div class="col-md-6">
       <x-adminlte-card title="{{ __('general_content.stock_list_trans_key') }}" theme="teal" theme-mode="outline" maximizable>

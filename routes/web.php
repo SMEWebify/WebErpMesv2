@@ -1007,6 +1007,9 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
             Route::get('/shortages', 'App\Http\Controllers\Products\StockShortagesController@index')->name('products.stock.shortages');
             Route::get('/shortages/json', 'App\Http\Controllers\Products\StockShortagesController@json')->name('products.stock.shortages.json');
 
+            // Export Excel des tôles et chutes (avant /{id} pour la même raison).
+            Route::get('/sheets/export', 'App\Http\Controllers\Products\SheetStockExportController')->name('products.stock.sheets.export');
+
             Route::get('/{id}', 'App\Http\Controllers\Products\StockController@show')->name('products.stock.show');
 
             // Commande d'achat depuis l'écran Statut du stock
