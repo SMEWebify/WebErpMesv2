@@ -871,6 +871,8 @@ return [
     'quotes_list_trans_key'                    => 'Elenco preventivi',
     'quotes_lines_list_trans_key'              => 'Righe di preventivo',
     'new_quote_trans_key'                      => 'Nuovo preventivo',
+    'new_opportunity_trans_key'                => 'Nuova opportunità',
+    'opportunity_missing_contact_address_trans_key' => 'Aggiungere prima un contatto e un indirizzo a questa società.',
     'select_all_lines_trans_key'               => 'Seleziona tutto',
     'deselect_all_lines_trans_key'             => 'Deseleziona tutto',
 

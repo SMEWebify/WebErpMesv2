@@ -583,6 +583,37 @@ class CompaniesController extends Controller
     }
 
     /**
+     * Opportunité créée depuis la fiche société, avec son contact et son adresse
+     * par défaut (à défaut, le premier saisi) ; libellé, budget et probabilité
+     * se reprennent sur l'opportunité.
+     */
+    public function storeOpportunity(Companies $id)
+    {
+        $contact = CompaniesContacts::getDefault(['companies_id' => $id->id])
+            ?? CompaniesContacts::where('companies_id', $id->id)->orderBy('id')->first();
+        $address = CompaniesAddresses::getDefault(['companies_id' => $id->id])
+            ?? CompaniesAddresses::where('companies_id', $id->id)->orderBy('id')->first();
+
+        if (is_null($contact) || is_null($address)) {
+            return redirect()->route('companies.show', ['id' => $id->id])
+                ->with('error', __('general_content.opportunity_missing_contact_address_trans_key'));
+        }
+
+        $opportunity = Opportunities::create([
+            'uuid'                   => Str::uuid(),
+            'companies_id'           => $id->id,
+            'companies_contacts_id'  => $contact->id,
+            'companies_addresses_id' => $address->id,
+            'user_id'                => Auth::id(),
+            'label'                  => __('general_content.opportunity_trans_key') . ' ' . ($id->label ?: $id->code),
+            'budget'                 => 0,
+            'probality'              => 50,
+        ]);
+
+        return redirect()->route('opportunities.show', ['id' => $opportunity->id])->with('success', 'Successfully created new opportunity');
+    }
+
+    /**
      * Returns a unified chronological timeline of all documents linked to a company.
      */
     public function timelineJson(Companies $id): \Illuminate\Http\JsonResponse

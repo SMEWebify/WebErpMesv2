@@ -871,6 +871,8 @@ return [
     'quotes_list_trans_key'                    => 'Quotes list',
     'quotes_lines_list_trans_key'              => 'Quotes lines list',
     'new_quote_trans_key'                      => 'New Quote',
+    'new_opportunity_trans_key'                => 'New opportunity',
+    'opportunity_missing_contact_address_trans_key' => 'Add a contact and an address to this company first.',
     'select_all_lines_trans_key'               => 'Select all',
     'deselect_all_lines_trans_key'             => 'Deselect all',
 

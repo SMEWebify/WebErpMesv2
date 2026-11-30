@@ -871,6 +871,8 @@ return [
     'quotes_list_trans_key'                    => 'Liste der Angebote',
     'quotes_lines_list_trans_key'              => 'Angebotspositionen',
     'new_quote_trans_key'                      => 'Neues Angebot',
+    'new_opportunity_trans_key'                => 'Neue Verkaufschance',
+    'opportunity_missing_contact_address_trans_key' => 'Bitte zuerst einen Kontakt und eine Adresse für dieses Unternehmen anlegen.',
     'select_all_lines_trans_key'               => 'Alle auswählen',
     'deselect_all_lines_trans_key'             => 'Auswahl aufheben',
 

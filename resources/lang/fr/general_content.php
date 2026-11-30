@@ -871,6 +871,8 @@ return [
     'quotes_list_trans_key'                    => 'Liste des devis',
     'quotes_lines_list_trans_key'              => 'Lignes de devis',
     'new_quote_trans_key'                      => 'Nouveau devis',
+    'new_opportunity_trans_key'                => 'Nouvelle opportunité',
+    'opportunity_missing_contact_address_trans_key' => 'Ajoutez d\'abord un contact et une adresse à cette société.',
     'select_all_lines_trans_key'               => 'Tout sélectionner',
     'deselect_all_lines_trans_key'             => 'Tout désélectionner',
 

@@ -729,6 +729,8 @@ return [
     'quotes_list_trans_key'                    => 'Lista de cotizaciones',
     'quotes_lines_list_trans_key'              => 'Lista de líneas de cotización',
     'new_quote_trans_key'                      => 'Nueva cotización',
+    'new_opportunity_trans_key'                => 'Nueva oportunidad',
+    'opportunity_missing_contact_address_trans_key' => 'Añada primero un contacto y una dirección a esta empresa.',
     'header_line_ask_trans_key'                => '¿Línea de encabezado?',
     'quote_not_open_trans_key'                 => 'Cotización actualmente no abierta',
     'name_quote_trans_key'                     => 'Nombre de la cotización',

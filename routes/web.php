@@ -266,6 +266,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/{id}/json/timeline', 'App\Http\Controllers\Companies\CompaniesController@timelineJson')->name('companies.json.timeline');
 
         Route::get('/store/quote/{id}', 'App\Http\Controllers\Companies\CompaniesController@storeQuote')->name('companies.store.quote');
+        Route::post('/store/opportunity/{id}', 'App\Http\Controllers\Companies\CompaniesController@storeOpportunity')->whereNumber('id')->middleware('permission:opportunities-menu')->name('companies.store.opportunity');
 
         //Rating
         Route::post('/supplier/ratings', 'App\Http\Controllers\Companies\SupplierRatingController@store')->name('companies.ratings.store');

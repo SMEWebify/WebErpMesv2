@@ -729,6 +729,8 @@ return [
     'quotes_list_trans_key'                    => 'قائمة العروض',
     'quotes_lines_list_trans_key'              => 'قائمة أسطر العروض',
     'new_quote_trans_key'                      => 'عرض سعر جديد',
+    'new_opportunity_trans_key'                => 'فرصة جديدة',
+    'opportunity_missing_contact_address_trans_key' => 'أضف أولاً جهة اتصال وعنواناً لهذه الشركة.',
     'header_line_ask_trans_key'                => 'سطر الرأس ؟',
     'quote_not_open_trans_key'                 => 'العرض غير مفتوح حالياً',
     'name_quote_trans_key'                     => 'اسم العرض',

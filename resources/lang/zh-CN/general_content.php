@@ -812,6 +812,8 @@ return [
     'quotes_list_trans_key'                    => '报价列表',
     'quotes_lines_list_trans_key'              => '报价行列表',
     'new_quote_trans_key'                      => '新建报价',
+    'new_opportunity_trans_key'                => '新建商机',
+    'opportunity_missing_contact_address_trans_key' => '请先为该公司添加联系人和地址。',
     'header_line_ask_trans_key'                => '有表头？',
     'quote_not_open_trans_key'                 => '报价当前未打开',
     'name_quote_trans_key'                     => '报价名称',

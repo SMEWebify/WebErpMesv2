@@ -402,6 +402,7 @@
 @endphp
 
 @section('content')
+@include('include.alert-result')
 <div class="card mb-3">
   <div class="card-header p-2">
     <ul class="nav nav-pills">
@@ -465,17 +466,24 @@
             </x-adminlte-card>
             @endif
 
-            <x-adminlte-card title="{{ __('general_content.options_trans_key') }}" theme="violet" maximizable>
-              <x-slot name="toolsSlot">
-                <x-guide-help guide="vente-complete" section="etablir-le-devis" />
-              </x-slot>
-              <p>
+            <div class="card mb-3">
+              <div class="card-body p-2 d-flex flex-wrap align-items-center gap-2">
+                @can('opportunities-menu')
+                <form method="POST" action="{{ route('companies.store.opportunity', ['id' => $Companie->id]) }}" class="m-0">
+                  @csrf
+                  <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="fa-solid fa-lightbulb"></i>
+                    {{ __('general_content.new_opportunity_trans_key') }}
+                  </button>
+                </form>
+                @endcan
                 <a class="btn btn-success btn-sm" href="{{ route('companies.store.quote', ['id' => $Companie->id ]) }}">
                   <i class="fas fa-folder"></i>
                   {{ __('general_content.new_quote_trans_key') }}
                 </a>
-              </p>
-            </x-adminlte-card>
+                <span class="ms-auto"><x-guide-help guide="vente-complete" section="etablir-le-devis" /></span>
+              </div>
+            </div>
 
             @if($Companie->latitude && $Companie->longitude)
             <x-adminlte-card title="Map" theme="success" maximizable>
@@ -775,15 +783,21 @@
 @stop
 
 @section('js')
+{{-- La carte n'est rendue (div #map) que si la société a des coordonnées. --}}
+@if($Companie->latitude && $Companie->longitude)
 <!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
 <script>
-  // Vérifie que les coordonnées sont définies dans la variable PHP
-  var latitude = {{ $Companie->latitude ?? '48.8588443' }};  // Remplace par des valeurs par défaut si non disponible
-  var longitude = {{ $Companie->longitude ?? '2.2943506' }};  // Exemple: coordonnées de la Tour Eiffel
+  var latitude = {{ (float) $Companie->latitude }};
+  var longitude = {{ (float) $Companie->longitude }};
 
   // Initialise la carte
   var map = L.map('map').setView([latitude, longitude], 13);
+
+  // Carte créée dans un onglet masqué : recalculer sa taille quand l'onglet s'affiche.
+  document.querySelectorAll('a[data-bs-toggle="tab"][href="#Company"]').forEach(function (tab) {
+    tab.addEventListener('shown.bs.tab', function () { map.invalidateSize(); });
+  });
 
   // Charger les tuiles de la carte (OpenStreetMap)
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -793,7 +807,8 @@
 
   // Ajouter un marqueur à la position des coordonnées
   L.marker([latitude, longitude]).addTo(map)
-      .bindPopup('{{ $Companie->label }}')
+      .bindPopup(@json(e($Companie->label)))
       .openPopup();
 </script>
+@endif
 @stop
