@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Models\Workflow\Quotes;
 use App\Models\Workflow\Leads;
 use App\Models\Workflow\Opportunities;
+use App\Models\Workflow\OpportunitiesEventsLogs;
+use App\Models\Workflow\OpportunitiesActivitiesLogs;
 use App\Models\Workflow\Orders;
 use App\Models\Workflow\Deliverys;
 use App\Models\Workflow\Invoices;
@@ -429,7 +431,25 @@ class CompaniesController extends Controller
             ];
         }
 
+        // Activités et événements commerciaux de la société, avec ou sans opportunité (relances client)
+        $commercialActivities = OpportunitiesActivitiesLogs::with(['user:id,name', 'opportunity:id,label'])
+            ->where('companies_id', $id->id)
+            ->orderByDesc('due_date')->orderByDesc('id')
+            ->get();
+        $commercialEvents = OpportunitiesEventsLogs::with(['user:id,name', 'opportunity:id,label'])
+            ->where('companies_id', $id->id)
+            ->orderByDesc('start_date')->orderByDesc('id')
+            ->get();
+        $companyOpportunities = Opportunities::where('companies_id', $id->id)
+            ->orderByDesc('id')
+            ->get(['id', 'label']);
+        $UsersSelect = User::select('id', 'name')->orderBy('name')->get();
+
         return view('companies/companies-show', compact('Companie',
+                                                        'commercialActivities',
+                                                        'commercialEvents',
+                                                        'companyOpportunities',
+                                                        'UsersSelect',
                                                         'supplierQualification',
                                                         'userSelect',
                                                         'previousUrl',

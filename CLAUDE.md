@@ -1503,6 +1503,23 @@ insérés par la migration, désactivables, jamais supprimés) ; colonnes nullab
   motif comptés « non renseigné »), carte du tableau de bord de l'index des devis.
 - Tests : `tests/Feature/LossReasonTest.php`, `resources/js/tests/components/lossReason.test.jsx`.
 
+## Activités commerciales et relances client
+
+`opportunities_activities_logs` / `opportunities_events_logs` portent `companies_id` (nullable,
+renseignée depuis l'opportunité pour l'existant et à chaque enregistrement) ; `opportunities_id`
+devenue **facultative** : une relance ou un rendez-vous se pose sur le client seul.
+- Onglet « Activités commerciales » de la fiche société (`include/commercial-activities`,
+  `include/commercial-events`, partagés avec la fiche opportunité) : toutes les lignes de la société,
+  avec ou sans opportunité, choix facultatif de l'opportunité (contrôlée : celle de la société).
+  Mêmes routes `opportunities.store/update.activity|event` (`return_to=company`).
+- Calendrier commercial : sans opportunité, lien vers la fiche société et responsable de repli =
+  commercial de la société.
+- **Relance à la perte** : champ facultatif « Relancer le client le » de la fenêtre de motif de perte
+  (`follow_up_date`, devis et opportunité, aussi après coup) → `LossReasonRecorder::scheduleFollowUp()`
+  crée un appel à faire (type 5) à cette date, société + opportunité du document, confié au commercial
+  du document. Date passée → 422 avant tout enregistrement.
+- Tests : `tests/Feature/CommercialFollowUpTest.php`.
+
 ## Encours client et relances de factures
 
 Un seul calcul sert aux deux : `App\Services\Receivables\ReceivablesService`.

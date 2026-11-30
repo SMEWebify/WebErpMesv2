@@ -85,8 +85,10 @@
         headerToolbar: {
           left:   'prev,next today',
           center: 'title',
-          right:  'dayGridMonth,timeGridWeek,listWeek',
+          right:  'dayGridMonth,timeGridWeek,timeGridDay,listWeek',
         },
+        // Clic sur le numéro d'un jour (mois, semaine) : ouvre la vue Jour
+        navLinks: true,
         locale: '{{ app()->getLocale() }}',
         events: function (info, successCallback, failureCallback) {
           const params = new URLSearchParams({

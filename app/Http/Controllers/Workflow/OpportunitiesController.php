@@ -173,7 +173,11 @@ class OpportunitiesController extends Controller
         $validated   = $request->validate(['statu' => 'required|integer|between:1,6']);
         $opportunity = Opportunities::findOrFail($id);
         $lossFields  = $losses->fieldsForStatusChange($request, $opportunity, (int) $validated['statu'], LossReasonRecorder::KIND_OPPORTUNITY);
+        $followUp    = $losses->followUpDate($request, $opportunity, LossReasonRecorder::KIND_OPPORTUNITY, (int) $validated['statu']);
         $opportunity->update(['statu' => $validated['statu']] + $lossFields);
+        if ($followUp) {
+            $losses->scheduleFollowUp($opportunity, LossReasonRecorder::KIND_OPPORTUNITY, $followUp);
+        }
         return response()->json(['ok' => true]);
     }
 
@@ -463,10 +467,15 @@ class OpportunitiesController extends Controller
     {
         $statu = (int) $request->input('statu');
         // Hors du try : un motif de perte manquant est une 422, pas une erreur serveur.
-        $lossFields = $losses->fieldsForStatusChange($request, Opportunities::findOrFail($id), $statu, LossReasonRecorder::KIND_OPPORTUNITY);
+        $opportunity = Opportunities::findOrFail($id);
+        $lossFields = $losses->fieldsForStatusChange($request, $opportunity, $statu, LossReasonRecorder::KIND_OPPORTUNITY);
+        $followUp   = $losses->followUpDate($request, $opportunity, LossReasonRecorder::KIND_OPPORTUNITY, $statu);
 
         try {
             Opportunities::where('id', $id)->update(['statu' => $statu] + $lossFields);
+            if ($followUp) {
+                $losses->scheduleFollowUp($opportunity, LossReasonRecorder::KIND_OPPORTUNITY, $followUp);
+            }
             return response()->json(['success' => true]);
         } catch (\Exception $e) {
             return response()->json(['error' => 'Update failed'], 500);
@@ -476,7 +485,12 @@ class OpportunitiesController extends Controller
     /** Motif de perte d'une opportunité déjà perdue (saisie après coup, ou correction). */
     public function lossReasonJson(Request $request, int $id, LossReasonRecorder $losses)
     {
-        $losses->record($request, Opportunities::findOrFail($id), LossReasonRecorder::KIND_OPPORTUNITY);
+        $opportunity = Opportunities::findOrFail($id);
+        $followUp    = $losses->followUpDate($request, $opportunity, LossReasonRecorder::KIND_OPPORTUNITY);
+        $losses->record($request, $opportunity, LossReasonRecorder::KIND_OPPORTUNITY);
+        if ($followUp) {
+            $losses->scheduleFollowUp($opportunity, LossReasonRecorder::KIND_OPPORTUNITY, $followUp);
+        }
 
         return response()->json(['success' => true]);
     }

@@ -20,11 +20,22 @@ export function canSubmitLoss(config, reasonId) {
     return !config?.required || String(reasonId ?? '') !== '';
 }
 
-/** Champs envoyés avec le changement de statut. */
-export function lossPayload(reasonId, comment) {
+/**
+ * Champs envoyés avec le changement de statut. La date de relance (facultative) n'est
+ * envoyée que si elle est saisie : le serveur crée alors une activité « appel » à cette date.
+ */
+export function lossPayload(reasonId, comment, followUpDate = '') {
     const id = String(reasonId ?? '') === '' ? null : Number(reasonId);
     const text = (comment ?? '').trim();
-    return { loss_reason_id: id, loss_comment: text === '' ? null : text };
+    const payload = { loss_reason_id: id, loss_comment: text === '' ? null : text };
+    if (followUpDate) payload.follow_up_date = followUpDate;
+    return payload;
+}
+
+/** Date du jour au format des champs date (fuseau du navigateur). */
+export function todayIso(now = new Date()) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 /** Configuration de fenêtre portée par une réponse d'erreur, ou null. */
@@ -36,6 +47,7 @@ export function LossReasonDialog({ config, onClose }) {
     const texts = config.texts ?? {};
     const [reasonId, setReasonId] = useState(config.current?.loss_reason_id ?? '');
     const [comment, setComment]   = useState(config.current?.loss_comment ?? '');
+    const [followUp, setFollowUp] = useState('');
     const valid = canSubmitLoss(config, reasonId);
 
     return (
@@ -82,6 +94,22 @@ export function LossReasonDialog({ config, onClose }) {
                                 />
                                 <div className="form-text">{texts.comment_help}</div>
                             </div>
+                            {config.follow_up && (
+                                <div className="mt-3">
+                                    <label className="form-label" htmlFor="loss-follow-up-date">
+                                        <i className="fas fa-bell me-1" />{texts.follow_up}
+                                    </label>
+                                    <input
+                                        id="loss-follow-up-date"
+                                        type="date"
+                                        className="form-control"
+                                        min={todayIso()}
+                                        value={followUp}
+                                        onChange={e => setFollowUp(e.target.value)}
+                                    />
+                                    <div className="form-text">{texts.follow_up_help}</div>
+                                </div>
+                            )}
                         </div>
                         <div className="modal-footer">
                             <button type="button" className="btn btn-outline-secondary" onClick={() => onClose(null)}>
@@ -91,7 +119,7 @@ export function LossReasonDialog({ config, onClose }) {
                                 type="button"
                                 className="btn btn-danger"
                                 disabled={!valid}
-                                onClick={() => onClose(lossPayload(reasonId, comment))}
+                                onClick={() => onClose(lossPayload(reasonId, comment, followUp))}
                             >
                                 {texts.confirm}
                             </button>

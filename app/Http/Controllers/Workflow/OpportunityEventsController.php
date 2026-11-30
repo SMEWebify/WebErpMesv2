@@ -16,7 +16,7 @@ class OpportunityEventsController extends Controller
     public function store(StoreOpportunityEventRequest $request)
     {
         $Event = OpportunitiesEventsLogs::create($request->validated());
-        return redirect()->route('opportunities.show', ['id' => $Event->opportunities_id])->with('success', 'Successfully created event.');
+        return OpportunityActivitiesController::redirectFor($request, $Event)->with('success', 'Successfully created event.');
     }
 
     /**
@@ -28,6 +28,6 @@ class OpportunityEventsController extends Controller
         $Event = OpportunitiesEventsLogs::findOrFail($request->id);
         $Event->update($request->validated());
 
-        return redirect()->route('opportunities.show', ['id' => $Event->opportunities_id])->with('success', 'Successfully updated event.');
+        return OpportunityActivitiesController::redirectFor($request, $Event)->with('success', 'Successfully updated event.');
     }
 }

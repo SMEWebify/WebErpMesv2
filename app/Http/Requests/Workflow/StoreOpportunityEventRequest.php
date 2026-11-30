@@ -22,7 +22,9 @@ class StoreOpportunityEventRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'opportunities_id' => 'required|integer|exists:opportunities,id',
+            // Opportunité facultative : un rendez-vous peut viser la société seule
+            'opportunities_id' => 'nullable|required_without:companies_id|integer|exists:opportunities,id',
+            'companies_id' => 'nullable|required_without:opportunities_id|integer|exists:companies,id',
             'user_id' => 'nullable|integer|exists:users,id',
             'label' => 'required|string|max:255',
             'type' => 'required|integer|in:1,2,3,4',
@@ -30,5 +32,10 @@ class StoreOpportunityEventRequest extends FormRequest
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'comment' => 'nullable|string',
         ];
+    }
+
+    public function after(): array
+    {
+        return [new OpportunityOfCompany];
     }
 }

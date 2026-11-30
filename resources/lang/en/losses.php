@@ -37,10 +37,19 @@ return [
         'edit' => 'Edit',
         'fill' => 'Specify',
         'error' => 'Error while saving the loss reason.',
+        'follow_up' => 'Follow up with the customer on',
+        'follow_up_help' => 'Optional: creates a call to make on that date (company, opportunity, sales calendar).',
     ],
 
     'required' => 'Please give the reason for the loss.',
     'not_lost' => 'A loss reason can only be set on a lost document.',
+
+    'follow_up' => [
+        'invalid' => 'The follow-up date is invalid.',
+        'past' => 'The follow-up date cannot be in the past.',
+        'label_quote' => 'Follow-up quote :code',
+        'label_opportunity' => 'Follow-up: :label',
+    ],
 
     'stats' => [
         'title' => 'Lost business',

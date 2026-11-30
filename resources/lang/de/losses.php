@@ -37,10 +37,19 @@ return [
         'edit' => 'Bearbeiten',
         'fill' => 'Angeben',
         'error' => 'Fehler beim Speichern des Grundes.',
+        'follow_up' => 'Kunden erneut kontaktieren am',
+        'follow_up_help' => 'Optional: legt einen Anruf zu diesem Datum an (Firma, Verkaufschance, Vertriebskalender).',
     ],
 
     'required' => 'Geben Sie den Verlustgrund an.',
     'not_lost' => 'Der Verlustgrund wird nur auf einem verlorenen Dokument erfasst.',
+
+    'follow_up' => [
+        'invalid' => 'Das Datum ist ungültig.',
+        'past' => 'Das Datum darf nicht in der Vergangenheit liegen.',
+        'label_quote' => 'Nachfassen Angebot :code',
+        'label_opportunity' => 'Nachfassen: :label',
+    ],
 
     'stats' => [
         'title' => 'Verlorene Geschäfte',

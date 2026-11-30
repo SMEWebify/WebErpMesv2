@@ -2,7 +2,9 @@
 
 namespace App\Services\Workflow;
 
+use Carbon\Carbon;
 use App\Models\Workflow\LossReason;
+use App\Models\Workflow\OpportunitiesActivitiesLogs;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
@@ -25,6 +27,9 @@ final class LossReasonRecorder
 {
     public const QUOTE_LOST       = 4;
     public const OPPORTUNITY_LOST = 5;
+
+    /** Type d'activité de la relance : appel commercial. */
+    public const FOLLOW_UP_TYPE   = 5;
 
     public const KIND_QUOTE       = 'quote';
     public const KIND_OPPORTUNITY = 'opportunity';
@@ -79,12 +84,67 @@ final class LossReasonRecorder
                 'loss_comment'   => $document->loss_comment,
                 'label'          => $currentId ? LossReason::whereKey($currentId)->value('label') : null,
             ],
+            // Relance du client à une date choisie : activité « appel » créée avec la perte
+            'follow_up' => true,
             'texts'    => array_merge(__('losses.dialog'), [
                 'title' => __('losses.dialog.title_'.$kind),
                 'label' => __('losses.label'),
                 'none'  => __('losses.none'),
             ]),
         ];
+    }
+
+    /**
+     * Date de relance envoyée avec la perte (`follow_up_date`, facultative), contrôlée avant
+     * tout enregistrement ; null s'il n'y en a pas ou si le nouveau statut n'est pas « perdu ».
+     */
+    public function followUpDate(Request $request, Model $document, string $kind, ?int $newStatu = null): ?string
+    {
+        if (! $request->filled('follow_up_date')) {
+            return null;
+        }
+        if ($newStatu !== null && $newStatu !== self::lostStatus($kind)) {
+            return null;
+        }
+
+        $validator = Validator::make($request->only('follow_up_date'), [
+            'follow_up_date' => ['date', 'after_or_equal:today'],
+        ], [
+            'follow_up_date.date'           => __('losses.follow_up.invalid'),
+            'follow_up_date.after_or_equal' => __('losses.follow_up.past'),
+        ]);
+
+        if ($validator->fails()) {
+            throw new HttpResponseException(response()->json([
+                'message'     => $validator->errors()->first(),
+                'errors'      => $validator->errors(),
+                'loss_reason' => $this->dialog($document, $kind),
+            ], 422));
+        }
+
+        return Carbon::parse($request->input('follow_up_date'))->toDateString();
+    }
+
+    /**
+     * Relance commerciale du client : activité « appel » à faire à la date choisie, sur la
+     * société (et l'opportunité du document s'il en a une), confiée au commercial du document.
+     * Visible sur la fiche société, l'opportunité et le calendrier commercial.
+     */
+    public function scheduleFollowUp(Model $document, string $kind, string $date): OpportunitiesActivitiesLogs
+    {
+        $document->refresh();
+
+        return OpportunitiesActivitiesLogs::create([
+            'opportunities_id' => $kind === self::KIND_OPPORTUNITY ? $document->id : $document->opportunities_id,
+            'companies_id'     => $document->companies_id,
+            'user_id'          => $document->user_id ?: auth()->id(),
+            'label'            => __('losses.follow_up.label_'.$kind, ['label' => $document->label, 'code' => $document->code ?? '']),
+            'type'             => self::FOLLOW_UP_TYPE,
+            'statu'            => 1,
+            'priority'         => 3,
+            'due_date'         => $date,
+            'comment'          => $document->loss_comment,
+        ]);
     }
 
     public static function lostStatus(string $kind): int

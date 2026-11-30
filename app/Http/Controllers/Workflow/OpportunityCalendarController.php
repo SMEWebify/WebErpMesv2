@@ -10,9 +10,9 @@ use App\Models\Workflow\OpportunitiesEventsLogs;
 use App\Models\Workflow\OpportunitiesActivitiesLogs;
 
 /**
- * Calendrier commercial : activités (appels, emails, actions) et événements (RDV, visites)
- * des opportunités. Le responsable affiché est celui de la ligne, à défaut le commercial
- * de l'opportunité — les lignes saisies avant l'ajout du champ restent ainsi rattachées.
+ * Calendrier commercial : activités (appels, emails, relances) et événements (RDV, visites)
+ * des opportunités et des sociétés. Le responsable affiché est celui de la ligne, à défaut le
+ * commercial de l'opportunité, puis celui de la société (relance sans opportunité).
  */
 class OpportunityCalendarController extends Controller
 {
@@ -38,6 +38,8 @@ class OpportunityCalendarController extends Controller
         'opportunity:id,label,user_id,companies_id',
         'opportunity.companie:id,label',
         'opportunity.UserManagement:id,name',
+        'companie:id,label,user_id',
+        'companie.UserManagement:id,name',
     ];
 
     public function index()
@@ -94,7 +96,7 @@ class OpportunityCalendarController extends Controller
                 'title'           => $this->title($activity),
                 'start'           => Carbon::parse($activity->due_date)->toDateString(),
                 'allDay'          => true,
-                'url'             => route('opportunities.show', $activity->opportunities_id) . '#Activities',
+                'url'             => $this->url($activity, '#Activities'),
                 'backgroundColor' => $closed ? '#adb5bd' : $color,
                 'borderColor'     => $color,
                 'classNames'      => $closed ? ['fc-event-closed'] : [],
@@ -102,7 +104,7 @@ class OpportunityCalendarController extends Controller
                     'kind'    => 'activity',
                     'type'    => __('general_content.' . $typeKey),
                     'user'    => $this->responsible($activity)?->name,
-                    'company' => $activity->opportunity?->companie?->label,
+                    'company' => $this->company($activity),
                     'comment' => $activity->comment,
                 ],
             ];
@@ -132,14 +134,14 @@ class OpportunityCalendarController extends Controller
                     ? Carbon::parse($event->end_date)->addDay()->toDateString()
                     : null,
                 'allDay'          => true,
-                'url'             => route('opportunities.show', $event->opportunities_id) . '#Events',
+                'url'             => $this->url($event, '#Events'),
                 'backgroundColor' => $color,
                 'borderColor'     => $color,
                 'extendedProps'   => [
                     'kind'    => 'event',
                     'type'    => __('general_content.' . $typeKey),
                     'user'    => $this->responsible($event)?->name,
-                    'company' => $event->opportunity?->companie?->label,
+                    'company' => $this->company($event),
                     'comment' => $event->comment,
                 ],
             ];
@@ -157,18 +159,39 @@ class OpportunityCalendarController extends Controller
               ->orWhere(function ($q) use ($userId) {
                   $q->whereNull('user_id')
                     ->whereHas('opportunity', fn ($o) => $o->where('user_id', $userId));
+              })
+              // relance posée sur la société seule : commercial de la société
+              ->orWhere(function ($q) use ($userId) {
+                  $q->whereNull('user_id')
+                    ->whereNull('opportunities_id')
+                    ->whereHas('companie', fn ($c) => $c->where('user_id', $userId));
               });
         });
     }
 
     private function responsible($line): ?User
     {
-        return $line->user ?? $line->opportunity?->UserManagement;
+        return $line->user ?? $line->opportunity?->UserManagement ?? $line->companie?->UserManagement;
+    }
+
+    private function company($line): ?string
+    {
+        return $line->companie?->label ?? $line->opportunity?->companie?->label;
+    }
+
+    /** Fiche de l'opportunité, sinon de la société (relance sans opportunité). */
+    private function url($line, string $anchor): ?string
+    {
+        if ($line->opportunities_id) {
+            return route('opportunities.show', $line->opportunities_id) . $anchor;
+        }
+
+        return $line->companies_id ? route('companies.show', $line->companies_id) . '#Activities' : null;
     }
 
     private function title($line): string
     {
-        $company = $line->opportunity?->companie?->label;
+        $company = $this->company($line);
 
         return $company ? $line->label . ' — ' . $company : $line->label;
     }

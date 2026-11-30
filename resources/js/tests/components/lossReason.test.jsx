@@ -5,6 +5,7 @@ import {
     canSubmitLoss,
     lossPayload,
     lossConfigFrom,
+    todayIso,
     LossReasonDialog,
     sendWithLossReason,
 } from '../../lib/lossReason.jsx';
@@ -38,6 +39,17 @@ describe('lossPayload', () => {
         expect(lossPayload('2', '  Concurrent  ')).toEqual({ loss_reason_id: 2, loss_comment: 'Concurrent' });
         expect(lossPayload('', '   ')).toEqual({ loss_reason_id: null, loss_comment: null });
     });
+
+    it("n'envoie la date de relance que si elle est saisie", () => {
+        expect(lossPayload('2', '', '2027-03-01')).toEqual({ loss_reason_id: 2, loss_comment: null, follow_up_date: '2027-03-01' });
+        expect(lossPayload('2', '', '')).not.toHaveProperty('follow_up_date');
+    });
+});
+
+describe('todayIso', () => {
+    it('formate la date locale pour un champ date', () => {
+        expect(todayIso(new Date(2026, 0, 5))).toBe('2026-01-05');
+    });
 });
 
 describe('lossConfigFrom', () => {
@@ -68,6 +80,19 @@ describe('LossReasonDialog', () => {
         render(<LossReasonDialog config={{ ...CONFIG, current: { loss_reason_id: 2, loss_comment: 'Hors délai' } }} onClose={() => {}} />);
         expect(screen.getByLabelText(/Motif/).value).toBe('2');
         expect(screen.getByLabelText('Commentaire').value).toBe('Hors délai');
+    });
+
+    it('propose une date de relance quand le serveur le permet', () => {
+        const onClose = vi.fn();
+        const config = { ...CONFIG, follow_up: true, texts: { ...CONFIG.texts, follow_up: 'Relancer le client le' } };
+        const { rerender } = render(<LossReasonDialog config={CONFIG} onClose={onClose} />);
+        expect(screen.queryByLabelText(/Relancer le client le/)).toBeNull();
+
+        rerender(<LossReasonDialog config={config} onClose={onClose} />);
+        fireEvent.change(screen.getByLabelText(/Motif/), { target: { value: '1' } });
+        fireEvent.change(screen.getByLabelText(/Relancer le client le/), { target: { value: '2027-03-01' } });
+        fireEvent.click(screen.getByText('Enregistrer'));
+        expect(onClose).toHaveBeenCalledWith({ loss_reason_id: 1, loss_comment: null, follow_up_date: '2027-03-01' });
     });
 
     it('annuler résout null', () => {

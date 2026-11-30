@@ -37,10 +37,19 @@ return [
         'edit' => 'Modifier',
         'fill' => 'Renseigner',
         'error' => 'Erreur lors de l\'enregistrement du motif.',
+        'follow_up' => 'Relancer le client le',
+        'follow_up_help' => 'Facultatif : crée un appel à faire à cette date (fiche société, opportunité, calendrier commercial).',
     ],
 
     'required' => 'Indiquez le motif de la perte.',
     'not_lost' => 'Le motif de perte ne se saisit que sur un document perdu.',
+
+    'follow_up' => [
+        'invalid' => 'La date de relance est invalide.',
+        'past' => 'La date de relance ne peut pas être passée.',
+        'label_quote' => 'Relance devis :code',
+        'label_opportunity' => 'Relance : :label',
+    ],
 
     'stats' => [
         'title' => 'Pertes commerciales',

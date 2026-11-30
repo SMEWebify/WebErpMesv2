@@ -880,10 +880,15 @@ class QuotesController extends Controller
     {
         $statu = (int) $request->input('statu');
         // Hors du try : un motif de perte manquant est une 422, pas une erreur serveur.
-        $lossFields = $losses->fieldsForStatusChange($request, Quotes::findOrFail($id), $statu, LossReasonRecorder::KIND_QUOTE);
+        $current    = Quotes::findOrFail($id);
+        $lossFields = $losses->fieldsForStatusChange($request, $current, $statu, LossReasonRecorder::KIND_QUOTE);
+        $followUp   = $losses->followUpDate($request, $current, LossReasonRecorder::KIND_QUOTE, $statu);
 
         try {
             Quotes::where('id', $id)->update(['statu' => $statu] + $lossFields);
+            if ($followUp) {
+                $losses->scheduleFollowUp($current, LossReasonRecorder::KIND_QUOTE, $followUp);
+            }
             QuoteLines::where('quotes_id', $id)
                 ->where('statu', '<', $statu)
                 ->update(['statu' => $statu]);
@@ -898,7 +903,12 @@ class QuotesController extends Controller
     /** Motif de perte d'un devis déjà perdu (saisie après coup, ou correction). */
     public function lossReasonJson(Request $request, int $id, LossReasonRecorder $losses)
     {
-        $losses->record($request, Quotes::findOrFail($id), LossReasonRecorder::KIND_QUOTE);
+        $quote    = Quotes::findOrFail($id);
+        $followUp = $losses->followUpDate($request, $quote, LossReasonRecorder::KIND_QUOTE);
+        $losses->record($request, $quote, LossReasonRecorder::KIND_QUOTE);
+        if ($followUp) {
+            $losses->scheduleFollowUp($quote, LossReasonRecorder::KIND_QUOTE, $followUp);
+        }
 
         return response()->json(['success' => true]);
     }

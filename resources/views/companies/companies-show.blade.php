@@ -426,6 +426,12 @@
         </a>
       </li>
       
+      <li class="nav-item">
+        <a class="nav-link" href="#Activities" data-bs-toggle="tab">
+          <i class="fas fa-bell me-1"></i>{{ __('commercial_activities.tab') }}
+          ({{ $commercialActivities->where('statu', '!=', \App\Models\Workflow\OpportunitiesActivitiesLogs::STATU_CLOSED)->count() }})
+        </a>
+      </li>
       @if($Companie->statu_supplier == 2 )
       <li class="nav-item"><a class="nav-link" href="#evaluation" data-bs-toggle="tab">{{ __('general_content.supplier_evaluations_trans_key') }}</a></li>
       @endif
@@ -764,6 +770,16 @@
           @endif
         </x-adminlte-card>
       </div>
+      <div class="tab-pane" id="Activities">
+        @include('include.commercial-activities', [
+          'activities' => $commercialActivities, 'routeId' => $Companie->id, 'owner' => ['companies_id' => $Companie->id],
+          'opportunityChoices' => $companyOpportunities, 'returnTo' => 'company',
+        ])
+        @include('include.commercial-events', [
+          'events' => $commercialEvents, 'routeId' => $Companie->id, 'owner' => ['companies_id' => $Companie->id],
+          'opportunityChoices' => $companyOpportunities, 'returnTo' => 'company',
+        ])
+      </div>
       <div class="tab-pane" id="Documents">
         @include('include.file-manager-mount', [
           'fileableType' => 'company',
@@ -811,4 +827,14 @@
       .openPopup();
 </script>
 @endif
+<script>
+    // Ouvre l'onglet ciblé par l'ancre (retour d'une saisie d'activité, liens du calendrier commercial : #Activities)
+    (function () {
+        var hash = window.location.hash;
+        var link = hash ? document.querySelector('a[data-bs-toggle="tab"][href="' + CSS.escape(hash) + '"]') : null;
+        if (link) {
+            bootstrap.Tab.getOrCreateInstance(link).show();
+        }
+    })();
+</script>
 @stop

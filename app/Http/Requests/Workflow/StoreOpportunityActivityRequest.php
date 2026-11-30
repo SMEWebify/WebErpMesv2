@@ -22,7 +22,9 @@ class StoreOpportunityActivityRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'opportunities_id' => 'required|integer|exists:opportunities,id',
+            // Opportunité facultative : une relance peut viser la société seule
+            'opportunities_id' => 'nullable|required_without:companies_id|integer|exists:opportunities,id',
+            'companies_id' => 'nullable|required_without:opportunities_id|integer|exists:companies,id',
             'user_id' => 'nullable|integer|exists:users,id',
             'label' => 'required|string|max:255',
             'type' => 'required|integer|in:1,2,3,4,5',
@@ -30,5 +32,10 @@ class StoreOpportunityActivityRequest extends FormRequest
             'due_date' => 'nullable|date',
             'comment' => 'nullable|string',
         ];
+    }
+
+    public function after(): array
+    {
+        return [new OpportunityOfCompany];
     }
 }
