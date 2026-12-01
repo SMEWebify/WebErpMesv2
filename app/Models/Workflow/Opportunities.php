@@ -5,6 +5,8 @@ namespace App\Models\Workflow;
 use Carbon\Carbon;
 use App\Models\File;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use App\Notifications\OpportunityAssignedNotification;
 use App\Models\Workflow\Leads;
 use App\Models\Workflow\Quotes;
 use Spatie\Activitylog\LogOptions;
@@ -143,6 +145,38 @@ class Opportunities extends Model
     public function GetPrettyCreatedAttribute()
     {
         return Carbon::parse($this->created_at)->diffForHumans();
+    }
+
+    protected static function booted(): void
+    {
+        // Prévient le responsable d'une opportunité qui lui est affectée, quel que soit le
+        // chemin (fenêtre de création, fiche société, piste, fiche opportunité). Pas celui
+        // qui s'affecte lui-même. Une notification en échec (SMTP) ne bloque pas l'enregistrement.
+        static::created(fn (self $opportunity) => $opportunity->notifyAssignee());
+        static::updated(function (self $opportunity) {
+            if ($opportunity->wasChanged('user_id')) {
+                $opportunity->notifyAssignee();
+            }
+        });
+    }
+
+    private function notifyAssignee(): void
+    {
+        $actorId = Auth::id();
+        if (! $this->user_id || (int) $this->user_id === (int) $actorId) {
+            return;
+        }
+
+        $assignee = User::find($this->user_id);
+        if (! $assignee) {
+            return;
+        }
+
+        try {
+            $assignee->notify(new OpportunityAssignedNotification($this, $actorId));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     public function getActivitylogOptions(): LogOptions

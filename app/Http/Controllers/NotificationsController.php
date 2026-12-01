@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use App\Models\Times\TimesAbsence;
 use App\Notifications\AbsenceRequestNotification;
+use App\Notifications\OpportunityAssignedNotification;
 use Illuminate\Support\Facades\Auth;
 
 class NotificationsController extends Controller
@@ -59,6 +60,9 @@ class NotificationsController extends Controller
 
             if ($notification->type === AbsenceRequestNotification::class) {
                 ['icon' => $type, 'route' => $route, 'text' => $text] = AbsenceRequestNotification::present($notification->data);
+            }
+            if ($notification->type === OpportunityAssignedNotification::class) {
+                ['icon' => $type, 'route' => $route, 'text' => $text] = OpportunityAssignedNotification::present($notification->data, $notificationOriginUser?->name);
             }
 
             // Noms et libellés saisis par les utilisateurs : échappés avant d'entrer dans le HTML.

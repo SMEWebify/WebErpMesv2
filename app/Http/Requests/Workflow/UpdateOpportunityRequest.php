@@ -32,6 +32,8 @@ class UpdateOpportunityRequest extends FormRequest
             'comment' => 'nullable|string',
             // Absent du formulaire tant que le référentiel est vide : ne rien écraser.
             'affair_category_id' => 'sometimes|nullable|integer|exists:affair_categories,id',
+            // Responsable (commercial) : absent de la requête = inchangé.
+            'user_id' => 'sometimes|nullable|integer|exists:users,id',
         ];
     }
 }

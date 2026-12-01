@@ -138,4 +138,28 @@ class OpportunityCalendarTest extends TestCase
             'user_id' => $this->other->id,
         ]);
     }
+
+    public function test_opportunity_owner_can_be_changed_from_the_form(): void
+    {
+        $payload = [
+            'companies_id'           => $this->opportunity->companies_id,
+            'companies_contacts_id'  => $this->opportunity->companies_contacts_id,
+            'companies_addresses_id' => $this->opportunity->companies_addresses_id,
+            'label'                  => $this->opportunity->label,
+            'budget'                 => 1000,
+            'probality'              => 50,
+        ];
+
+        $this->get(route('opportunities.show', $this->opportunity->id))
+            ->assertOk()
+            ->assertSee('name="user_id"', false);
+
+        $this->post(route('opportunities.update', $this->opportunity->id), $payload + ['user_id' => $this->other->id])
+            ->assertStatus(302);
+        $this->assertSame($this->other->id, $this->opportunity->fresh()->user_id);
+
+        // Sans le champ, le responsable reste inchangé.
+        $this->post(route('opportunities.update', $this->opportunity->id), $payload)->assertStatus(302);
+        $this->assertSame($this->other->id, $this->opportunity->fresh()->user_id);
+    }
 }

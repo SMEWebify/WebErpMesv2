@@ -1526,6 +1526,12 @@ devenue **facultative** : une relance ou un rendez-vous se pose sur le client se
   (`follow_up_date`, devis et opportunité, aussi après coup) → `LossReasonRecorder::scheduleFollowUp()`
   crée un appel à faire (type 5) à cette date, société + opportunité du document, confié au commercial
   du document. Date passée → 422 avant tout enregistrement.
+- **Responsable de l'opportunité** (`opportunities.user_id`) : modifiable sur la fiche (absent de la
+  requête = inchangé). Toute affectation (création par n'importe quel chemin, changement) notifie le
+  nouveau responsable (`OpportunityAssignedNotification`, `Opportunities::booted`), sauf celui qui
+  s'affecte lui-même ; cloche et / ou e-mail selon `users.opportunity_notification` (vrai) /
+  `opportunity_email_notification` (faux), carte des notifications du profil. Envoi synchrone, un
+  échec (SMTP) est journalisé et ne bloque pas l'enregistrement. Tests : `tests/Feature/OpportunityAssignedNotificationTest.php`.
 - Tests : `tests/Feature/CommercialFollowUpTest.php`.
 
 ## Encours client et relances de factures

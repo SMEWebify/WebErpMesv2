@@ -38,6 +38,8 @@ class UpdateSettingNotificationRequest extends FormRequest
             'return_email_notification'           => 'nullable|boolean',
             'pre_order_notification'              => 'nullable|boolean',
             'pre_order_email_notification'        => 'nullable|boolean',
+            'opportunity_notification'            => 'nullable|boolean',
+            'opportunity_email_notification'      => 'nullable|boolean',
         ];
     }
 }

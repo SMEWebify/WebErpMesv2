@@ -83,6 +83,11 @@ $lossDialog = app(\App\Services\Workflow\LossReasonRecorder::class)->dialog($Opp
                     @include('include.form.form-select-affair-category',['affairCategoryId' => $Opportunity->affair_category_id])
                   </div>
                 </div>
+                <div class="row">
+                  <div class="col-md-6">
+                    @include('include.opportunity-user-select', ['selected' => $Opportunity->user_id])
+                  </div>
+                </div>
                 @if($Opportunity->companie['active'] == 1)
                   <div class="row">
                     <label for="CutomerInfo" class="text-info">{{ __('general_content.customer_info_trans_key') }}</label>

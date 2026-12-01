@@ -160,6 +160,7 @@ class UsersController extends Controller
             'non_conformity_notification', 'non_conformity_email_notification',
             'return_notification',    'return_email_notification',
             'pre_order_notification', 'pre_order_email_notification',
+            'opportunity_notification', 'opportunity_email_notification',
         ];
 
         foreach ($columns as $col) {

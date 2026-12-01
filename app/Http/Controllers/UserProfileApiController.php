@@ -96,6 +96,9 @@ class UserProfileApiController extends Controller
         if ($n->type === \App\Notifications\AbsenceRequestNotification::class) {
             ['icon' => $icon, 'route' => $route, 'text' => $text] = \App\Notifications\AbsenceRequestNotification::present($n->data);
         }
+        if ($n->type === \App\Notifications\OpportunityAssignedNotification::class) {
+            ['icon' => $icon, 'route' => $route, 'text' => $text] = \App\Notifications\OpportunityAssignedNotification::present($n->data, $originUser?->name);
+        }
 
         return [
             'id'      => $n->id,

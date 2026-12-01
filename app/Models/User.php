@@ -109,6 +109,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'return_email_notification',
         'pre_order_notification',
         'pre_order_email_notification',
+        'opportunity_notification',
+        'opportunity_email_notification',
         'banned_until',
     ];
 

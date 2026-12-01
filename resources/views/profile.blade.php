@@ -152,6 +152,7 @@
                                     'non_conformity' => ['label' => __('general_content.new_non_conformitie_trans_key'),'app' => 'non_conformity_notification', 'email' => 'non_conformity_email_notification'],
                                     'return'         => ['label' => __('general_content.new_return_trans_key'),         'app' => 'return_notification',         'email' => 'return_email_notification'],
                                     'pre_order'      => ['label' => __('general_content.new_pre_order_trans_key'),      'app' => 'pre_order_notification',      'email' => 'pre_order_email_notification'],
+                                    'opportunity'    => ['label' => __('general_content.opportunity_assigned_trans_key'), 'app' => 'opportunity_notification',    'email' => 'opportunity_email_notification'],
                                 ];
                                 @endphp
 
