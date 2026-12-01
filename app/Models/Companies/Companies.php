@@ -70,6 +70,8 @@ class Companies extends Model
                             'statu_supplier',
                             'account_general_supplier',
                             'account_auxiliary_supplier',
+                            // Notre code client chez ce fournisseur (imprimé sur ses commandes d'achat)
+                            'supplier_account_code',
                             'recept_controle',
                             'comment',
                             'active',
@@ -425,6 +427,18 @@ class Companies extends Model
      *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
      */
+    // Codes de ce client chez nos fournisseurs (une ligne par fournisseur)
+    public function codesAtSuppliers()
+    {
+        return $this->hasMany(CustomerSupplierCode::class, 'customer_id');
+    }
+
+    // Codes de nos clients chez ce fournisseur (une ligne par client)
+    public function customerCodes()
+    {
+        return $this->hasMany(CustomerSupplierCode::class, 'supplier_id');
+    }
+
     public function productsfromThisSupplier() {
         return $this->belongsToMany(Products::class, 'products_preferred_suppliers', 'companies_id', 'product_id')
             ->withPivot('supplier_reference', 'supplier_label')

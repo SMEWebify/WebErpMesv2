@@ -117,7 +117,7 @@ export default function CompanyForm({ company: initial, users, vatRegimes = [], 
             'electronic_address', 'electronic_address_scheme',
             'discount', 'tolerance_days',
             'account_general_customer', 'account_auxiliary_customer',
-            'account_general_supplier', 'account_auxiliary_supplier',
+            'account_general_supplier', 'account_auxiliary_supplier', 'supplier_account_code',
             'latitude', 'longitude', 'comment', 'barcode_value',
             'credit_limit',
             'accounting_payment_conditions_id', 'accounting_payment_methods_id',
@@ -708,6 +708,20 @@ export default function CompanyForm({ company: initial, users, vatRegimes = [], 
                                     onChange={setVal('account_auxiliary_supplier')}
                                     placeholder={trans.auxiliary_account}
                                 />
+                            </Field>
+                        </div>
+                    </div>
+                    <div className="row">
+                        <div className="col-md-4">
+                            <Field label={trans.supplier_account_code} error={errors.supplier_account_code?.[0]}>
+                                <input
+                                    type="text"
+                                    maxLength={100}
+                                    className={`form-control ${errors.supplier_account_code ? 'is-invalid' : ''}`}
+                                    value={form.supplier_account_code ?? ''}
+                                    onChange={setVal('supplier_account_code')}
+                                />
+                                <small className="form-text">{trans.supplier_account_code_help}</small>
                             </Field>
                         </div>
                     </div>

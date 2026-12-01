@@ -53,6 +53,8 @@ class UpdateCompanieRequest extends FormRequest
             'statu_supplier'=>'required',
             'account_general_supplier'=> 'nullable|string',
             'account_auxiliary_supplier'=> 'nullable|string',
+            // Absent de la requête (ancien formulaire Blade) = inchangé
+            'supplier_account_code'=> 'nullable|string|max:100',
             'recept_controle'=>'required',
             'comment'=> 'nullable|string',
             'barcode_value'=> 'nullable|string',

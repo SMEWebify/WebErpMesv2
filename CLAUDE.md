@@ -1810,6 +1810,24 @@ le fournisseur, texte libre), `supplier_offer_date`, `supplier_offer_validity`, 
   `print/custom/pdf-purchases` ne l'affiche pas tant qu'elle n'en reprend pas l'appel.
 - Tests : `tests/Feature/Purchases/PurchaseOfferRevisionTest.php`, `resources/js/tests/lib/purchaseOffers.test.js`.
 
+## Codes client chez les fournisseurs (commandes d'achat)
+
+- **Notre code client chez un fournisseur** : `companies.supplier_account_code` (nullable, carte
+  fournisseur de la fiche société, `CompanyForm.jsx`) ; absent de la requête = inchangé.
+- **Code d'un de nos clients chez un fournisseur** : `customer_supplier_codes` (client, fournisseur,
+  code ; unique par couple, remplacé à la nouvelle saisie). Cartes « Codes chez nos fournisseurs »
+  (société cliente, statu 2/3) et « Codes de nos clients chez ce fournisseur » (statu_supplier 2) de
+  l'onglet Détail (`include/customer-supplier-codes`, routes `companies.supplier-codes.*`, même droit
+  que la fiche).
+- **Client d'une ligne d'achat** (`App\Services\Purchases\PurchaseCustomerCodes`) : commande, sinon
+  devis, de son opération (chaîne `sub_assembly_id` remontée), plus le client de l'affaire rattachée
+  à l'en-tête. Un seul client sur la commande → code en en-tête ; plusieurs → sous la référence
+  fournisseur de chaque ligne ; sans code → rien.
+- **PDF** `print/pdf-purchases` : `printCustomerCodesCaption()` / `printCustomerCodeForLine()` en
+  **écho** (chaîne vide sans code : `PurchasePdfLegacyRenderingTest` inchangé). Ni la demande de prix
+  ni une vue `print/custom/pdf-purchases` ne les affichent.
+- Tests : `tests/Feature/Companies/CustomerSupplierCodesTest.php`.
+
 ## Fournisseur qualifié obligatoire (commandes d'achat)
 
 `App\Services\Purchases\SupplierQualification`. Option `purchases.require_qualified_supplier`

@@ -260,6 +260,9 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::post('/import', 'App\Http\Controllers\Admin\ImportsExportsController@importCompanies')->name('companies.import');
         Route::post('/edit/{id}', 'App\Http\Controllers\Companies\CompaniesController@update')->name('companies.edit.update');
         Route::post('/json/update/{company}', 'App\Http\Controllers\Companies\CompaniesController@updateJson')->name('companies.json.update');
+        // Code d'un client chez un fournisseur (imprimé sur les commandes d'achat)
+        Route::post('/supplier-codes', 'App\Http\Controllers\Companies\CustomerSupplierCodeController@store')->name('companies.supplier-codes.store');
+        Route::delete('/supplier-codes/{code}', 'App\Http\Controllers\Companies\CustomerSupplierCodeController@destroy')->whereNumber('code')->name('companies.supplier-codes.destroy');
         // Annuaire : adresse electronique de facturation du client, par SIREN
         Route::get('/{id}/pdp/lookup', 'App\Http\Controllers\Companies\CompaniesController@pdpLookup')->name('companies.pdp.lookup');
         Route::get('/{id}', 'App\Http\Controllers\Companies\CompaniesController@show')->name('companies.show');

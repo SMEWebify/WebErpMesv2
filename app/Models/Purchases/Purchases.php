@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\Companies\SupplierRating;
 use App\Models\Companies\CompaniesContacts;
 use App\Services\PurchaseCalculatorService;
+use App\Services\Purchases\PurchaseCustomerCodes;
 use App\Services\Purchases\PurchaseQualityClauses;
 use Spatie\Activitylog\Traits\LogsActivity;
 use App\Models\Companies\CompaniesAddresses;
@@ -213,6 +214,51 @@ class Purchases extends Model
         ]);
 
         return "\n" . __('purchase_offers.print_caption') . ' : ' . implode(' · ', $parts);
+    }
+
+    // Codes du client chez ce fournisseur, calculés une fois par rendu
+    private ?array $customerCodesCache = null;
+
+    private function customerCodes(): array
+    {
+        return $this->customerCodesCache ??= app(PurchaseCustomerCodes::class)->forPurchase($this);
+    }
+
+    /**
+     * Lignes « Notre code client : … » (companies.supplier_account_code) et
+     * « Code de votre client : … » (PurchaseCustomerCodes, un seul client sur la
+     * commande) du PDF, chacune précédée de son saut de ligne ; chaîne vide sans
+     * code, même règle d'écho que printSupplierOfferCaption().
+     */
+    public function printCustomerCodesCaption(): string
+    {
+        $caption = '';
+
+        $account = trim((string) $this->companie?->supplier_account_code);
+        if ($account !== '') {
+            $caption .= "\n" . __('customer_supplier_codes.print_account') . ' : ' . $account;
+        }
+
+        $header = $this->customerCodes()['header'];
+        if ($header !== null && $header !== '') {
+            $caption .= "\n" . __('customer_supplier_codes.print_customer') . ' : ' . $header;
+        }
+
+        return $caption;
+    }
+
+    /**
+     * « Code de votre client : … » sous la référence fournisseur d'une ligne, quand
+     * la commande regroupe plusieurs clients ; HTML échappé, chaîne vide sinon.
+     * Écho (pas de @if) : collé à un @endif, un second @if ne serait pas compilé.
+     */
+    public function printCustomerCodeForLine($line): string
+    {
+        $code = $this->customerCodes()['lines'][$line->id] ?? null;
+
+        return $code === null
+            ? ''
+            : '<br><small>' . e(__('customer_supplier_codes.print_customer') . ' : ' . $code) . '</small>';
     }
 
     public function GetshortCreatedAttribute()

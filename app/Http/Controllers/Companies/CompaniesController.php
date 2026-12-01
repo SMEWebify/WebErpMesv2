@@ -445,7 +445,26 @@ class CompaniesController extends Controller
             ->get(['id', 'label']);
         $UsersSelect = User::select('id', 'name')->orderBy('name')->get();
 
+        // Codes du client chez nos fournisseurs / de nos clients chez ce fournisseur
+        $isCustomer = in_array((int) $id->statu_customer, [2, 3], true);
+        $isSupplier = (int) $id->statu_supplier === 2;
+        $supplierCodes = [
+            'atSuppliers' => $isCustomer
+                ? $id->codesAtSuppliers()->with('supplier:id,code,label')->get()->sortBy('supplier.label')->values()
+                : null,
+            'ofCustomers' => $isSupplier
+                ? $id->customerCodes()->with('customer:id,code,label')->get()->sortBy('customer.label')->values()
+                : null,
+            'suppliers'   => $isCustomer
+                ? Companies::where('statu_supplier', 2)->where('id', '!=', $id->id)->orderBy('label')->get(['id', 'code', 'label'])
+                : collect(),
+            'customers'   => $isSupplier
+                ? Companies::whereIn('statu_customer', [2, 3])->where('id', '!=', $id->id)->orderBy('label')->get(['id', 'code', 'label'])
+                : collect(),
+        ];
+
         return view('companies/companies-show', compact('Companie',
+                                                        'supplierCodes',
                                                         'commercialActivities',
                                                         'commercialEvents',
                                                         'companyOpportunities',

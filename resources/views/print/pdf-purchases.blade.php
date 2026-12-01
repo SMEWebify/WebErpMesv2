@@ -78,7 +78,7 @@
 {{ __('general_content.phone_trans_key') }} : {{ optional($Document->contact)['number'] }}
 {{ __('general_content.email_trans_key') }} : {{ optional($Document->contact)['mail'] }}
 <br />
-{{ __('general_content.identifier_trans_key') }}: {{ $Document->customer_reference }}{{ $Document->printSupplierOfferCaption() }}
+{{ __('general_content.identifier_trans_key') }}: {{ $Document->customer_reference }}{{ $Document->printSupplierOfferCaption() }}{{ $Document->printCustomerCodesCaption() }}
                             </pre>
                         @else
 <h1>{{ __('general_content.internal_order_trans_key') }}</h1>
@@ -131,7 +131,7 @@
                                 {{ $DocumentLine->label }}@if(!empty($DocumentLine->ind)) — {{ __('general_content.plan_index_short_trans_key') }} {{ $DocumentLine->ind }}@endif
                             @endif
                         </td>
-                        <td>{{ $DocumentLine->supplier_ref }}@if(!empty($DocumentLine->supplier_label))<br><small>{{ $DocumentLine->supplier_label }}</small>@endif</td>
+                        <td>{{ $DocumentLine->supplier_ref }}@if(!empty($DocumentLine->supplier_label))<br><small>{{ $DocumentLine->supplier_label }}</small>@endif{!! $Document->printCustomerCodeForLine($DocumentLine) !!}</td>
                         <td>{{ $DocumentLine->qty }}</td>
                         <td>{{ $normalizeCurrency($DocumentLine->formatted_selling_price) }}</td>
                         <td>{{ $DocumentLine->discount }} %</td>

@@ -164,6 +164,7 @@
     'recept_controle'           => $Companie->recept_controle,
     'account_general_supplier'  => $Companie->account_general_supplier,
     'account_auxiliary_supplier'=> $Companie->account_auxiliary_supplier,
+    'supplier_account_code'     => $Companie->supplier_account_code,
     'latitude'                  => $Companie->latitude,
     'longitude'                 => $Companie->longitude,
     'delivery_constraint'       => $Companie->delivery_constraint,
@@ -220,6 +221,8 @@
     'auxiliary_account'      => __('general_content.auxiliary_account_trans_key'),
     'status_supplier'        => __('general_content.status_supplier_trans_key'),
     'reception_control'      => __('general_content.reception_control_trans_key'),
+    'supplier_account_code'  => __('customer_supplier_codes.account_code'),
+    'supplier_account_code_help' => __('customer_supplier_codes.account_code_help'),
     'select_control'         => __('general_content.select_controle_trans_key'),
     'yes'                    => __('general_content.yes_trans_key'),
     'no'                     => __('general_content.no_trans_key'),
@@ -490,6 +493,8 @@
                 <span class="ms-auto"><x-guide-help guide="vente-complete" section="etablir-le-devis" /></span>
               </div>
             </div>
+
+            @include('include.customer-supplier-codes', ['company' => $Companie, 'codes' => $supplierCodes])
 
             @if($Companie->latitude && $Companie->longitude)
             <x-adminlte-card title="Map" theme="success" maximizable>
