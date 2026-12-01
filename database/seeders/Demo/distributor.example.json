@@ -1,0 +1,47 @@
+{
+    "_note": "Modèle de profil pour DistributorDemoSeeder. Copier dans storage/app/private/demo/distributor.json (ou pointer DEMO_PROFILE dessus) et adapter. Tout est fictif.",
+    "factory": {
+        "name": "OUTILLAGE DÉMO",
+        "address": "12 rue de l'Exemple",
+        "zipcode": "38000",
+        "city": "Grenoble",
+        "region": "Auvergne-Rhône-Alpes",
+        "country": "France",
+        "phone_number": "+33 (0)4 00 00 00 00",
+        "mail": "contact@example.fr",
+        "web_site": "https://www.example.fr",
+        "siren": "00000000000000",
+        "vat_num": "FR00000000000",
+        "share_capital": "100 000 €",
+        "curency": "EUR",
+        "nat_regis_num": "4669B"
+    },
+    "logo": "logo.png",
+    "password": "change-me-demo",
+    "users": {
+        "adv": {"name": "Camille Martin", "email": "adv@example.fr", "job_title": "Assistante ADV"},
+        "sales": {"name": "Hugo Bernard", "email": "commercial@example.fr", "job_title": "Technico-commercial"}
+    },
+    "customers": [
+        {"code": "TOLA", "label": "Tôlerie Alpha", "address": "1 rue des Forges", "zipcode": "69000", "city": "Lyon", "weight": 8, "discount": 8, "condition": "45FDM",
+         "contacts": [["M.", "Paul", "Durand", "Responsable achats"], ["Mme", "Léa", "Petit", "Responsable pliage"]]},
+        {"code": "TOLB", "label": "Tôlerie Bêta", "address": "2 avenue de l'Usine", "zipcode": "44000", "city": "Nantes", "weight": 6, "discount": 5, "condition": "30FDM",
+         "contacts": [["M.", "Marc", "Leroy", "Chef d'atelier"]]},
+        {"code": "LASG", "label": "Laser Gamma", "address": "3 rue du Laser", "zipcode": "59000", "city": "Lille", "weight": 5, "discount": 0, "condition": "30NET",
+         "contacts": [["Mme", "Julie", "Moreau", "Acheteuse"]]}
+    ],
+    "prospects": [
+        {"code": "CHAD", "label": "Chaudronnerie Delta", "address": "4 rue du Métal", "zipcode": "31000", "city": "Toulouse", "source": "Site web",
+         "contacts": [["M.", "Louis", "Simon", "Directeur technique"]]}
+    ],
+    "suppliers": {
+        "tooling": {"code": "OUTF", "label": "Fabricant d'outillage", "address": "5 rue de l'Acier", "zipcode": "67000", "city": "Strasbourg", "country": "France", "condition": "30NET", "vat": "TVA20",
+                   "contact": ["M.", "Eric", "Muller", "Commercial export"]},
+        "software": {"code": "LOGI", "label": "Éditeur CFAO", "address": "6 rue du Code", "zipcode": "75000", "city": "Paris", "country": "France", "condition": "30NET", "vat": "TVA20",
+                   "contact": ["Mme", "Anne", "Roux", "Partenariats"]},
+        "storage": {"code": "RAYO", "label": "Rayonnages Démo", "address": "7 rue du Rangement", "zipcode": "38500", "city": "Voiron", "country": "France", "condition": "45FDM", "vat": "TVA20",
+                    "contact": ["Mme", "Hélène", "Vidal", "Commerciale"]},
+        "machine": {"code": "MACH", "label": "Machines Démo", "address": "8 chemin du Moulin", "zipcode": "69100", "city": "Villeurbanne", "country": "France", "condition": "30FDM", "vat": "TVA20",
+                    "contact": ["M.", "Marc", "Lopez", "Ingénieur commercial"]}
+    }
+}
