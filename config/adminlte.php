@@ -877,18 +877,18 @@ return [
             'icon_color' => 'warning',
         ],
         [
-            'text'    => 'companies_trans_key',
-            'icon'    => 'far fa-building',
-            'url'     => 'companies',
-            'icon_color' => 'info',
-            'can'     => ['companies-menu'],
-        ],
-        [
             'text'        => 'leads_trans_key',
             'url'         => 'leads',
             'icon'        => 'fas fa-globe',
             'icon_color' => 'primary',
             'can'         => ['leads-menu'],
+        ],
+        [
+            'text'    => 'companies_trans_key',
+            'icon'    => 'far fa-building',
+            'url'     => 'companies',
+            'icon_color' => 'info',
+            'can'     => ['companies-menu'],
         ],
         [
             'text'        => 'opportunities_trans_key',
