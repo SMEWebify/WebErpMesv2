@@ -21,9 +21,6 @@ class RemnantController extends Controller
 
     public function index(Request $request, RemnantInventory $inventory)
     {
-        abort_unless($request->user()?->tokenCan('remnants:read'), 403);
-        abort_unless($request->user()->can('stock-lot-serial-management'), 403);
-
         $filters = $request->validate([
             'product_code'   => 'nullable|string|max:255',
             'material'       => 'nullable|string|max:255',

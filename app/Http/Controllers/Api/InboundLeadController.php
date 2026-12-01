@@ -20,8 +20,6 @@ class InboundLeadController extends Controller
 {
     public function store(Request $request, InboundLeadService $inbound)
     {
-        abort_unless($request->user()?->tokenCan('leads:inbound'), 403);
-
         $maxKb = (int) config('leads.inbound.max_kilobytes', 20480);
 
         $validated = $request->validate([

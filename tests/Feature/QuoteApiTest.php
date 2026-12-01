@@ -41,7 +41,7 @@ class QuoteApiTest extends TestCase
 
     public function test_store_saves_sanitized_svg_picture_from_base64(): void
     {
-        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create());
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(), ['*']);
         $company = \App\Models\Companies\Companies::factory()->create();
         $contact = \App\Models\Companies\CompaniesContacts::factory()->create(['companies_id' => $company->id]);
         $address = \App\Models\Companies\CompaniesAddresses::factory()->create(['companies_id' => $company->id]);
@@ -94,7 +94,7 @@ class QuoteApiTest extends TestCase
      */
     public function test_store_without_address_falls_back_to_company_default_address(): void
     {
-        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create());
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(), ['*']);
         $company = \App\Models\Companies\Companies::factory()->create();
         $contact = \App\Models\Companies\CompaniesContacts::factory()->create(['companies_id' => $company->id]);
         \App\Models\Companies\CompaniesAddresses::factory()->create(['companies_id' => $company->id, 'default' => 0]);
@@ -117,7 +117,7 @@ class QuoteApiTest extends TestCase
 
     public function test_store_without_address_on_company_without_any_address_returns_422(): void
     {
-        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create());
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(), ['*']);
         $company = \App\Models\Companies\Companies::factory()->create();
         $contact = \App\Models\Companies\CompaniesContacts::factory()->create(['companies_id' => $company->id]);
 
@@ -134,7 +134,7 @@ class QuoteApiTest extends TestCase
      */
     public function test_store_ignores_unrecognized_picture_instead_of_writing_bin_file(): void
     {
-        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create());
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(), ['*']);
         $company = \App\Models\Companies\Companies::factory()->create();
 
         $dir    = public_path('images/quote-lines');
@@ -179,7 +179,7 @@ class QuoteApiTest extends TestCase
     public function test_radquote_files_are_attached_to_quote_line_in_ged(): void
     {
         \Illuminate\Support\Facades\Storage::fake(config('files.disk'));
-        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create());
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::factory()->create(), ['*']);
         $company = \App\Models\Companies\Companies::factory()->create();
 
         $response = $this->postJson('/api/quote', [

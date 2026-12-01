@@ -30,6 +30,9 @@ class InboundProspectTest extends TestCase
             \App\Http\Middleware\CheckFactory::class,
         ]);
         $this->user = User::factory()->create(['email' => 'sales@example.test']);
+        // Un jeton « prospects:write » exige aussi le droit sur les sociétés de son propriétaire.
+        \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'companies-menu', 'guard_name' => 'web']);
+        $this->user->givePermissionTo('companies-menu');
     }
 
     private function callApi(array $payload, array $abilities = ['prospects:write'])

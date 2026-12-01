@@ -38,6 +38,9 @@ class InboundLeadTest extends TestCase
         ]);
         Storage::fake(config('files.disk'));
         $this->user = User::factory()->create(['email' => 'sales@example.test']);
+        // Un jeton restreint « leads:inbound » exige aussi le droit CRM de son propriétaire.
+        \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'leads-menu', 'guard_name' => 'web']);
+        $this->user->givePermissionTo('leads-menu');
     }
 
     private function callApi(array $payload, array $abilities = ['leads:inbound'])

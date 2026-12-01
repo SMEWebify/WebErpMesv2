@@ -33,6 +33,9 @@ Schedule::command('rgpd:purge')->weekly();
 // Ne pas replanifier `activitylog:clean` du paquet, qui purge tout sans distinction.
 Schedule::command('wem:activitylog:clean')->monthly();
 
+// Jetons d'API expirés supprimés une semaine après leur expiration (config/api_tokens.php).
+Schedule::command('sanctum:prune-expired --hours=' . (int) config('api_tokens.prune_after_hours', 168))->dailyAt('03:30');
+
 /*
 |--------------------------------------------------------------------------
 | Sauvegardes automatiques

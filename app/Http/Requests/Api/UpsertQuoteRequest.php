@@ -9,9 +9,10 @@ use Illuminate\Validation\Rule;
 
 class UpsertQuoteRequest extends FormRequest
 {
+    /** Capacité du jeton + permission métier (même règle que le middleware api.ability). */
     public function authorize(): bool
     {
-        return true;
+        return \App\Http\Middleware\RequireTokenAbility::allows($this->user(), 'quotes:write');
     }
 
     public function rules(): array

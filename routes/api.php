@@ -60,51 +60,60 @@ Route::prefix('integrations')->name('api.integrations.inbound.')->withoutMiddlew
         ->name('handle');
 });
 
-// Routes externes — authentification par token Bearer (Sanctum)
+// Routes externes — authentification par token Bearer (Sanctum). Chaque route exige une
+// capacité du jeton + la permission métier de son propriétaire (api.ability,
+// config/api_tokens.php) ; limite d'appels par jeton (RouteServiceProvider).
 Route::middleware('auth:sanctum')->group(function () {
     // Nest2Prod — lecture stock ERP d'un lot tôle (rattrapage désync du mirror N2P).
     Route::get('n2p/sheet-lots/{ref}/stock', [SheetLotStockController::class, 'show'])
         ->where('ref', '[A-Za-z0-9_-]+')
+        ->middleware('api.ability:stock:read')
         ->name('api.n2p.sheet-lots.stock');
 
-    Route::get('clients',            [CompanyController::class, 'clients'])->name('api.clients.index');
+    Route::get('clients',            [CompanyController::class, 'clients'])->middleware('api.ability:clients:read')->name('api.clients.index');
 
     // Demandes entrantes : un e-mail relevé par n8n (ou autre) devient une piste.
     Route::post('leads/inbound', [InboundLeadController::class, 'store'])
-        ->middleware('throttle:60,1')
+        ->middleware(['api.ability:leads:inbound', 'throttle:60,1'])
         ->name('api.leads.inbound');
 
     // Prospects : formulaire du site, salon, CRM tiers → société / contact (et piste).
     Route::post('prospects', [InboundProspectController::class, 'store'])
-        ->middleware('throttle:60,1')
+        ->middleware(['api.ability:prospects:write', 'throttle:60,1'])
         ->name('api.prospects.store');
 
     // Imbrications réalisées d'une FAO tierce : tôle sortie, pièces par OF, chutes.
     Route::post('nests', [InboundNestController::class, 'store'])
-        ->middleware('throttle:60,1')
+        ->middleware(['api.ability:nests:write', 'throttle:60,1'])
         ->name('api.nests.store');
 
     // Chutes (et tôles) en stock, pour imbriquer dessus depuis une FAO tierce.
-    Route::get('remnants', [RemnantController::class, 'index'])->name('api.remnants.index');
+    Route::get('remnants', [RemnantController::class, 'index'])->middleware('api.ability:remnants:read')->name('api.remnants.index');
 
-    Route::post('quote',             [QuoteController::class,   'store'])->name('api.quote.store');
-    Route::put('quote/{quote}',      [QuoteController::class,   'update'])->name('api.quote.update');
-    Route::post('product',           [ProductController::class, 'store'])->name('api.product.store');
-    Route::put('product/{product}',  [ProductController::class, 'update'])->name('api.product.update');
+    Route::middleware('api.ability:quotes:write')->group(function () {
+        Route::post('quote',             [QuoteController::class,   'store'])->name('api.quote.store');
+        Route::put('quote/{quote}',      [QuoteController::class,   'update'])->name('api.quote.update');
+    });
+    Route::middleware('api.ability:products:write')->group(function () {
+        Route::post('product',           [ProductController::class, 'store'])->name('api.product.store');
+        Route::put('product/{product}',  [ProductController::class, 'update'])->name('api.product.update');
+    });
 
     // GED — attache un fichier (DXF, SVG, PDF, STL...) à n'importe quelle entité déclarée
     // dans FileableRegistry, y compris quote-line et order-line. Multipart, pas de base64.
     // Le fichier reçu suit exactement le même flux que l'upload React (FileStorageService).
     Route::prefix('files/json')->group(function () {
-        Route::get('/list',      [FileApiController::class, 'index'])->name('api.files.list');
+        Route::get('/list',      [FileApiController::class, 'index'])->middleware('api.ability:files:read')->name('api.files.list');
         // Contenu d'un fichier (plan, dessin de chute…) : même FilePolicy::view et même
         // journal des consultations que files.download du navigateur.
         Route::get('/{file}/download', [FileApiController::class, 'download'])
-            ->middleware('audit.access:file,file')
+            ->middleware(['api.ability:files:read', 'audit.access:file,file'])
             ->name('api.files.download');
-        Route::post('/store',    [FileApiController::class, 'store'])->name('api.files.store');
-        Route::patch('/{file}',  [FileApiController::class, 'update'])->name('api.files.update');
-        Route::delete('/{file}', [FileApiController::class, 'destroy'])->name('api.files.destroy');
+        Route::middleware('api.ability:files:write')->group(function () {
+            Route::post('/store',    [FileApiController::class, 'store'])->name('api.files.store');
+            Route::patch('/{file}',  [FileApiController::class, 'update'])->name('api.files.update');
+            Route::delete('/{file}', [FileApiController::class, 'destroy'])->name('api.files.destroy');
+        });
     });
 });
 

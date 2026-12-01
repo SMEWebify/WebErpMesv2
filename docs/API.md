@@ -4,7 +4,7 @@ Ce document décrit ce qu'un logiciel tiers (outil de chiffrage, CAO/FAO, automa
 d'automatisation de type n8n, MES) peut appeler sur une instance Nest2Prod ERP avec ce que
 l'entreprise lui fournit : un **jeton d'API** ou un **secret de signature**.
 
-> Dernière mise à jour : 2026-11-28.
+> Dernière mise à jour : 2026-12-01.
 > Les écrans de l'application utilisent d'autres routes, réservées au navigateur connecté :
 > elles ne font pas partie de cette API et peuvent changer sans préavis.
 
@@ -51,19 +51,38 @@ Accept: application/json
 ```
 
 - **Création** : un administrateur de l'instance crée le jeton dans **Votre société → Tokens
-  API** (nom, durée : une semaine, un mois ou sans expiration). Le jeton n'est affiché
-  **qu'une fois**, à la création : le conserver aussitôt.
-- **Droits** : le jeton agit **au nom de l'utilisateur qui l'a créé**, avec ses permissions.
-  Il est conseillé de créer un utilisateur dédié à l'intégration, avec les seuls droits
-  utiles (par exemple « lecture et écriture de la base article » pour déposer des fichiers sur
-  un article), puis de créer le jeton depuis ce compte.
+  API**. Il choisit :
+  - l'**utilisateur** au nom duquel le jeton agit. Le jeton n'a jamais plus de droits que lui :
+    créer de préférence un compte dédié à l'intégration, avec les seuls droits utiles ;
+  - les **capacités** du jeton (tableau ci-dessous), au moins une ;
+  - la **durée** : 1, 3, 6 ou 12 mois (1 an par défaut), ou sans expiration (déconseillé).
+
+  Le jeton n'est affiché **qu'une fois**, à la création : le conserver aussitôt.
+- **Contrôle à chaque appel** : la route exige sa capacité sur le jeton (`403` sinon) **et** le
+  droit métier correspondant chez l'utilisateur du jeton (`403` sinon). Le message de refus dit
+  lequel manque.
 - **Révocation** : la suppression du jeton dans le même écran le rend inutilisable
-  immédiatement. Un jeton expiré ou supprimé reçoit `401`.
-- Les jetons créés depuis l'écran portent toutes les capacités. Les routes
-  [Demandes entrantes](#6-demandes-entrantes-pistes) et [Prospects](#7-prospects) vérifient les
-  capacités `leads:inbound` et `prospects:write`, et [Imbrications et chutes](#9-imbrications-et-chutes)
-  les capacités `nests:write` et `remnants:read` : elles ne sont refusées (`403`) qu'à un jeton
-  créé avec une liste de capacités restreinte.
+  immédiatement. Un jeton expiré ou supprimé reçoit `401` ; il disparaît de l'écran une semaine
+  après son expiration.
+
+| Capacité | Routes | Droit exigé de l'utilisateur du jeton |
+|---|---|---|
+| `clients:read` | `GET /clients` | Sociétés |
+| `quotes:write` | `POST /quote`, `PUT /quote/{id}` | Devis |
+| `products:write` | `POST /product`, `PUT /product/{id}` | Écriture de la base article |
+| `files:read` | `GET /files/json/list`, `GET /files/json/{id}/download` | Celui de l'entité visée (article, lot…) |
+| `files:write` | `POST /files/json/store`, `PATCH` et `DELETE /files/json/{id}` | Celui de l'entité visée |
+| `leads:inbound` | `POST /leads/inbound` | Pistes |
+| `prospects:write` | `POST /prospects` | Sociétés |
+| `nests:write` | `POST /nests` | Gestion des lots et numéros de série |
+| `remnants:read` | `GET /remnants` | Gestion des lots et numéros de série |
+| `stock:read` | `GET /n2p/sheet-lots/{ref}/stock` | Gestion des lots et numéros de série |
+
+> **Jetons créés avant le 2026-12-01** : ils portent toutes les capacités (`*`) et gardent leur
+> fonctionnement d'avant sur les routes qui existaient déjà (`clients`, `quote`, `product`,
+> `leads/inbound`, `n2p/sheet-lots`), même si leur utilisateur n'a pas le droit métier. Ils sont
+> signalés dans l'écran : **les remplacer par un jeton restreint**. Sur `prospects`, `nests`,
+> `remnants` et les fichiers, le droit métier est vérifié pour eux aussi.
 
 > ⚠️ Envoyer **toujours** `Accept: application/json`. Sans cet en-tête, une erreur
 > d'authentification ou de validation peut renvoyer une redirection HTML vers la page de
@@ -86,7 +105,7 @@ Accept: application/json
 
 | Portée | Limite |
 |---|---|
-| Toutes les routes `/api` | 60 requêtes par minute, par utilisateur du jeton (par adresse IP pour les appels sans jeton) |
+| Toutes les routes `/api` | 60 requêtes par minute, **par jeton** (par adresse IP pour les appels sans jeton) |
 | `POST /leads/inbound` | 60 requêtes par minute, en plus de la limite générale |
 | `POST /prospects` | 60 requêtes par minute, en plus de la limite générale |
 | `POST /nests` | 60 requêtes par minute, en plus de la limite générale |
@@ -101,7 +120,7 @@ Requests` avec l'en-tête `Retry-After` (secondes à attendre).
 |---|---|---|
 | `400` | Paramètre de chemin mal formé (section 8) | `{"error": "code_erreur"}` |
 | `401` | Jeton absent, inconnu, expiré ou révoqué ; signature invalide (section 10) | `{"message": "Unauthenticated."}` ou `{"error": "..."}` |
-| `403` | L'utilisateur du jeton n'a pas le droit requis | `{"message": "..."}` |
+| `403` | Capacité absente du jeton, ou droit métier absent chez l'utilisateur du jeton | `{"message": "..."}` (dit lequel manque) |
 | `404` | Ressource inconnue, ou route inexistante | `{"message": "..."}` |
 | `409` | Opération refusée par une règle métier (ex. supprimer un fichier versionné) | `{"message": "..."}` |
 | `422` | Données refusées par la validation | voir ci-dessous |
@@ -1205,8 +1224,8 @@ protocole. Elles ne sont pas destinées à un intégrateur.
 ## 11. Ce que l'API ne permet pas encore
 
 - **Lire** un devis, une commande, un article, une société ou une opération de production.
-  Avec un jeton, seuls se lisent la liste des clients (`GET /clients`), la liste des fichiers
-  d'une entité et le stock d'un lot de tôle.
+  Avec un jeton, seuls se lisent la liste des clients (`GET /clients`), la liste et le contenu des
+  fichiers d'une entité, les chutes en stock (`GET /remnants`) et le stock d'un lot de tôle.
 - Créer une commande, une facture, un bon de livraison, un achat.
 - Déposer une nouvelle version d'un fichier existant, ou consulter l'historique des versions.
 - Créer un fournisseur, ou **remplacer** une donnée déjà saisie d'une société : l'API

@@ -83,5 +83,6 @@ class Kernel extends HttpKernel
         'role_or_permission'      => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
         'integration.inbound'     => \App\Http\Middleware\VerifyIntegrationInbound::class,
         'audit.access'            => \App\Http\Middleware\LogReadAccess::class,
+        'api.ability'             => \App\Http\Middleware\RequireTokenAbility::class,
     ];
 }

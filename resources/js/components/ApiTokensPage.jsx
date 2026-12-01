@@ -1,13 +1,7 @@
-import React, { useState } from 'react';
-
-const DURATION_LABELS = {
-    week:     '1 semaine',
-    month:    '1 mois',
-    infinite: 'Infini',
-};
+import React, { useMemo, useState } from 'react';
 
 function formatDate(iso) {
-    if (!iso) return <span className="badge text-bg-secondary">Infini</span>;
+    if (!iso) return <span className="badge text-bg-secondary">Sans expiration</span>;
     const d = new Date(iso);
     return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
@@ -23,38 +17,52 @@ function isExpired(iso) {
     return new Date(iso) < new Date();
 }
 
-export default function ApiTokensPage({ initialTokens, endpoints }) {
+export default function ApiTokensPage({ initialTokens, users, abilities, durations, defaultDuration, labels, endpoints }) {
     const [tokens, setTokens] = useState(initialTokens);
     const [name, setName] = useState('');
-    const [duration, setDuration] = useState('infinite');
+    const [userId, setUserId] = useState('');
+    const [checked, setChecked] = useState([]);
+    const [duration, setDuration] = useState(defaultDuration);
     const [creating, setCreating] = useState(false);
     const [newToken, setNewToken] = useState(null);
+    const [warnings, setWarnings] = useState([]);
     const [copied, setCopied] = useState(false);
     const [revoking, setRevoking] = useState(null);
     const [error, setError] = useState(null);
 
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+    const owner = useMemo(() => users.find(u => String(u.id) === String(userId)), [users, userId]);
+    const abilityLabel = key => abilities.find(a => a.key === key)?.label ?? key;
+
+    function toggle(key) {
+        setChecked(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]);
+    }
 
     async function handleCreate(e) {
         e.preventDefault();
+        if (checked.length === 0) {
+            setError('Cochez au moins une capacité.');
+            return;
+        }
         setCreating(true);
         setError(null);
         try {
             const res = await fetch(endpoints.store, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
-                body: JSON.stringify({ name, duration }),
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify({ name, user_id: userId, abilities: checked, duration }),
             });
+            const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                const data = await res.json();
                 setError(data.message ?? 'Erreur lors de la création');
                 return;
             }
-            const data = await res.json();
             setNewToken(data.plain_token);
+            setWarnings(data.warnings ?? []);
             setTokens(prev => [data.token, ...prev]);
             setName('');
-            setDuration('infinite');
+            setChecked([]);
+            setDuration(defaultDuration);
         } catch {
             setError('Erreur réseau');
         } finally {
@@ -68,7 +76,7 @@ export default function ApiTokensPage({ initialTokens, endpoints }) {
         try {
             const res = await fetch(endpoints.destroy.replace(':id', id), {
                 method: 'DELETE',
-                headers: { 'X-CSRF-TOKEN': csrf },
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
             });
             if (res.ok) {
                 setTokens(prev => prev.filter(t => t.id !== id));
@@ -87,25 +95,24 @@ export default function ApiTokensPage({ initialTokens, endpoints }) {
 
     return (
         <div>
-            {/* New token revealed */}
+            {/* Jeton créé : affiché une seule fois */}
             {newToken && (
                 <div className="alert alert-success">
                     <strong><i className="fas fa-key me-1" />Token créé — copiez-le maintenant, il ne sera plus affiché.</strong>
                     <div className="input-group mt-2">
-                        <input
-                            type="text"
-                            className="form-control font-monospace"
-                            readOnly
-                            value={newToken}
-                            style={{ fontFamily: 'monospace', fontSize: '0.85rem' }}
-                        />
+                        <input type="text" className="form-control font-monospace" readOnly value={newToken} style={{ fontSize: '0.85rem' }} />
                         <button className="btn btn-outline-success" onClick={handleCopy}>
-                                <i className={`fas ${copied ? 'fa-check' : 'fa-copy'}`} />
-                                {copied ? ' Copié !' : ' Copier'}
-                            </button>
+                            <i className={`fas ${copied ? 'fa-check' : 'fa-copy'}`} />
+                            {copied ? ' Copié !' : ' Copier'}
+                        </button>
                     </div>
+                    {warnings.length > 0 && (
+                        <ul className="mb-0 mt-2 text-warning-emphasis">
+                            {warnings.map(w => <li key={w}>{w}</li>)}
+                        </ul>
+                    )}
                     <div className="mt-2">
-                        <button className="btn btn-sm btn-success" onClick={() => setNewToken(null)}>
+                        <button className="btn btn-sm btn-success" onClick={() => { setNewToken(null); setWarnings([]); }}>
                             <i className="fas fa-check me-1" />J'ai copié le token
                         </button>
                         <small className="text-muted ms-2">Ce token ne sera plus jamais affiché.</small>
@@ -114,8 +121,8 @@ export default function ApiTokensPage({ initialTokens, endpoints }) {
             )}
 
             <div className="row">
-                {/* Create form */}
-                <div className="col-md-4">
+                {/* Création */}
+                <div className="col-md-5">
                     <div className="card card-primary card-outline mb-3">
                         <div className="card-header">
                             <h3 className="card-title"><i className="fas fa-plus-circle me-1" />Nouveau token</h3>
@@ -123,11 +130,11 @@ export default function ApiTokensPage({ initialTokens, endpoints }) {
                         <div className="card-body">
                             <form onSubmit={handleCreate}>
                                 <div className="mb-3">
-                                    <label>Nom <span className="text-danger">*</span></label>
+                                    <label className="form-label">Nom <span className="text-danger">*</span></label>
                                     <input
                                         type="text"
                                         className="form-control"
-                                        placeholder="Ex: ERP Sage X3, Script export..."
+                                        placeholder="Ex : Logiciel de chiffrage, n8n…"
                                         value={name}
                                         onChange={e => setName(e.target.value)}
                                         required
@@ -135,22 +142,57 @@ export default function ApiTokensPage({ initialTokens, endpoints }) {
                                     />
                                     <small className="text-muted">Identifie l'intégration qui utilise ce token.</small>
                                 </div>
+
                                 <div className="mb-3">
-                                    <label>Durée de validité</label>
-                                    <select
-                                        className="form-select"
-                                        value={duration}
-                                        onChange={e => setDuration(e.target.value)}
-                                    >
-                                        <option value="week">1 semaine</option>
-                                        <option value="month">1 mois</option>
-                                        <option value="infinite">Infini</option>
+                                    <label className="form-label">Utilisateur <span className="text-danger">*</span></label>
+                                    <select className="form-select" value={userId} onChange={e => setUserId(e.target.value)} required>
+                                        <option value="">— Choisir —</option>
+                                        {users.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                                    </select>
+                                    <small className="text-muted">
+                                        Le token agit avec les droits de cet utilisateur. De préférence un compte
+                                        dédié à l'intégration, avec les seuls droits utiles.
+                                    </small>
+                                </div>
+
+                                <div className="mb-3">
+                                    <label className="form-label">Capacités <span className="text-danger">*</span></label>
+                                    {abilities.map(a => {
+                                        const missing = owner && a.permission && !owner.permissions.includes(a.permission);
+                                        return (
+                                            <div className="form-check" key={a.key}>
+                                                <input
+                                                    className="form-check-input"
+                                                    type="checkbox"
+                                                    id={`ability-${a.key}`}
+                                                    checked={checked.includes(a.key)}
+                                                    onChange={() => toggle(a.key)}
+                                                />
+                                                <label className="form-check-label" htmlFor={`ability-${a.key}`}>
+                                                    {a.label}
+                                                    <small className="d-block text-muted font-monospace">{a.hint}</small>
+                                                    {missing && checked.includes(a.key) && (
+                                                        <small className="d-block text-warning-emphasis">
+                                                            <i className="fas fa-triangle-exclamation me-1" />{a.warning}
+                                                        </small>
+                                                    )}
+                                                </label>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                <div className="mb-3">
+                                    <label className="form-label">Durée de validité</label>
+                                    <select className="form-select" value={duration} onChange={e => setDuration(e.target.value)}>
+                                        {durations.map(d => <option key={d.key} value={d.key}>{d.label}</option>)}
                                     </select>
                                 </div>
+
                                 {error && <div className="alert alert-danger py-2">{error}</div>}
                                 <button type="submit" className="btn btn-primary w-100" disabled={creating}>
                                     {creating
-                                        ? <><i className="fas fa-spinner fa-spin me-1" />Création...</>
+                                        ? <><i className="fas fa-spinner fa-spin me-1" />Création…</>
                                         : <><i className="fas fa-key me-1" />Générer le token</>
                                     }
                                 </button>
@@ -163,76 +205,79 @@ export default function ApiTokensPage({ initialTokens, endpoints }) {
                             <h3 className="card-title"><i className="fas fa-info-circle me-1" />Utilisation</h3>
                         </div>
                         <div className="card-body" style={{ fontSize: '0.875rem' }}>
-                            <p>Ajoutez le token dans le header HTTP de vos requêtes :</p>
-                            <code style={{ display: 'block', background: '#f4f4f4', padding: '8px', borderRadius: '4px', fontSize: '0.8rem' }}>
-                                Authorization: Bearer {'{'}{'{'}token{'}'}{'}'}
+                            <p>Ajoutez le token dans les en-têtes HTTP de vos requêtes :</p>
+                            <code className="d-block bg-body-tertiary p-2 rounded" style={{ fontSize: '0.8rem' }}>
+                                Authorization: Bearer {'{token}'}<br />
+                                Accept: application/json
                             </code>
-                            <hr />
-                            <p className="mb-1"><strong>Endpoints disponibles :</strong></p>
-                            <ul className="mb-0 ps-3">
-                                <li><code>GET /api/clients</code></li>
-                                <li><code>POST /api/quote</code></li>
-                                <li><code>PUT /api/quote/{'{'}{'{'}id{'}'}{'}'}  </code></li>
-                            </ul>
+                            <p className="mt-2 mb-0">Les routes et leurs capacités sont décrites dans la documentation de l'API (docs/API.md).</p>
                         </div>
                     </div>
                 </div>
 
-                {/* Token list */}
-                <div className="col-md-8">
+                {/* Liste */}
+                <div className="col-md-7">
                     <div className="card mb-3">
                         <div className="card-header">
-                            <h3 className="card-title"><i className="fas fa-list me-1" />Tokens actifs ({tokens.length})</h3>
+                            <h3 className="card-title"><i className="fas fa-list me-1" />Tokens ({tokens.length})</h3>
                         </div>
                         <div className="card-body p-0">
                             {tokens.length === 0 ? (
                                 <div className="text-center text-muted py-4">
-                                    <i className="fas fa-key fa-2x mb-2" style={{ display: 'block' }} />
+                                    <i className="fas fa-key fa-2x mb-2 d-block" />
                                     Aucun token créé
                                 </div>
                             ) : (
-                                <table className="table table-hover mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Nom</th>
-                                            <th>Créé le</th>
-                                            <th>Expire le</th>
-                                            <th>Dernière utilisation</th>
-                                            <th></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {tokens.map(token => (
-                                            <tr key={token.id} className={isExpired(token.expires_at) ? 'table-warning' : ''}>
-                                                <td>
-                                                    <strong>{token.name}</strong>
-                                                    {token.user && (
-                                                        <small className="d-block text-muted">{token.user}</small>
-                                                    )}
-                                                    {isExpired(token.expires_at) && (
-                                                        <span className="badge text-bg-warning ms-1">Expiré</span>
-                                                    )}
-                                                </td>
-                                                <td>{formatDate(token.created_at)}</td>
-                                                <td>{formatDate(token.expires_at)}</td>
-                                                <td>{formatLastUsed(token.last_used_at)}</td>
-                                                <td className="text-end">
-                                                    <button
-                                                        className="btn btn-sm btn-outline-danger"
-                                                        onClick={() => handleRevoke(token.id)}
-                                                        disabled={revoking === token.id}
-                                                        title="Révoquer ce token"
-                                                    >
-                                                        {revoking === token.id
-                                                            ? <i className="fas fa-spinner fa-spin" />
-                                                            : <i className="fas fa-trash" />
-                                                        }
-                                                    </button>
-                                                </td>
+                                <div className="table-responsive">
+                                    <table className="table table-hover mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Nom / utilisateur</th>
+                                                <th>Capacités</th>
+                                                <th>Expire le</th>
+                                                <th>Dernière utilisation</th>
+                                                <th></th>
                                             </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                                        </thead>
+                                        <tbody>
+                                            {tokens.map(token => (
+                                                <tr key={token.id} className={isExpired(token.expires_at) ? 'table-warning' : ''}>
+                                                    <td>
+                                                        <strong>{token.name}</strong>
+                                                        <small className="d-block text-muted">
+                                                            <i className="fas fa-user me-1" />{token.user}
+                                                        </small>
+                                                        {isExpired(token.expires_at) && (
+                                                            <span className="badge text-bg-warning">Expiré</span>
+                                                        )}
+                                                    </td>
+                                                    <td>
+                                                        {token.legacy
+                                                            ? <span className="badge text-bg-warning" title="Jeton créé avant les capacités : à remplacer par un jeton restreint">{labels.all_abilities}</span>
+                                                            : (token.abilities ?? []).map(a => (
+                                                                <span key={a} className="badge text-bg-secondary me-1 mb-1" title={a}>{abilityLabel(a)}</span>
+                                                            ))}
+                                                    </td>
+                                                    <td>{formatDate(token.expires_at)}</td>
+                                                    <td>{formatLastUsed(token.last_used_at)}</td>
+                                                    <td className="text-end">
+                                                        <button
+                                                            className="btn btn-sm btn-outline-danger"
+                                                            onClick={() => handleRevoke(token.id)}
+                                                            disabled={revoking === token.id}
+                                                            title="Révoquer ce token"
+                                                        >
+                                                            {revoking === token.id
+                                                                ? <i className="fas fa-spinner fa-spin" />
+                                                                : <i className="fas fa-trash" />
+                                                            }
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
                             )}
                         </div>
                     </div>

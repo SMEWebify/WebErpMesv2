@@ -132,6 +132,10 @@ class RemnantApiTest extends TestCase
         $this->assertSame([['id' => $file->id, 'name' => 'chute-1.dxf']], $first['drawings']);
         $this->assertSame([], $this->list()->json('data.1.drawings'));
 
+        // Le contenu du dessin passe par la GED : capacité files:read en plus.
+        Sanctum::actingAs($this->user, ['remnants:read']);
+        $this->get(route('api.files.download', ['file' => $file->id]))->assertForbidden();
+        Sanctum::actingAs($this->user, ['remnants:read', 'files:read']);
         $this->get(route('api.files.download', ['file' => $file->id]))->assertOk();
     }
 

@@ -1934,8 +1934,13 @@ async function mountApiTokensPage() {
     const parse = (attr) => { try { return JSON.parse(el.dataset[attr] ?? 'null'); } catch { return null; } };
     createRoot(el).render(
         React.createElement(ApiTokensPage, {
-            initialTokens: parse('tokens')    ?? [],
-            endpoints:     parse('endpoints') ?? {},
+            initialTokens:   parse('tokens')    ?? [],
+            users:           parse('users')     ?? [],
+            abilities:       parse('abilities') ?? [],
+            durations:       parse('durations') ?? [],
+            defaultDuration: el.dataset.defaultDuration ?? 'year',
+            labels:          parse('labels')    ?? {},
+            endpoints:       parse('endpoints') ?? {},
         })
     );
 }

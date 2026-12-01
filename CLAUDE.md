@@ -427,6 +427,30 @@ nom (`resources/lang/{fr,en}/permissions.php`, clé `descriptions.{nom}`). **Un 
 (migration ou seeder) doit y être décrit** dans les deux langues, sinon
 `tests/Feature/PermissionDescriptionsTest.php` échoue. Un droit créé à la main s'affiche sans description.
 
+## Jetons d'API : capacités et droits
+
+Écran Votre société → Tokens API (`ApiTokenController`, `components/ApiTokensPage.jsx`) : jeton créé
+**pour l'utilisateur choisi** (compte technique conseillé), capacités cochées (au moins une, jamais
+`*`), durée de `config('api_tokens.durations')` (1 / 3 / 6 / 12 mois, 1 an par défaut, « sans
+expiration » déconseillé), avertissement si le propriétaire n'a pas le droit d'une capacité ;
+création et révocation tracées par activitylog (`api_token_created` / `_revoked`). Tous les jetons
+listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remplacer ».
+- **Contrôle** : middleware `api.ability:{capacité}` (`RequireTokenAbility`) sur chaque route Sanctum
+  = capacité du jeton **et** permission métier du propriétaire (`config('api_tokens.abilities')`,
+  libellés `resources/lang/*/api_tokens.php`). `UpsertQuoteRequest` / `UpsertProductRequest::authorize()`
+  appellent la même règle (`RequireTokenAbility::allows`). Fichiers : permission par entité
+  (`FileApiController`, `FilePolicy`), pas dans la config.
+- **Compatibilité** : un jeton `*` garde le comportement d'avant (permission non vérifiée) sur les
+  routes `legacy` (clients, quote, product, leads/inbound, n2p/sheet-lots) ; ailleurs (prospects,
+  nests, remnants, fichiers) la permission vaut pour lui aussi. Une session (TransientToken) n'est
+  jamais un jeton `*`. **Une nouvelle route au jeton** : une capacité dans la config (`legacy` faux),
+  `api.ability` sur la route, libellé FR / EN, ligne du tableau de `docs/API.md`.
+- Limite d'appels **par jeton** (`RouteServiceProvider`, clé `token:{id}`) ; `sanctum:prune-expired`
+  planifié chaque jour (jetons expirés depuis `api_tokens.prune_after_hours`, 168) ; CORS : origines
+  de `CORS_ALLOWED_ORIGINS` (vide = aucune ; seuls les appels depuis un navigateur sont concernés).
+- Tests : `tests/Feature/Api/ApiTokenAbilitiesTest.php` (vrais jetons Bearer ; `forgetGuards()` entre
+  deux appels d'un même test, sinon le garde garde le premier jeton).
+
 ## Base article : lecture / écriture (products-menu, products-edit)
 
 `products-menu` = **lecture** de la base article (index, fiche, gamme, nomenclature, GED) ;
@@ -443,8 +467,9 @@ utilisateurs qui avaient `products-menu` (rien ne change pour l'existant).
 - Restent ouverts aux devis / commandes : sélecteurs (`products.json.search`, `select-data`),
   « Décomposer » (gamme de l'article copiée dans la ligne). « Créer l'article » depuis une ligne
   de devis / commande exige `products-edit` (middleware de route + endpoint retiré du front).
-- Non couvert : API Sanctum `api.product.store/update` (intégrations), création d'outil
-  presse plieuse (`ToolStockService`).
+- API Sanctum `api.product.store/update` : `products-edit` exigé depuis le 2026-12-01 (capacité
+  `products:write`), sauf jeton `*` d'avant (section « Jetons d'API »). Non couvert : création
+  d'outil presse plieuse (`ToolStockService`).
 - Fiche en lecture : bandeau `products.read_only`, formulaire en `fieldset disabled`, gamme
   `data-statu="0"`, GED `fileManagerCanEdit = false`. Tests : `tests/Feature/Products/ProductEditPermissionTest.php`.
 

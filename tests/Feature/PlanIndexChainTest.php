@@ -154,7 +154,7 @@ class PlanIndexChainTest extends TestCase
 
     public function test_the_api_accepts_an_optional_index_per_line(): void
     {
-        \Laravel\Sanctum\Sanctum::actingAs(User::factory()->create());
+        \Laravel\Sanctum\Sanctum::actingAs(User::factory()->create(), ['*']);
         $company = Companies::factory()->create();
         $contact = \App\Models\Companies\CompaniesContacts::factory()->create(['companies_id' => $company->id]);
         $address = \App\Models\Companies\CompaniesAddresses::factory()->create(['companies_id' => $company->id]);

@@ -19,7 +19,10 @@ return [
 
     'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
-    'allowed_origins' => ['*'],
+    // Origines des pages web autorisées à appeler l'API depuis le navigateur
+    // (ex. l'application de chiffrage en ligne). Liste séparée par des virgules ;
+    // vide = aucune. Les appels de serveur à serveur ne sont pas concernés.
+    'allowed_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('CORS_ALLOWED_ORIGINS', ''))))),
 
     'allowed_origins_patterns' => [],
 

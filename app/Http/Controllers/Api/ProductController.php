@@ -37,7 +37,7 @@ class ProductController extends Controller
         $logger->info('STORE — payload reçu', [
             'user_id' => Auth::id(),
             'ip'      => $request->ip(),
-            'payload' => $request->all(),
+            'payload' => $this->loggedSummary($request),
         ]);
 
         try {
@@ -65,7 +65,7 @@ class ProductController extends Controller
             $logger->error('STORE — échec', [
                 'user_id' => Auth::id(),
                 'error'   => $e->getMessage(),
-                'payload' => $request->all(),
+                'payload' => $this->loggedSummary($request),
             ]);
             throw $e;
         }
@@ -80,7 +80,7 @@ class ProductController extends Controller
             'code'       => $product->code,
             'user_id'    => Auth::id(),
             'ip'         => $request->ip(),
-            'payload'    => $request->all(),
+            'payload'    => $this->loggedSummary($request),
         ]);
 
         try {
@@ -102,7 +102,7 @@ class ProductController extends Controller
                 'product_id' => $product->id,
                 'user_id'    => Auth::id(),
                 'error'      => $e->getMessage(),
-                'payload'    => $request->all(),
+                'payload'    => $this->loggedSummary($request),
             ]);
             throw $e;
         }
@@ -173,5 +173,15 @@ class ProductController extends Controller
         unset($data['service_code'], $data['family_code'], $data['unit_code']);
 
         return $data;
+    }
+
+    /** Ce que le journal garde d'un appel : code, libellé et liste des champs reçus, jamais leur contenu. */
+    private function loggedSummary(\Illuminate\Http\Request $request): array
+    {
+        return [
+            'code'   => $request->input('code'),
+            'label'  => $request->input('label'),
+            'fields' => array_keys($request->all()),
+        ];
     }
 }

@@ -89,7 +89,7 @@ class RoutingApiTest extends TestCase
 
     public function test_the_quote_api_records_links_by_operation_number(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->create(), ['*']);
 
         $response = $this->postJson(route('api.quote.store'), $this->payload($this->workshopTasks()))->assertCreated();
 
@@ -106,7 +106,7 @@ class RoutingApiTest extends TestCase
 
     public function test_links_are_kept_when_absent_and_cleared_when_empty(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->create(), ['*']);
         $response = $this->postJson(route('api.quote.store'), $this->payload($this->workshopTasks()))->assertCreated();
         $quote = Quotes::latest('id')->firstOrFail();
         $ids = Task::where('quote_lines_id', $quote->QuoteLines()->value('id'))->pluck('id', 'ordre');
@@ -127,7 +127,7 @@ class RoutingApiTest extends TestCase
 
     public function test_an_unknown_operation_or_a_loop_cancels_the_whole_quote(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->create(), ['*']);
         $before = Quotes::count();
 
         $tasks = $this->workshopTasks();

@@ -7,9 +7,10 @@ use Illuminate\Validation\Rule;
 
 class UpsertProductRequest extends FormRequest
 {
+    /** Capacité du jeton + permission métier (même règle que le middleware api.ability). */
     public function authorize(): bool
     {
-        return true;
+        return \App\Http\Middleware\RequireTokenAbility::allows($this->user(), 'products:write');
     }
 
     public function rules(): array

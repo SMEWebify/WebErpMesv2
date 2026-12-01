@@ -69,8 +69,15 @@ class RouteServiceProvider extends ServiceProvider
      */
     protected function configureRateLimiting()
     {
+        // Par jeton d'API : deux intégrations du même utilisateur technique ne se
+        // partagent pas leur quota. Session ou sans jeton : par utilisateur, sinon par IP.
         RateLimiter::for('api', function (Request $request) {
-            return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
+            $token = $request->user()?->currentAccessToken();
+            $key = $token instanceof \Laravel\Sanctum\PersonalAccessToken
+                ? 'token:' . $token->getKey()
+                : (optional($request->user())->id ?: $request->ip());
+
+            return Limit::perMinute(60)->by($key);
         });
     }
 }

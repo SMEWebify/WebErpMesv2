@@ -23,9 +23,6 @@ class InboundNestController extends Controller
 {
     public function store(Request $request, NestRecorder $recorder)
     {
-        abort_unless($request->user()?->tokenCan('nests:write'), 403);
-        abort_unless($request->user()->can('stock-lot-serial-management'), 403);
-
         $validated = $request->validate([
             'system'               => ['required', 'string', 'max:50', 'regex:/^[a-z0-9_-]+$/'],
             'external_id'          => 'required|string|max:190',

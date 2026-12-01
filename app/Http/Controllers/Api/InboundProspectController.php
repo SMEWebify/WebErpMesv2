@@ -22,8 +22,6 @@ class InboundProspectController extends Controller
 {
     public function store(Request $request, InboundProspectService $prospects)
     {
-        abort_unless($request->user()?->tokenCan('prospects:write'), 403);
-
         $validated = $request->validate([
             'system'                      => ['nullable', 'required_with:company.external_id', 'string', 'max:50', 'regex:/^[a-z0-9_-]+$/'],
             'company'                     => 'nullable|array',
