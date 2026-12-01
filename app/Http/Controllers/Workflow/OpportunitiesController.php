@@ -81,7 +81,10 @@ class OpportunitiesController extends Controller
                 'label'            => $a->label,
                 'created_pretty'   => $a->GetPrettyCreatedAttribute(),
                 'opportunities_id' => $a->opportunities_id,
-                'url'              => route('opportunities.show', ['id' => $a->opportunities_id]),
+                // Activité posée sur le client seul : lien vers l'onglet Activités de la société.
+                'url'              => $a->opportunities_id
+                    ? route('opportunities.show', ['id' => $a->opportunities_id])
+                    : ($a->companies_id ? route('companies.show', ['id' => $a->companies_id]) . '#Activities' : null),
             ])->values()->all(),
             'byCompany' => $byCompany->map(fn ($o) => [
                 'company_label' => $o->companie?->label ?? '—',

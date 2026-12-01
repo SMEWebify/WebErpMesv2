@@ -76,6 +76,16 @@ class CommercialFollowUpTest extends TestCase
         $this->assertNull($activity->opportunities_id);
     }
 
+    public function test_the_opportunities_index_lists_an_activity_without_opportunity(): void
+    {
+        $company = Companies::factory()->create();
+        OpportunitiesActivitiesLogs::create($this->activityPayload(['companies_id' => $company->id]));
+
+        $this->get(route('opportunities'))
+            ->assertOk()
+            ->assertSee(str_replace('/', '\/', route('companies.show', ['id' => $company->id]) . '#Activities'), false);
+    }
+
     public function test_an_activity_needs_a_company_or_an_opportunity(): void
     {
         $this->post(route('opportunities.store.activity', ['id' => 0]), $this->activityPayload())
