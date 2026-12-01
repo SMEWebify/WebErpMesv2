@@ -9,6 +9,7 @@ use App\Services\Documents\DocumentPdfService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Throwable;
 
@@ -62,6 +63,43 @@ class EmailLogsController extends Controller
         return view('admin.email-logs.show', ['log' => $log]);
     }
 
+    /**
+     * Fichier parti avec l'e-mail : `pdf` = copie du PDF du document (affiché),
+     * `attachment` = pièce jointe manuelle, toujours téléchargée (fichier
+     * utilisateur, jamais rendu par notre origine).
+     */
+    public function file(EmailLog $log, string $kind)
+    {
+        // Piste et opportunité : même droit que l'envoi (EmailController::WITHOUT_PDF).
+        $permission = match ($log->emailable_type) {
+            \App\Models\Workflow\Leads::class         => 'leads-menu',
+            \App\Models\Workflow\Opportunities::class => 'opportunities-menu',
+            default                                   => null,
+        };
+        abort_if($permission !== null && ! Auth::user()?->can($permission), 403);
+
+        [$path, $name] = match ($kind) {
+            'pdf'        => [$log->pdf_path, $log->pdf_name],
+            'attachment' => [$log->attachment, $log->attachment_original_name],
+            default      => [null, null],
+        };
+        $disk = Storage::disk('local');
+        abort_if(! $path || ! $disk->exists($path), 404);
+        $name = $name ?: basename($path);
+
+        if ($kind === 'pdf') {
+            return $disk->response($path, $name, [
+                'Content-Type'           => 'application/pdf',
+                'X-Content-Type-Options' => 'nosniff',
+            ], 'inline');
+        }
+
+        return $disk->download($path, $name, [
+            'Content-Type'           => 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function resend(EmailLog $log)
     {
         $document = $log->emailable;
@@ -105,7 +143,7 @@ class EmailLogsController extends Controller
                 'status'                   => 'sent',
                 'sent_at'                  => now(),
                 'sent_by_user_id'          => Auth::id(),
-            ]);
+            ])->archivePdf($pdfBytes, $pdfFileName);
 
             return redirect()->route('admin.email-logs.index')
                 ->with('success', __('general_content.email_resend_success_trans_key'));

@@ -57,12 +57,8 @@
                         @endswitch
                     </dd>
 
-                    @if($log->attachment)
-                        <dt class="col-sm-3">{{ __('general_content.attachment_trans_key') }}</dt>
-                        <dd class="col-sm-9">
-                            {{ $log->attachment_original_name ?? basename($log->attachment) }}
-                        </dd>
-                    @endif
+                    <dt class="col-sm-3">{{ __('general_content.email_attachments_trans_key') }}</dt>
+                    <dd class="col-sm-9">@include('include.email-attachments', ['log' => $log])</dd>
                 </dl>
 
                 <hr>

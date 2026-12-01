@@ -1878,6 +1878,8 @@ return [
     'email_status_sent_trans_key'              => 'Sent',
     'email_status_failed_trans_key'            => 'Failed',
     'email_status_pending_trans_key'           => 'Pending',
+    'email_attachments_trans_key'              => 'Attachments',
+    'email_pdf_not_archived_trans_key'         => 'PDF not archived: sent before attachments were archived.',
     'email_sent_success_trans_key'             => 'Email sent successfully!',
     'email_send_failed_trans_key'              => 'Send failed:',
     'email_pdf_generation_failed_trans_key'    => 'Could not generate document PDF:',

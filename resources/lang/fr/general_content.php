@@ -1878,6 +1878,8 @@ return [
     'email_status_sent_trans_key'              => 'Envoyé',
     'email_status_failed_trans_key'            => 'Échec',
     'email_status_pending_trans_key'           => 'En attente',
+    'email_attachments_trans_key'              => 'Pièces jointes',
+    'email_pdf_not_archived_trans_key'         => 'PDF non archivé : envoi antérieur à l\'archivage des pièces jointes.',
     'email_sent_success_trans_key'             => 'E-mail envoyé avec succès !',
     'email_send_failed_trans_key'              => 'Échec de l\'envoi :',
     'email_pdf_generation_failed_trans_key'    => 'Impossible de générer le PDF du document :',

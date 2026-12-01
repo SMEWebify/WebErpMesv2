@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Companies\Companies;
 use App\Models\Companies\CompaniesAddresses;
 use App\Models\Companies\CompaniesContacts;
+use App\Models\EmailLog;
 use App\Models\User;
 use App\Services\Rgpd\RecordRetention;
 use App\Services\RgpdAnonymizationService;
@@ -27,9 +28,15 @@ class PurgeExpiredData extends Command
 
         // 2. Logs d'emails > 12 mois
         //    Les corps d'emails peuvent contenir des données personnelles.
-        $deleted = DB::table('email_logs')
+        //    Leurs fichiers (PDF envoyé, pièce jointe) partent avec eux.
+        $deleted = 0;
+        DB::table('email_logs')
             ->where('created_at', '<', now()->subYear())
-            ->delete();
+            ->select('id', 'attachment', 'pdf_path')
+            ->chunkById(500, function ($logs) use (&$deleted) {
+                EmailLog::deleteFiles($logs);
+                $deleted += DB::table('email_logs')->whereIn('id', $logs->pluck('id'))->delete();
+            });
         $this->line("email_logs (> 1 an) purgés : {$deleted}");
 
         // 3. Enregistrements soft-deleted depuis > 90 jours — suppression définitive

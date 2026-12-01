@@ -1878,6 +1878,8 @@ return [
     'email_status_sent_trans_key'              => 'Gesendet',
     'email_status_failed_trans_key'            => 'Fehlgeschlagen',
     'email_status_pending_trans_key'           => 'Ausstehend',
+    'email_attachments_trans_key'              => 'Anhänge',
+    'email_pdf_not_archived_trans_key'         => 'PDF nicht archiviert: vor der Archivierung der Anhänge gesendet.',
     'email_sent_success_trans_key'             => 'E-Mail erfolgreich gesendet!',
     'email_send_failed_trans_key'              => 'Versand fehlgeschlagen:',
     'email_pdf_generation_failed_trans_key'    => 'Das PDF des Dokuments kann nicht erzeugt werden:',

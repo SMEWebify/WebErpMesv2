@@ -1715,6 +1715,10 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/{type}/{id}/email', 'App\Http\Controllers\EmailController@create')->name('email.create');
         Route::post('/{type}/{id}/email', 'App\Http\Controllers\EmailController@send')->name('email.send');
         Route::get('/{type}/{id}/email/preview.pdf', 'App\Http\Controllers\EmailController@previewPdf')->name('email.preview-pdf');
+        // Fichiers partis avec un e-mail, ouverts depuis la fiche du document
+        // (hors groupe « Votre société » : lisibles par qui voit le document).
+        Route::get('/email-logs/{log}/file/{kind}', [\App\Http\Controllers\Admin\EmailLogsController::class, 'file'])
+            ->whereIn('kind', ['pdf', 'attachment'])->name('email-logs.file');
     });
 
     Route::post('upload-file', 'App\Http\Controllers\FileUpload@fileUpload')->middleware(['auth'])->name('file.store');

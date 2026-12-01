@@ -151,6 +151,7 @@ class EmailController extends Controller
             ));
 
             $log->update(['status' => 'sent', 'sent_at' => now()]);
+            $log->archivePdf($pdfBytes, $pdfFileName);
 
             return redirect(session('previous_url', url('/')))
                 ->with('success', __('general_content.email_sent_success_trans_key'));

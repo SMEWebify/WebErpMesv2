@@ -153,7 +153,7 @@ class InvoiceReminderService
         foreach ($rows as $row) {
             try {
                 $invoice = $invoices[$row['id']];
-                $pdfs[]  = ['name' => $this->pdfService->fileName($invoice), 'bytes' => $this->pdfService->render($invoice)];
+                $pdfs[$row['id']] = ['name' => $this->pdfService->fileName($invoice), 'bytes' => $this->pdfService->render($invoice)];
             } catch (Throwable $e) {
                 throw ValidationException::withMessages([
                     'invoices' => __('receivables.reminders.pdf_failed', ['code' => $row['code'], 'error' => $e->getMessage()]),
@@ -182,8 +182,11 @@ class InvoiceReminderService
                 fromName:       (string) config('mail.from.name'),
                 replyToAddress: $user?->email,
                 replyToName:    $user?->name,
-                pdfs:           $pdfs,
+                pdfs:           array_values($pdfs),
             ));
+            foreach ($logs as $invoiceId => $log) {
+                $log->archivePdf($pdfs[$invoiceId]['bytes'], $pdfs[$invoiceId]['name']);
+            }
         } catch (Throwable $e) {
             $error = $e->getMessage();
         }

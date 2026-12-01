@@ -647,7 +647,7 @@ Un seul service, `App\Services\Crm\InboundLeadService::receive()`, pour deux por
   puis devis — `App\Services\Crm\LeadConversion`, partagé avec `opportunities.store.quote`.
 - **Journal des échanges** : l'historique de la société (`companies.json.timeline`) liste les
   `email_logs` de ses documents (type `email`, filtré par permission de module, 200 derniers).
-  Le PDF envoyé n'est toujours pas archivé.
+  Le PDF envoyé est archivé depuis le 2026-12-01 (section « E-mails des documents »).
 - Tests : `tests/Feature/Crm/`.
 
 ## Imports CSV / Excel (sociétés, articles, devis, commandes, lignes, gamme)
@@ -863,6 +863,14 @@ Piste et opportunité (`EmailController::WITHOUT_PDF`) : aucun PDF joint, `leads
   `{signature}`, sinon en fin de message ; sans signature, message inchangé.
 - `emails/document` n'affiche plus le titre « Quotes #id » (nom de classe et id interne).
 - Pas de modèle par utilisateur ni de logo en CID (image collée = data URI, souvent bloquée).
+- **Relire un envoi** : carte « Email attachés » des fiches (`include/email-list`, liste + fenêtre du
+  message nettoyé par `SafeHtml`). Le PDF du document est **gardé tel qu'il est parti**
+  (`EmailLog::archivePdf`, colonnes `pdf_path` / `pdf_name`, stockage privé `email-logs/{aaaa}/{mm}`) à
+  l'envoi, au renvoi et dans les relances (une copie par facture) ; ne lève jamais. Envois d'avant :
+  « PDF non archivé », jamais régénéré. Route `email-logs.file` (`pdf` inline, `attachment` toujours
+  en téléchargement `octet-stream`), **hors groupe « Votre société »** ; piste / opportunité exigent
+  leur menu. `rgpd:purge` supprime les fichiers avec les lignes (> 1 an).
+  Tests : `tests/Feature/DocumentEmailListTest.php`.
 - Tests : `tests/Feature/Mail/MailPersonalizationTest.php`.
 
 ## Modèles d'impression (devis, commande, AR)

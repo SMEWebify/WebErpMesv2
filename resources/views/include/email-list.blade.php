@@ -1,51 +1,37 @@
 {{-- E-mails envoyés depuis le document : liste + lecture du message dans une fenêtre.
-     Le PDF joint n'est pas archivé (il est régénéré à l'envoi) : seul le message l'est. --}}
+     PDF du document gardé à l'envoi depuis le 01/12/2026 (EmailLog::archivePdf), pas avant. --}}
 @php($mailsList = $mailsList->loadMissing('sender')->sortByDesc('created_at'))
 <x-adminlte-card title="{{ __('general_content.attached_mail_trans_key') }}{{ $mailsList->isNotEmpty() ? ' ('.$mailsList->count().')' : '' }}" theme="secondary" theme-mode="outline" collapsible="collapsed" maximizable>
     @if($mailsList->isEmpty())
         <p class="mb-0">{{ __('general_content.no_data_trans_key') }}</p>
     @else
-        <div class="table-responsive">
-            <table class="table table-sm table-hover mb-0">
-                <thead>
-                    <tr>
-                        <th>{{ __('general_content.date_trans_key') }}</th>
-                        <th>{{ __('general_content.to_trans_key') }}</th>
-                        <th>{{ __('general_content.object_trans_key') }}</th>
-                        <th>{{ __('general_content.by_trans_key') }}</th>
-                        <th>{{ __('general_content.status_trans_key') }}</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($mailsList as $email)
-                        <tr>
-                            <td class="text-nowrap">{{ $email->created_at?->format('d/m/Y H:i') }}</td>
-                            <td>{{ $email->to }}</td>
-                            <td>{{ \Illuminate\Support\Str::limit($email->subject, 60) }}</td>
-                            <td>{{ $email->sender->name ?? '—' }}</td>
-                            <td>
-                                @switch($email->status)
-                                    @case('sent')
-                                        <span class="badge text-bg-success"><i class="fas fa-check"></i> {{ __('general_content.email_status_sent_trans_key') }}</span>
-                                        @break
-                                    @case('failed')
-                                        <span class="badge text-bg-danger" title="{{ $email->error }}"><i class="fas fa-xmark"></i> {{ __('general_content.email_status_failed_trans_key') }}</span>
-                                        @break
-                                    @default
-                                        <span class="badge text-bg-secondary"><i class="fas fa-clock"></i> {{ __('general_content.email_status_pending_trans_key') }}</span>
-                                @endswitch
-                            </td>
-                            <td class="text-end">
-                                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal"
-                                        data-bs-target="#email-log-{{ $email->id }}" title="{{ __('general_content.view_trans_key') }}">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+        {{-- Liste et non tableau : la carte vit souvent dans une colonne étroite. --}}
+        <div class="list-group list-group-flush mx-n3 my-n2">
+            @foreach($mailsList as $email)
+                <button type="button" class="list-group-item list-group-item-action px-3 py-2"
+                        data-bs-toggle="modal" data-bs-target="#email-log-{{ $email->id }}"
+                        title="{{ __('general_content.view_trans_key') }}">
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="fas fa-envelope mt-1 flex-shrink-0
+                            {{ $email->status === 'sent' ? 'text-success' : ($email->status === 'failed' ? 'text-danger' : 'text-secondary') }}"
+                           title="{{ $email->status === 'sent' ? __('general_content.email_status_sent_trans_key') : ($email->status === 'failed' ? __('general_content.email_status_failed_trans_key') : __('general_content.email_status_pending_trans_key')) }}"></i>
+                        <div class="flex-grow-1" style="min-width: 0;">
+                            <div class="d-flex justify-content-between gap-2">
+                                <span class="fw-semibold text-truncate">{{ $email->subject }}</span>
+                                <small class="text-body-secondary text-nowrap">
+                                    @if($email->pdf_path || $email->attachment)<i class="fas fa-paperclip me-1"></i>@endif{{ $email->created_at?->format('d/m/Y') }}
+                                </small>
+                            </div>
+                            <small class="d-block text-body-secondary text-truncate">
+                                {{ $email->to }}@if($email->sender) · {{ $email->sender->name }}@endif
+                            </small>
+                            @if($email->status === 'failed')
+                                <span class="badge text-bg-danger mt-1">{{ __('general_content.email_status_failed_trans_key') }}</span>
+                            @endif
+                        </div>
+                    </div>
+                </button>
+            @endforeach
         </div>
     @endif
 </x-adminlte-card>
@@ -69,10 +55,10 @@
                         <dd class="col-sm-9">{{ ($email->sent_at ?? $email->created_at)?->format('d/m/Y H:i') }}</dd>
                         <dt class="col-sm-3">{{ __('general_content.by_trans_key') }}</dt>
                         <dd class="col-sm-9">{{ $email->sender->name ?? '—' }}</dd>
-                        @if($email->attachment)
-                            <dt class="col-sm-3">{{ __('general_content.attachment_trans_key') }}</dt>
-                            <dd class="col-sm-9">{{ $email->attachment_original_name ?? basename($email->attachment) }}</dd>
-                        @endif
+                        <dt class="col-sm-3">{{ __('general_content.email_attachments_trans_key') }}</dt>
+                        <dd class="col-sm-9">
+                            @include('include.email-attachments', ['log' => $email])
+                        </dd>
                     </dl>
                     <hr>
                     <div class="border rounded p-3 bg-body-tertiary">
