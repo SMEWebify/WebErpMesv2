@@ -13,6 +13,6 @@ return [
     'cad_network_error' => 'Erreur réseau lors de l\'envoi.',
     'cad_importing' => 'Import en cours…',
     'cad_drop' => 'Déposer des fichiers',
-    'cad_help' => 'Le plan déposé est rattaché à la ligne dans la GED (hors .sym, .drg et .bvc, entièrement lus à l\'import). Un .geo produit en plus un SVG exploitable par l\'imbrication. Une imbrication RADAN (.drg) crée une ligne par pièce, quantité = pièces par tôle × nombre de tôles. Un job BySoft (.bvc) crée une ligne par pièce avec son contour en SVG, quantité = quantité du job. Un plan .pdf est lu par l\'IA (Intégrations → IA) : cartouche à vérifier sur la ligne créée.',
+    'cad_help' => 'Le plan déposé est rattaché à la ligne dans la GED (hors .sym, .drg, .bvc et .lxds, entièrement lus à l\'import). Un .geo produit en plus un SVG exploitable par l\'imbrication. Une imbrication RADAN (.drg) crée une ligne par pièce, quantité = pièces par tôle × nombre de tôles. Un job BySoft (.bvc) crée une ligne par pièce avec son contour en SVG, quantité = quantité du job. Un projet CypCut (.lxds) fait de même, quantité = quantité demandée dans le projet. Un plan .pdf est lu par l\'IA (Intégrations → IA) : cartouche à vérifier sur la ligne créée.',
     'cad_drop_help' => 'ici pour créer les lignes automatiquement  — ou cliquer pour sélectionner',
 ];

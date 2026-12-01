@@ -13,6 +13,34 @@ abstract class BaseCadParser implements CadParser
     /** Longest value the code / label / material columns accept. */
     protected const COLUMN_LENGTH = 255;
 
+    /**
+     * Density in kg/mm³ by material family, matched on the material name, in
+     * French (BySoft) or English (CypCut). Anything unrecognised is taken as
+     * steel, by far the most cut on a laser.
+     */
+    private const DENSITIES = [
+        '/\b(alu|al\s?mg|almg|5754|5083|1050|6060|6082)/i' => 2.7e-6,
+        '/\b(inox|stainless|304|316|1\.4\d{3})/i' => 7.93e-6,
+        '/\b(cuivre|copper|cu\b)/i' => 8.96e-6,
+        '/\b(laiton|brass|cuzn)/i' => 8.5e-6,
+    ];
+
+    private const STEEL_DENSITY = 7.85e-6;
+
+    /**
+     * Density of the material in kg/mm³.
+     */
+    protected function density(?string $material): float
+    {
+        foreach (self::DENSITIES as $pattern => $density) {
+            if ($material !== null && preg_match($pattern, $material)) {
+                return $density;
+            }
+        }
+
+        return self::STEEL_DENSITY;
+    }
+
     public function gedRole(): ?string
     {
         return null;

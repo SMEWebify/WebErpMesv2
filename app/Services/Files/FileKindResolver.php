@@ -59,10 +59,11 @@ class FileKindResolver
         self::KIND_MAIL => ['eml', 'msg'],
         self::KIND_NC => ['nc', 'tap', 'gcode', 'ngc', 'cnc'],
         self::KIND_ARCHIVE => ['zip', '7z', 'rar', 'gz'],
-        // sym and geo are RADAN sources, bvc a BySoft cutting job: the import
-        // reads them but no viewer renders them, so they stay download only.
-        // A bvc dropped in the GED gets its nests drawn as SVG next to it.
-        self::KIND_OTHER => ['doc', 'docx', 'odt', 'rtf', 'txt', 'json', 'xml', 'sym', 'geo', 'bvc'],
+        // sym and geo are RADAN sources, bvc a BySoft cutting job, lxds a
+        // CypCut nesting project: the import reads them but no viewer renders
+        // them, so they stay download only. A bvc or an lxds dropped in the
+        // GED gets its nests drawn as SVG next to it.
+        self::KIND_OTHER => ['doc', 'docx', 'odt', 'rtf', 'txt', 'json', 'xml', 'sym', 'geo', 'bvc', 'lxds'],
     ];
 
     /**

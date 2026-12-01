@@ -22,19 +22,6 @@ use Illuminate\Http\UploadedFile;
  */
 class BvcParser extends BaseCadParser implements CadMultiPartParser
 {
-    /**
-     * Density in kg/mm³ by material family, matched on the material name.
-     * Anything unrecognised is taken as steel, by far the most cut on a laser.
-     */
-    private const DENSITIES = [
-        '/\b(alu|al\s?mg|almg|5754|5083|1050|6060|6082)/i' => 2.7e-6,
-        '/\b(inox|304|316|1\.4\d{3})/i' => 7.93e-6,
-        '/\b(cuivre|cu\b)/i' => 8.96e-6,
-        '/\b(laiton|cuzn)/i' => 8.5e-6,
-    ];
-
-    private const STEEL_DENSITY = 7.85e-6;
-
     public static function extensions(): array
     {
         return ['bvc'];
@@ -117,16 +104,5 @@ class BvcParser extends BaseCadParser implements CadMultiPartParser
 
             return $nest['quantity'] . ' sur ' . $name;
         }, $nests));
-    }
-
-    private function density(?string $material): float
-    {
-        foreach (self::DENSITIES as $pattern => $density) {
-            if ($material !== null && preg_match($pattern, $material)) {
-                return $density;
-            }
-        }
-
-        return self::STEEL_DENSITY;
     }
 }

@@ -616,7 +616,7 @@ fichier.
 
 Extensions acceptées : `stl obj 3mf ply glb gltf step stp iges igs brep dxf svg pdf jpg jpeg
 png gif bmp webp csv xls xlsx ods eml msg nc tap gcode ngc cnc zip 7z rar gz doc docx odt rtf
-txt json xml sym geo bvc`. Taille maximale par fichier : 50 Mo par défaut (réglable par
+txt json xml sym geo bvc lxds`. Taille maximale par fichier : 50 Mo par défaut (réglable par
 l'entreprise).
 
 ### `GET /files/json/list`

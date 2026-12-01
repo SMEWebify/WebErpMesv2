@@ -13,6 +13,6 @@ return [
     'cad_network_error' => 'Network error while uploading.',
     'cad_importing' => 'Importing…',
     'cad_drop' => 'Drop',
-    'cad_help' => 'The dropped drawing is attached to the line in the document manager (except .sym, .drg and .bvc, fully read on import). A .geo also produces an SVG usable for nesting. A RADAN nest (.drg) creates one line per part, quantity = parts per sheet × number of sheets. A BySoft job (.bvc) creates one line per part with its outline as SVG, quantity = job quantity. A .pdf drawing is read by AI (Integrations → AI): check the title block on the created line.',
+    'cad_help' => 'The dropped drawing is attached to the line in the document manager (except .sym, .drg, .bvc and .lxds, fully read on import). A .geo also produces an SVG usable for nesting. A RADAN nest (.drg) creates one line per part, quantity = parts per sheet × number of sheets. A BySoft job (.bvc) creates one line per part with its outline as SVG, quantity = job quantity. A CypCut project (.lxds) does the same, quantity = quantity asked in the project. A .pdf drawing is read by AI (Integrations → AI): check the title block on the created line.',
     'cad_drop_help' => 'files here to create the lines automatically  — or click to select',
 ];

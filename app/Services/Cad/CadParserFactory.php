@@ -6,6 +6,7 @@ use App\Services\Cad\Parsers\BvcParser;
 use App\Services\Cad\Parsers\DrgParser;
 use App\Services\Cad\Parsers\DxfParser;
 use App\Services\Cad\Parsers\GeoParser;
+use App\Services\Cad\Parsers\LxdsParser;
 use App\Services\Cad\Parsers\PdfParser;
 use App\Services\Cad\Parsers\StepParser;
 use App\Services\Cad\Parsers\SvgParser;
@@ -25,6 +26,7 @@ class CadParserFactory
         SymParser::class,
         DrgParser::class,
         BvcParser::class,
+        LxdsParser::class,
         GeoParser::class,
         DxfParser::class,
         StepParser::class,
