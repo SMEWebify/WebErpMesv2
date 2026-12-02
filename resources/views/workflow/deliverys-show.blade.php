@@ -62,6 +62,26 @@ $deliverySteps = [
                     @include('include.form.form-input-customerInfo',['customerReference' =>  $Delivery->customer_reference])
                   </div>
                 </div>
+                @if($Delivery->partyLocked())
+                <div class="row">
+                  <div class="mb-3 col-md-4">
+                    <label class="text-info">{{ __('general_content.companie_name_trans_key') }}</label>
+                    <input type="text" class="form-control" value="{{ $Delivery->companie?->label }}" disabled>
+                  </div>
+                  <div class="mb-3 col-md-4">
+                    <label class="text-info">{{ __('general_content.adress_name_trans_key') }}</label>
+                    <input type="text" class="form-control" value="{{ $Delivery->adresse?->label }}{{ $Delivery->adresse?->adress ? ' - ' . $Delivery->adresse->adress : '' }}" disabled>
+                  </div>
+                  <div class="mb-3 col-md-4">
+                    <label class="text-info">{{ __('general_content.contact_name_trans_key') }}</label>
+                    <input type="text" class="form-control" value="{{ $Delivery->contact?->first_name }} {{ $Delivery->contact?->name }}" disabled>
+                  </div>
+                  <div class="col-12 mb-3"><small class="text-body-secondary"><i class="fas fa-lock me-1"></i>{{ __('party_lock.delivery') }}</small></div>
+                  <input type="hidden" name="companies_id" value="{{ $Delivery->companies_id }}">
+                  <input type="hidden" name="companies_addresses_id" value="{{ $Delivery->companies_addresses_id }}">
+                  <input type="hidden" name="companies_contacts_id" value="{{ $Delivery->companies_contacts_id }}">
+                </div>
+                @else
                 <div class="row">
                   <div class="mb-3 col-md-4">
                     <x-adminlte-select-bs name="companies_id" id="delivery_company_id" label="{{ __('general_content.companie_name_trans_key') }}" label-class="text-info"
@@ -103,6 +123,7 @@ $deliverySteps = [
                     </x-adminlte-select-bs>
                   </div>
                 </div>
+                @endif
                 <div class="row">
                   <div class="mb-3 col-md-6">
                     <x-adminlte-select-bs :config="['allowEmptyOption' => true]" name="purchases_id" id="purchases_id" label="{{ __('general_content.name_purchase_trans_key') }}" label-class="text-secondary"

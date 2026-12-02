@@ -85,6 +85,26 @@ $invoiceSteps = [
                     <input type="text" class="form-control" name="incoterm"  id="incoterm" value="{{  $Invoice->incoterm }}">
                   </div>
                 </div>
+                @if($Invoice->partyLocked())
+                <div class="row">
+                  <div class="mb-3 col-md-4">
+                    <label class="text-info">{{ __('general_content.companie_name_trans_key') }}</label>
+                    <input type="text" class="form-control" value="{{ $Invoice->companie?->label }}" disabled>
+                  </div>
+                  <div class="mb-3 col-md-4">
+                    <label class="text-info">{{ __('general_content.adress_name_trans_key') }}</label>
+                    <input type="text" class="form-control" value="{{ $Invoice->adresse?->label }}{{ $Invoice->adresse?->adress ? ' - ' . $Invoice->adresse->adress : '' }}" disabled>
+                  </div>
+                  <div class="mb-3 col-md-4">
+                    <label class="text-info">{{ __('general_content.contact_name_trans_key') }}</label>
+                    <input type="text" class="form-control" value="{{ $Invoice->contact?->first_name }} {{ $Invoice->contact?->name }}" disabled>
+                  </div>
+                  <div class="col-12 mb-3"><small class="text-body-secondary"><i class="fas fa-lock me-1"></i>{{ __('party_lock.invoice') }}</small></div>
+                  <input type="hidden" name="companies_id" value="{{ $Invoice->companies_id }}">
+                  <input type="hidden" name="companies_addresses_id" value="{{ $Invoice->companies_addresses_id }}">
+                  <input type="hidden" name="companies_contacts_id" value="{{ $Invoice->companies_contacts_id }}">
+                </div>
+                @else
                 <div class="row">
                   <div class="mb-3 col-md-4">
                     <x-adminlte-select-bs name="companies_id" id="invoice_company_id" label="{{ __('general_content.companie_name_trans_key') }}" label-class="text-info"
@@ -126,6 +146,7 @@ $invoiceSteps = [
                     </x-adminlte-select-bs>
                   </div>
                 </div>
+                @endif
                 <div class="row">
                   <x-FormTextareaComment  comment="{{ $Invoice->comment }}" />
                 </div>

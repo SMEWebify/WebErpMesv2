@@ -4,6 +4,7 @@ namespace App\Models\Workflow;
 
 use Carbon\Carbon;
 use App\Models\File;
+use App\Models\Concerns\HasLockedParty;
 use App\Models\User;
 use App\Models\EmailLog;
 use Illuminate\Support\Number;
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Invoices extends Model
 {
-    use HasFactory, SoftDeletes, LogsActivity;
+    use HasFactory, SoftDeletes, LogsActivity, HasLockedParty;
 
     // Fillable attributes for mass assignment
     protected $fillable= ['uuid',
@@ -88,6 +89,15 @@ class Invoices extends Model
     public function invoiceLines()
     {
         return $this->hasMany(InvoiceLines::class)->orderBy('ordre');
+    }
+
+    /**
+     * Client, adresse et contact figés une fois la facture émise : le PDF et le
+     * Factur-X sont refaits à chaque impression depuis ces identifiants.
+     */
+    public function partyLocked(): bool
+    {
+        return (int) $this->statu !== 1;
     }
 
     public function reminders()

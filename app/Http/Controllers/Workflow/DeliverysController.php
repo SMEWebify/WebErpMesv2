@@ -472,14 +472,23 @@ class DeliverysController extends Controller
     public function update(UpdateDeliveryRequest $request)
     {
         $Delivery = Deliverys::find($request->id);
+
+        // BL facturé : le client ne change plus (sa facture et sa commande restent chez le premier).
+        $partyLocked = $Delivery->partyLocked();
+        if ($partyLocked && $Delivery->partyChangedBy($request->all())) {
+            return redirect()->back()->withInput()->withErrors(['companies_id' => __('party_lock.delivery')]);
+        }
+
         $Delivery->label                  = $request->label;
         $Delivery->purchases_id           = $request->purchases_id;
         $Delivery->tracking_number        = $request->tracking_number;
         $Delivery->comment                = $request->comment;
         $Delivery->customer_reference     = $request->customer_reference;
-        $Delivery->companies_id           = $request->companies_id;
-        $Delivery->companies_addresses_id = $request->companies_addresses_id;
-        $Delivery->companies_contacts_id  = $request->companies_contacts_id;
+        if (! $partyLocked) {
+            $Delivery->companies_id           = $request->companies_id;
+            $Delivery->companies_addresses_id = $request->companies_addresses_id;
+            $Delivery->companies_contacts_id  = $request->companies_contacts_id;
+        }
         $Delivery->save();
 
         return redirect()->route('deliverys.show', ['id' =>  $Delivery->id])->with('success', 'Successfully updated Delivery');

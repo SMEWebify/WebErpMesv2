@@ -4,6 +4,7 @@ namespace App\Models\Workflow;
 
 use Carbon\Carbon;
 use App\Models\File;
+use App\Models\Concerns\HasLockedParty;
 use App\Models\User;
 use App\Models\EmailLog;
 use App\Models\Workflow\Orders;
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Deliverys extends Model
 {
-    use HasFactory, SoftDeletes, LogsActivity;
+    use HasFactory, SoftDeletes, LogsActivity, HasLockedParty;
 
     // Fillable attributes for mass assignment
     protected $fillable= ['uuid',
@@ -84,6 +85,15 @@ class Deliverys extends Model
     public function DeliveryLines()
     {
         return $this->hasMany(DeliveryLines::class)->orderBy('ordre');
+    }
+
+    /**
+     * Client, adresse et contact figés dès qu'une ligne du BL est facturée
+     * (sinon le BL partirait chez un autre client que sa facture).
+     */
+    public function partyLocked(): bool
+    {
+        return $this->DeliveryLines()->where('invoice_status', 4)->exists();
     }
 
     // Poids livré : poids unitaire de la ligne de commande × quantité de ce BL

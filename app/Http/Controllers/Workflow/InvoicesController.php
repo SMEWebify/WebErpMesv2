@@ -956,13 +956,22 @@ class InvoicesController extends Controller
         if (app(AccountingPeriodService::class)->isLocked($Invoice->created_at)) {
             return redirect()->back()->withErrors(['period' => "Période {$Invoice->created_at->format('m/Y')} verrouillée — cette facture ne peut plus être modifiée."]);
         }
+
+        // Facture émise : le client ne change plus (le PDF / Factur-X est refait à chaque impression).
+        $partyLocked = $Invoice->partyLocked();
+        if ($partyLocked && $Invoice->partyChangedBy($request->all())) {
+            return redirect()->back()->withInput()->withErrors(['companies_id' => __('party_lock.invoice')]);
+        }
+
         $Invoice->label                  = $request->label;
         $Invoice->due_date               = $request->due_date;
         $Invoice->incoterm               = $request->incoterm;
         $Invoice->comment                = $request->comment;
-        $Invoice->companies_id           = $request->companies_id;
-        $Invoice->companies_addresses_id = $request->companies_addresses_id;
-        $Invoice->companies_contacts_id  = $request->companies_contacts_id;
+        if (! $partyLocked) {
+            $Invoice->companies_id           = $request->companies_id;
+            $Invoice->companies_addresses_id = $request->companies_addresses_id;
+            $Invoice->companies_contacts_id  = $request->companies_contacts_id;
+        }
         $Invoice->customer_reference     = $request->customer_reference;
         $Invoice->save();
 

@@ -1733,6 +1733,21 @@ d'acompte **en brouillon**, même numérotation que les factures, `order_id` = l
 - Refus d'avoir sur une déduction d'acompte ou un acompte déjà déduit (section « Factures d'acompte »).
 - Tests : `tests/Feature/Invoicing/PartialCreditNoteTest.php`, `tests/Feature/CreditNotesTest.php`.
 
+## Client figé sur les factures émises et les BL facturés
+
+Issue #1241. La facture ne garde que des identifiants de société / adresse / contact, et son PDF
+comme son Factur-X sont refaits à chaque impression : changer le client après l'émission
+réimprimerait le même numéro chez un autre client. Trait `App\Models\Concerns\HasLockedParty`
+(`partyChangedBy()`), `partyLocked()` propre à chaque modèle :
+- **Facture** : figée dès `statu ≠ 1` (émise). **BL** : figé dès qu'une ligne est facturée
+  (`delivery_lines.invoice_status = 4`) ; un BL expédié non facturé reste corrigeable.
+- `InvoicesController::update` / `DeliverysController::update` : changement de société, d'adresse ou
+  de contact → retour avec erreur `companies_id` (`party_lock.*`), rien d'écrit ; libellé,
+  référence, échéance, commentaire, suivi restent modifiables. Fiche : les trois champs en lecture
+  seule + champs cachés.
+- Non fait : copie de la raison sociale / TVA / adresse à l'émission (mémoire `project_party_snapshot_chantier`).
+- Tests : `tests/Feature/DocumentPartyLockTest.php`.
+
 ## Notation fournisseur à la réception
 
 `App\Services\Purchases\SupplierReceiptRating`. Fenêtre **facultative** sur la fiche réception
