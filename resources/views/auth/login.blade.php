@@ -75,7 +75,7 @@
             <div class="input-group mb-3">
                 <select name="modeView" id="modeView" class="form-select">
                     <option value="desktop">Desktop</option>
-                    <option value="workshop">Workshop (Beta)</option>
+                    <option value="workshop">Workshop</option>
                 </select>
 
                 <div class="input-group-text">
