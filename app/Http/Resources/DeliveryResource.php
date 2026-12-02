@@ -7,6 +7,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Bon de livraison pour l'API (capacité deliveries:read) : en-tête et lignes, sans
  * commentaire interne. Une ligne renvoie à sa ligne de commande (order_line_id).
+ *
+ * @mixin \App\Models\Workflow\Deliverys
  */
 class DeliveryResource extends JsonResource
 {

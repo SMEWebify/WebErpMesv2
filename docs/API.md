@@ -7,6 +7,10 @@ l'entreprise lui fournit : un **jeton d'API** ou un **secret de signature**.
 > Dernière mise à jour : 2026-12-01.
 > Les écrans de l'application utilisent d'autres routes, réservées au navigateur connecté :
 > elles ne font pas partie de cette API et peuvent changer sans préavis.
+>
+> **Description machine** : `docs/openapi.json` (OpenAPI 3.1, générée depuis le code : routes au
+> jeton, champs et réponses) — à importer dans Postman, Insomnia ou un générateur de client. Ce
+> guide reste la référence pour les règles (capacités, rapprochement, réessais, webhooks).
 
 ## Sommaire
 

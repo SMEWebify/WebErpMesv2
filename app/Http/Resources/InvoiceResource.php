@@ -9,6 +9,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * depuis les lignes (HT après remise, TVA au taux de chaque ligne), sans commentaire
  * interne ni écriture comptable. `invoice_type` : 1 facture, 4 acompte (proforma et
  * avoirs ont d'autres types).
+ *
+ * @mixin \App\Models\Workflow\Invoices
  */
 class InvoiceResource extends JsonResource
 {

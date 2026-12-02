@@ -483,6 +483,13 @@ listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remp
   additive). Relance : bouton du journal (`admin.integrations.endpoints.deliveries.replay`). `data`
   court + `api_url` (lecture par l'API). Écriture de masse : rien n'est émis. Tests :
   `tests/Feature/Api/WebhookTest.php`.
+- **OpenAPI** : `docs/openapi.json` généré par **Scramble** (`dedoc/scramble`, `require-dev` : jamais
+  installé en production ; `config/scramble.php`, configuration dans `AppServiceProvider` sous
+  `class_exists` : routes `auth:sanctum` hors `api/integrations`, sécurité Bearer). **Après tout
+  changement de l'API : `php artisan scramble:export`** (PHP 8.4) et commiter le fichier ; page
+  locale `/docs/api`. Ressources annotées `@mixin` (sinon avertissements). `ApiRouteAbilitiesTest` :
+  chaque route au jeton a une capacité connue et décrite FR / EN, refuse capacité ou droit absents
+  (routes sans paramètre), et figure dans `docs/openapi.json`.
 
 ## Base article : lecture / écriture (products-menu, products-edit)
 

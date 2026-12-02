@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Http\Resources\TaskResource;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/** @mixin \App\Models\Workflow\QuoteLines */
 class QuoteLinesResource extends JsonResource
 {
     public function toArray(Request $request): array

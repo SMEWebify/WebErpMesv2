@@ -12,6 +12,7 @@ use App\Http\Resources\DeleveryMethodResource;
 use App\Http\Resources\PaymentConditionResource;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/** @mixin \App\Models\Workflow\Quotes */
 class QuoteResource extends JsonResource
 {
     /**

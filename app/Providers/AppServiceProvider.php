@@ -69,6 +69,16 @@ class AppServiceProvider extends ServiceProvider
         StockMove::observe(StockMoveObserver::class);
         OrderLines::observe(OrderLinesObserver::class);
         TimesAbsence::observe(TimesAbsenceObserver::class);
+        // OpenAPI (Scramble, dev seulement) : toutes les routes au jeton Bearer.
+        if (class_exists(\Dedoc\Scramble\Scramble::class)) {
+            // Seulement l'API au jeton : pas les routes web sous /{langue}/api/… ni les routes internes.
+            \Dedoc\Scramble\Scramble::routes(fn (\Illuminate\Routing\Route $route) => in_array('auth:sanctum', $route->gatherMiddleware(), true)
+                && ! str_starts_with($route->uri(), 'api/integrations'));
+            \Dedoc\Scramble\Scramble::afterOpenApiGenerated(function (\Dedoc\Scramble\Support\Generator\OpenApi $openApi) {
+                $openApi->secure(\Dedoc\Scramble\Support\Generator\SecurityScheme::http('bearer'));
+            });
+        }
+
         // Webhooks sortants (config('integrations.webhooks')) : rien n'est envoyé sans endpoint abonné.
         foreach ([\App\Models\Workflow\Quotes::class, Orders::class, \App\Models\Workflow\Deliverys::class, \App\Models\Workflow\Invoices::class] as $model) {
             $model::observe(\App\Observers\WebhookObserver::class);
