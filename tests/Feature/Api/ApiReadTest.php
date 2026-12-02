@@ -89,6 +89,31 @@ class ApiReadTest extends TestCase
         $this->getJson(route('api.stock.index'))->assertForbidden();
     }
 
+    public function test_clients_carry_commercial_terms_and_activity_for_quoting_tools(): void
+    {
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $conditions = \App\Models\Accounting\AccountingPaymentConditions::create([
+            'code' => '30FM', 'label' => '30 jours fin de mois', 'number_of_month' => 0, 'number_of_day' => 30, 'month_end' => 1, 'default' => 0,
+        ]);
+        $client = \App\Models\Companies\Companies::factory()->create([
+            'statu_customer' => 2, 'discount' => 5, 'intra_community_vat' => 'FR12345678901',
+            'accounting_payment_conditions_id' => $conditions->id, 'delivery_constraint' => 'Quai fermé le vendredi',
+        ]);
+        \App\Models\Companies\CompaniesContacts::factory()->create(['companies_id' => $client->id, 'function' => 'Acheteur']);
+        Quotes::factory()->create(['companies_id' => $client->id]);
+
+        $row = collect($this->getJson(route('api.clients.index'))->assertOk()->json())->firstWhere('id', $client->id);
+
+        // Champs historiques inchangés, champs ajoutés présents.
+        $this->assertSame($client->code, $row['code']);
+        $this->assertSame('FR12345678901', $row['intra_community_vat']);
+        $this->assertEquals(5, $row['discount']);
+        $this->assertSame('30 jours fin de mois', $row['payment_conditions']['label']);
+        $this->assertSame('Quai fermé le vendredi', $row['delivery_constraint']);
+        $this->assertSame(1, $row['quotes_count']);
+        $this->assertSame('Acheteur', $row['contacts'][0]['function']);
+    }
+
     public function test_an_invoice_comes_with_lines_and_totals(): void
     {
         $this->authenticateApiUser(['invoices:read']);
