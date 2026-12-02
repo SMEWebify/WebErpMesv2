@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Integrations\IntegrationEndpointRequest;
+use App\Jobs\SendWebhook;
 use App\Jobs\SyncAllSheetLotsToN2P;
 use App\Models\Integrations\IntegrationDelivery;
 use App\Models\Integrations\IntegrationEndpoint;
@@ -38,6 +39,7 @@ class IntegrationEndpointController extends Controller
             'endpoint'       => $endpoint,
             'isNew'          => true,
             'eventCatalog'   => (array) config('integrations.event_catalog', []),
+            'webhookCatalog' => (array) config('integrations.webhooks.events', []),
         ]);
     }
 
@@ -97,6 +99,7 @@ class IntegrationEndpointController extends Controller
             'endpoint'     => $endpoint,
             'isNew'        => false,
             'eventCatalog' => (array) config('integrations.event_catalog', []),
+            'webhookCatalog' => (array) config('integrations.webhooks.events', []),
         ]);
     }
 
@@ -234,6 +237,24 @@ class IntegrationEndpointController extends Controller
             'endpoint'   => $endpoint,
             'deliveries' => $deliveries,
         ]);
+    }
+
+    /**
+     * Relance d'un webhook sortant non livré (échec définitif ou envoi bloqué) : même
+     * event_id, le destinataire dédoublonne. Les envois vers le MES ne se relancent pas d'ici.
+     */
+    public function replay(IntegrationEndpoint $endpoint, IntegrationDelivery $delivery): RedirectResponse
+    {
+        abort_unless($delivery->integration_endpoint_id === $endpoint->id, 404);
+
+        if (! $endpoint->receivesWebhooks() || $delivery->direction !== IntegrationDelivery::DIRECTION_OUT || $delivery->processed_at !== null) {
+            return back()->with('error', __('webhooks.replay_refused'));
+        }
+
+        $delivery->forceFill(['error' => 'queued', 'attempts' => 0])->save();
+        SendWebhook::dispatch($delivery->id);
+
+        return back()->with('success', __('webhooks.replayed'));
     }
 
     /**

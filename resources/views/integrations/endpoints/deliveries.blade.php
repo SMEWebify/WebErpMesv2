@@ -64,6 +64,9 @@
                             <th>Durée</th>
                             <th>Traité à</th>
                             <th>Erreur</th>
+                            @if($endpoint->receivesWebhooks())
+                                <th></th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody>
@@ -97,6 +100,18 @@
                                         <span class="text-muted">-</span>
                                     @endif
                                 </td>
+                                @if($endpoint->receivesWebhooks())
+                                    <td class="text-end">
+                                        @if($delivery->direction === 'out' && $delivery->processed_at === null)
+                                            <form method="POST" action="{{ route('admin.integrations.endpoints.deliveries.replay', [$endpoint, $delivery]) }}">
+                                                @csrf
+                                                <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-rotate-right me-1"></i>{{ __('webhooks.replay') }}
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>

@@ -69,6 +69,10 @@ class AppServiceProvider extends ServiceProvider
         StockMove::observe(StockMoveObserver::class);
         OrderLines::observe(OrderLinesObserver::class);
         TimesAbsence::observe(TimesAbsenceObserver::class);
+        // Webhooks sortants (config('integrations.webhooks')) : rien n'est envoyé sans endpoint abonné.
+        foreach ([\App\Models\Workflow\Quotes::class, Orders::class, \App\Models\Workflow\Deliverys::class, \App\Models\Workflow\Invoices::class] as $model) {
+            $model::observe(\App\Observers\WebhookObserver::class);
+        }
         \App\Services\SelectDataService::registerCacheInvalidation();
 
         if (config('branding.commercial')) {

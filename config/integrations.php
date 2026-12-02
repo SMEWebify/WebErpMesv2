@@ -72,6 +72,40 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Webhooks sortants (WebhookDispatcher, WebhookObserver, SendWebhook)
+    |--------------------------------------------------------------------------
+    |
+    | Événements envoyés aux endpoints sortants qui les cochent. Les systèmes
+    | réservés (Nest2Prod MES) n'en reçoivent aucun : leurs envois restent
+    | ceux de N2PClient. Ajouter un événement = l'émettre dans WebhookObserver
+    | et le décrire ici et dans docs/API.md § 12.
+    |
+    */
+
+    'webhooks' => [
+        'reserved_systems' => ['n2p'],
+        'events' => [
+            'Devis' => [
+                'quote.created'  => 'Devis créé',
+                'quote.updated'  => 'Devis modifié',
+                'quote.accepted' => 'Devis gagné',
+            ],
+            'Commandes' => [
+                'order.created' => 'Commande créée',
+                'order.updated' => 'Commande modifiée',
+            ],
+            'Livraisons' => [
+                'delivery.created' => 'Bon de livraison créé',
+            ],
+            'Factures' => [
+                'invoice.created' => 'Facture créée',
+                'invoice.paid'    => 'Facture payée',
+            ],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Retention
     |--------------------------------------------------------------------------
     |

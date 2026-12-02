@@ -1197,6 +1197,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
             Route::post('/{endpoint}/test',       [\App\Http\Controllers\Admin\IntegrationEndpointController::class, 'testConnection'])->name('test');
             Route::post('/{endpoint}/resync-sheets', [\App\Http\Controllers\Admin\IntegrationEndpointController::class, 'resyncSheets'])->name('resync-sheets');
             Route::get('/{endpoint}/deliveries',  [\App\Http\Controllers\Admin\IntegrationEndpointController::class, 'deliveries'])->name('deliveries');
+            Route::post('/{endpoint}/deliveries/{delivery}/replay', [\App\Http\Controllers\Admin\IntegrationEndpointController::class, 'replay'])->name('deliveries.replay');
         });
 
         Route::middleware(['auth', 'verified', 'has.role'])->prefix('integrations/ai')->name('admin.integrations.ai.')->group(function () {

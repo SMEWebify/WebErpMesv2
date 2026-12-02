@@ -324,11 +324,32 @@ BASH;
                         @endif
                     </div>
                 </div>
+            @elseif(! in_array(old('system_code', $endpoint->system_code), (array) config('integrations.webhooks.reserved_systems', []), true))
+                {{-- Endpoint sortant générique : webhooks (WebhookDispatcher). --}}
+                <label class="d-block">{{ __('webhooks.events_title') }}</label>
+                <small class="text-muted d-block mb-2">{{ __('webhooks.events_help') }}</small>
+                @foreach($webhookCatalog as $groupLabel => $events)
+                    <div class="border rounded p-2 mb-2">
+                        <div class="fw-bold small text-muted mb-1">{{ $groupLabel }}</div>
+                        <div class="row">
+                            @foreach($events as $eventType => $eventLabel)
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="events[]" value="{{ $eventType }}"
+                                               id="wh-{{ Str::slug($eventType, '_') }}" @checked(in_array($eventType, $selectedEvents, true))>
+                                        <label class="form-check-label" for="wh-{{ Str::slug($eventType, '_') }}">
+                                            {{ $eventLabel }}
+                                            <br><code class="small text-muted">{{ $eventType }}</code>
+                                        </label>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
             @else
                 <div class="alert alert-secondary py-2 small mb-0">
-                    <i class="fas fa-info-circle"></i>
-                    Le champ "events souscrits" ne s'applique qu'aux endpoints <strong>entrants</strong>.
-                    Les events sortants (<code>job.pushed</code>, <code>sheet_lot.pushed</code>) sont câblés côté code.
+                    <i class="fas fa-info-circle"></i> {{ __('webhooks.reserved') }}
                 </div>
                 {{-- On garde la valeur existante pour ne pas l'écraser via le save. --}}
                 @foreach($selectedEvents as $extra)

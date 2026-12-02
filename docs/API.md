@@ -27,7 +27,8 @@ l'entreprise lui fournit : un **jeton d'API** ou un **secret de signature**.
 9. [Imbrications et chutes](#9-imbrications-et-chutes)
 10. [Événements entrants signés (webhooks)](#10-événements-entrants-signés-webhooks)
 11. [Lectures et synchronisation](#11-lectures-et-synchronisation)
-12. [Ce que l'API ne permet pas encore](#12-ce-que-lapi-ne-permet-pas-encore)
+12. [Webhooks sortants](#12-webhooks-sortants)
+13. [Ce que l'API ne permet pas encore](#13-ce-que-lapi-ne-permet-pas-encore)
 
 ---
 
@@ -1245,7 +1246,7 @@ protocole. Elles ne sont pas destinées à un intégrateur.
 Pour relire ce que l'ERP contient : savoir si un devis envoyé est gagné, récupérer les commandes,
 les BL et les factures d'un client, le stock. Un logiciel installé sur un poste (client lourd) ne
 peut pas recevoir d'appel de l'ERP : c'est lui qui vient relire, à intervalles réguliers, avec
-`updated_since`.
+`updated_since`. Un logiciel joignable en HTTPS peut aussi être prévenu par l'ERP (section 12).
 
 ### Ressources
 
@@ -1308,7 +1309,112 @@ Accept: application/json
 
 ---
 
-## 12. Ce que l'API ne permet pas encore
+## 12. Webhooks sortants
+
+L'ERP peut **prévenir** votre logiciel quand un document change, au lieu que vous veniez relire
+(section 11). Votre logiciel doit alors exposer une adresse HTTPS joignable depuis l'ERP : un
+logiciel installé sur un poste (client lourd) ne l'est généralement pas et doit relire à la place.
+
+### Mise en place
+
+L'administrateur de l'instance déclare votre adresse dans **Votre société → Intégrations →
+Endpoints**, sens **sortant** : URL, secret de signature (HMAC), événements cochés, nombre
+d'essais et délais entre essais. Il vous transmet le secret.
+
+### Événements
+
+| Événement | Quand |
+|---|---|
+| `quote.created` | Un devis est créé |
+| `quote.updated` | Un devis est modifié |
+| `quote.accepted` | Un devis passe au statut gagné (3) |
+| `order.created` | Une commande est créée |
+| `order.updated` | Une commande est modifiée |
+| `delivery.created` | Un bon de livraison est créé |
+| `invoice.created` | Une facture est créée |
+| `invoice.paid` | Une facture passe au statut payée (5) |
+
+### Requête envoyée
+
+`POST` sur votre URL, corps JSON :
+
+```json
+{
+  "event_id": "9b2f5c1e-6c4a-4f3b-9a51-3f0d2a7c8e10",
+  "event_type": "quote.accepted",
+  "occurred_at": "2026-12-02T10:15:00+01:00",
+  "data": {
+    "id": 412,
+    "code": "QT-2026-0412",
+    "label": "Châssis tôle A",
+    "statu": 3,
+    "companies_id": 12,
+    "customer_reference": "REF-CLIENT-42",
+    "updated_at": "2026-12-02T10:14:58+01:00",
+    "external_system": "fao-exemple",
+    "external_id": "D-881",
+    "api_url": "https://erp.exemple.fr/api/quote/412"
+  }
+}
+```
+
+`data` reste court : relire le document complet par `api_url` (jeton avec la capacité de lecture
+correspondante). Selon le type : `external_system` / `external_id` (devis), `quotes_id`
+(commande), `order_id` (BL, facture), `invoice_type` (facture).
+
+En-têtes :
+
+| En-tête | Valeur |
+|---|---|
+| `X-Event-Id` | Identifiant de l'envoi, identique à chaque nouvel essai : s'en servir pour ignorer un doublon |
+| `X-Event-Type` | Type de l'événement |
+| `X-Timestamp` | Heure de l'envoi, secondes Unix (nom réglable par endpoint) |
+| `X-Signature-256` | `hex(HMAC-SHA256(secret, "{X-Timestamp}.{corps brut}"))` (nom réglable) |
+
+### Répondre
+
+- Répondre **2xx** dès réception (traiter ensuite) : l'envoi est marqué livré.
+- Toute autre réponse, ou pas de réponse en 15 s : **nouvel essai** plus tard, selon le réglage de
+  l'endpoint (par défaut jusqu'à 5 essais, après 1, 5, 15, 30 puis 60 minutes), toujours avec le
+  même `X-Event-Id`. L'administrateur peut relancer un envoi depuis le journal de l'endpoint.
+- L'ordre d'arrivée n'est pas garanti : se fier à `occurred_at` / `updated_at`.
+
+### Vérifier la signature
+
+Refuser une requête dont la signature est fausse ou dont l'heure s'écarte de plus de 5 minutes.
+Calculer la signature sur le **corps brut** reçu, avant tout décodage JSON.
+
+PHP :
+
+```php
+$body      = file_get_contents('php://input');
+$timestamp = $_SERVER['HTTP_X_TIMESTAMP'] ?? '';
+$expected  = hash_hmac('sha256', $timestamp . '.' . $body, $secret);
+
+if (abs(time() - (int) $timestamp) > 300
+    || ! hash_equals($expected, $_SERVER['HTTP_X_SIGNATURE_256'] ?? '')) {
+    http_response_code(401);
+    exit;
+}
+$event = json_decode($body, true);
+http_response_code(204);
+```
+
+Python :
+
+```python
+import hashlib, hmac, time
+
+def verify(raw_body: bytes, timestamp: str, signature: str, secret: str) -> bool:
+    if abs(time.time() - int(timestamp)) > 300:
+        return False
+    expected = hmac.new(secret.encode(), f"{timestamp}.".encode() + raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)
+```
+
+---
+
+## 13. Ce que l'API ne permet pas encore
 
 - Lire les achats, les fournisseurs (autrement que comme sociétés), les non-conformités, le planning.
 - Créer une commande, une facture, un bon de livraison, un achat.

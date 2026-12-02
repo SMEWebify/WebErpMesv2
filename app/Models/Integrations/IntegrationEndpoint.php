@@ -85,6 +85,21 @@ class IntegrationEndpoint extends Model
         'hmac_secret',
     ];
 
+    /** Abonnements des webhooks sortants gardés en cache : relus dès qu'un endpoint change. */
+    protected static function booted(): void
+    {
+        $forget = fn () => \App\Services\Integrations\Webhooks\WebhookDispatcher::forgetSubscriptions();
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
+    /** Endpoint sortant qui reçoit les webhooks génériques (pas le MES, dont les envois sont propres). */
+    public function receivesWebhooks(): bool
+    {
+        return $this->direction === self::DIRECTION_OUTBOUND
+            && ! in_array($this->system_code, (array) config('integrations.webhooks.reserved_systems', []), true);
+    }
+
     public function deliveries(): HasMany
     {
         return $this->hasMany(IntegrationDelivery::class);

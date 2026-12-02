@@ -471,6 +471,18 @@ listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remp
   supprimés** (`users.api_token` n'a jamais existé) ; Qonto / PDP de l'API sous `integrations:manage`
   (doublons internes des écrans). `authenticateApiUser()` des tests = Sanctum + droits de toutes les
   capacités. Tests : `tests/Feature/Api/ApiReadTest.php`.
+- **Webhooks sortants** (`config('integrations.webhooks')`) : endpoints **sortants** de l'écran
+  Intégrations → Endpoints dont le `system_code` n'est pas réservé (`reserved_systems` : `n2p`, dont
+  les envois restent ceux de `N2PClient`), événements cochés (`quote.created|updated|accepted`,
+  `order.created|updated`, `delivery.created`, `invoice.created|paid`). `WebhookObserver` (devis hors
+  trames, commandes, BL, factures) → `WebhookDispatcher` (abonnements en cache 5 min, vidé à
+  l'enregistrement d'un endpoint ; rien sans abonné ; après commit) → une `integration_deliveries`
+  par endpoint (`event_id` propre, réutilisé à chaque essai) → job `SendWebhook` : HMAC-SHA256 hex de
+  `{timestamp}.{corps}` (en-têtes de l'endpoint, défauts `X-Timestamp` / `X-Signature-256`),
+  `X-Event-Id` / `X-Event-Type`, réessais `retry_max` / `retry_backoff`, `attempts` (migration
+  additive). Relance : bouton du journal (`admin.integrations.endpoints.deliveries.replay`). `data`
+  court + `api_url` (lecture par l'API). Écriture de masse : rien n'est émis. Tests :
+  `tests/Feature/Api/WebhookTest.php`.
 
 ## Base article : lecture / écriture (products-menu, products-edit)
 
