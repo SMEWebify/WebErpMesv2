@@ -101,15 +101,35 @@ const EXCLUDED_REASONS = {
     file_missing: 'fichier DXF introuvable sur le serveur',
 };
 
+// Fichier rendu par le moteur : une tôle (v1) ou un schéma de découpe répété
+// `repeat` fois (v2, stock multi-formats). En v2, `stockId` dit ce qui est
+// consommé : la tôle entière (FULL_SHEET_STOCK_ID) ou une chute (R1, R2…).
+const FULL_SHEET_STOCK_ID = 'sheet';
+const fileSheets = f => f.repeat || 1;
+const isRemnantFile = f => !!f.stockId && f.stockId !== FULL_SHEET_STOCK_ID;
+const fileNumber = (f, i) => f.sheetIdx != null
+    ? f.sheetIdx + 1
+    : (Number(String(f.patternId || '').replace(/^\D+/, '')) || i + 1);
+
 // ─── Groupe rendu par NestEngine (forme exacte, calcul serveur asynchrone) ──
 function NestEngineGroupPanel({ group, service, onResult }) {
     const [expanded, setExpanded] = useState(false);
     const [meta, setMeta] = useState({ status: 'pending', files: [] });
     const jobId = group.job_id;
+    const remnantById = useMemo(
+        () => new Map((group.remnants || []).map(r => [r.id, r])),
+        [group.remnants]
+    );
 
-    // Le nombre de tôles alimente le tableau « Besoin tôles » de la page.
+    // Tôles entières et chutes consommées : le tableau « Besoin tôles » de la
+    // page ne compte que les tôles entières (les chutes sont déjà en stock).
     useEffect(() => {
-        if (meta.status === 'done') onResult(jobId, meta.files?.length || 0);
+        if (meta.status !== 'done') return;
+        const files = meta.files || [];
+        onResult(jobId, {
+            full: files.filter(f => !isRemnantFile(f)).reduce((s, f) => s + fileSheets(f), 0),
+            remnants: files.filter(isRemnantFile).reduce((s, f) => s + fileSheets(f), 0),
+        });
     }, [meta.status, meta.files, jobId, onResult]);
 
     useEffect(() => {
@@ -135,10 +155,14 @@ function NestEngineGroupPanel({ group, service, onResult }) {
     }, [jobId]);
 
     const totalPieces = (group.pieces || []).reduce((s, p) => s + p.qty, 0);
-    const sheetsCount = meta.files?.length || 0;
+    const doneFiles = meta.files || [];
+    const sheetsCount = doneFiles.reduce((s, f) => s + fileSheets(f), 0);
+    const remnantSheets = doneFiles.filter(isRemnantFile).reduce((s, f) => s + fileSheets(f), 0);
+    const fullSheets = sheetsCount - remnantSheets;
     const avgUsage = sheetsCount
-        ? Math.round(meta.files.reduce((s, f) => s + (f.efficiency || 0), 0) / sheetsCount)
+        ? Math.round(doneFiles.reduce((s, f) => s + (f.efficiency || 0) * fileSheets(f), 0) / sheetsCount)
         : 0;
+    const remnantsOffered = (group.remnants || []).reduce((s, r) => s + r.qty, 0);
     const isRunning = meta.status === 'pending' || meta.status === 'running';
 
     // Les fichiers transmis au moteur sont nommés « {line_id}_{libellé}.dxf » :
@@ -166,7 +190,12 @@ function NestEngineGroupPanel({ group, service, onResult }) {
                     </span>
                 ) : meta.status === 'done' ? (
                     <>
-                        <span className="badge text-bg-primary me-2">{sheetsCount} tôle(s)</span>
+                        <span className="badge text-bg-primary me-2">{fullSheets} tôle(s)</span>
+                        {remnantSheets > 0 && (
+                            <span className="badge text-bg-success me-2" title="Chutes du stock utilisées">
+                                <i className="fas fa-recycle me-1" />{remnantSheets} chute(s)
+                            </span>
+                        )}
                         <span className={`badge me-2 ${avgUsage < 40 ? 'text-bg-warning' : 'text-bg-success'}`}>{avgUsage}%</span>
                     </>
                 ) : meta.status === 'error' ? (
@@ -209,6 +238,9 @@ function NestEngineGroupPanel({ group, service, onResult }) {
                         </div>
                     )}
 
+                    <RemnantsNotice group={group} remnantsOffered={remnantsOffered}
+                        remnantSheets={meta.status === 'done' ? remnantSheets : null} />
+
                     {meta.status === 'done' && group.order_colors?.length > 0 && (
                         <div className="d-flex flex-wrap gap-2 small mb-2">
                             {group.order_colors.map(o => (
@@ -232,18 +264,43 @@ function NestEngineGroupPanel({ group, service, onResult }) {
                     {isRunning && (
                         <div className="text-center py-3 text-muted">
                             <i className="fas fa-spinner fa-spin fa-2x" />
-                            <div className="mt-2 small">Imbrication en cours ({group.parts_prepared || '?'} pièce(s), format {group.sheet_format?.x} × {group.sheet_format?.y} mm)</div>
+                            <div className="mt-2 small">
+                                Imbrication en cours ({group.parts_prepared || '?'} pièce(s), format {group.sheet_format?.x} × {group.sheet_format?.y} mm
+                                {remnantsOffered > 0 && ` + ${remnantsOffered} chute(s) du stock`})
+                            </div>
                         </div>
                     )}
 
-                    {meta.status === 'done' && (meta.files || []).map(f => {
-                        const num = f.sheetIdx + 1;
+                    {meta.status === 'done' && doneFiles.map((f, i) => {
+                        const num = fileNumber(f, i);
+                        const remnant = isRemnantFile(f) ? remnantById.get(f.stockId) : null;
                         return (
-                            <div key={num} className="mb-2 border p-1 bg-body">
+                            <div key={num} className={`mb-2 border p-1 bg-body ${remnant ? 'border-success' : ''}`}>
                                 <div className="d-flex justify-content-between align-items-center px-1 mb-1">
                                     <small>
-                                        <strong>Tôle {num}</strong>
-                                        <span className="text-muted ms-2">{f.placed} pièce(s)</span>
+                                        {f.patternId ? (
+                                            <>
+                                                <strong>Schéma {f.patternId}</strong>
+                                                {fileSheets(f) > 1 && <span className="badge text-bg-primary ms-2">× {fileSheets(f)}</span>}
+                                                {isRemnantFile(f) ? (
+                                                    <span className="badge text-bg-success ms-2">
+                                                        <i className="fas fa-recycle me-1" />Chute {formatQty(f.w)} × {formatQty(f.h)}
+                                                        {remnant?.product_code && ` · ${remnant.product_code}`}
+                                                        {remnant?.batch_code && ` · lot ${remnant.batch_code}`}
+                                                        {remnant?.location && ` · ${remnant.location}`}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-muted ms-2">Tôle {formatQty(f.w)} × {formatQty(f.h)}</span>
+                                                )}
+                                            </>
+                                        ) : (
+                                            <strong>Tôle {num}</strong>
+                                        )}
+                                        {f.placed != null && (
+                                            <span className="text-muted ms-2">
+                                                {f.placed} pièce(s){f.patternId && ' par tôle'}
+                                            </span>
+                                        )}
                                     </small>
                                     <div>
                                         <small className={f.efficiency < 40 ? 'text-warning' : 'text-success'}>
@@ -268,6 +325,33 @@ function NestEngineGroupPanel({ group, service, onResult }) {
                     })}
                 </div>
             )}
+        </div>
+    );
+}
+
+// Chutes du stock proposées au moteur pour ce groupe (option NESTENGINE_USE_REMNANTS).
+function RemnantsNotice({ group, remnantsOffered, remnantSheets }) {
+    const notes = [];
+    if (remnantsOffered > 0) {
+        notes.push(remnantSheets == null
+            ? `${remnantsOffered} chute(s) du stock proposée(s) au moteur.`
+            : `${remnantSheets} chute(s) utilisée(s) sur ${remnantsOffered} proposée(s). Le moteur prend d'abord le format qui place le plus de pièces : les chutes servent surtout à finir le groupe.`);
+    }
+    if (group.remnants_unsupported) {
+        notes.push('Des chutes sont en stock, mais le moteur installé ne sait imbriquer que sur un format (NestEngine 1.1.0 ou plus récent requis) : calcul fait sur la tôle entière seulement.');
+    }
+    if (group.remnants_already_offered) {
+        notes.push('Les chutes de cette matière et épaisseur sont déjà proposées à l\'imbrication d\'un autre moyen de débit.');
+    }
+    if (group.remnants_with_drawing > 0) {
+        notes.push(`${group.remnants_with_drawing} chute(s) avec un dessin de contour non proposée(s) : le moteur n'imbrique que sur des rectangles.`);
+    }
+    if (!notes.length) return null;
+
+    return (
+        <div className="alert alert-light border py-1 px-2 small mb-2">
+            <i className="fas fa-recycle me-1 text-success" />
+            {notes.map((n, i) => <div key={i} className="d-inline">{i > 0 && ' '}{n}</div>)}
         </div>
     );
 }
@@ -694,13 +778,17 @@ export default function NestingPage({ engineEnabled = false, commercial = {}, re
     const [loading, setLoading]       = useState(false);
     const [error, setError]           = useState(null);
     const [showCommercial, setShowCommercial] = useState(false);
-    // Nombre de tôles rendu par chaque job NestEngine terminé, par job_id.
+    // Tôles entières et chutes rendues par chaque job NestEngine terminé, par job_id.
     const [engineResults, setEngineResults] = useState({});
 
     const activeBarLengths = barLengths.filter(b => b.selected);
 
-    const handleEngineResult = useCallback((jobId, sheets) => {
-        setEngineResults(prev => prev[jobId] === sheets ? prev : { ...prev, [jobId]: sheets });
+    const handleEngineResult = useCallback((jobId, result) => {
+        setEngineResults(prev => (
+            prev[jobId]?.full === result.full && prev[jobId]?.remnants === result.remnants
+                ? prev
+                : { ...prev, [jobId]: result }
+        ));
     }, []);
 
     const toggleBarLength = id => setBarLengths(bs =>
@@ -815,15 +903,20 @@ export default function NestingPage({ engineEnabled = false, commercial = {}, re
 
     // Sheet summary — sheets returned by NestEngine per (material, thickness,
     // sheet format). Groups still computing are counted apart.
-    const { summary, pendingJobs } = useMemo(() => {
-        if (!data) return { summary: null, pendingJobs: 0 };
+    // Les chutes consommées (v2) sont déjà en stock : comptées à part, jamais
+    // dans le besoin à commander.
+    const { summary, pendingJobs, remnantsUsed } = useMemo(() => {
+        if (!data) return { summary: null, pendingJobs: 0, remnantsUsed: 0 };
         const counter = new Map();
         let pending = 0;
+        let remnants = 0;
         for (const svc of data.services) {
             for (const g of svc.groups) {
                 if (!g.job_id) continue;
-                const count = engineResults[g.job_id];
-                if (count === undefined) { pending++; continue; }
+                const result = engineResults[g.job_id];
+                if (result === undefined) { pending++; continue; }
+                remnants += result.remnants;
+                const count = result.full;
                 if (!count) continue;
                 const format = `${g.sheet_format.x} × ${g.sheet_format.y}`;
                 const key = `${g.material}|${g.thickness}|${format}`;
@@ -840,7 +933,7 @@ export default function NestingPage({ engineEnabled = false, commercial = {}, re
             || a.thickness - b.thickness
             || a.format.localeCompare(b.format)
         );
-        return { summary: rows, pendingJobs: pending };
+        return { summary: rows, pendingJobs: pending, remnantsUsed: remnants };
     }, [data, engineResults]);
 
     // Bar summary — total bars per (material, profile, standard length)
@@ -1133,7 +1226,7 @@ export default function NestingPage({ engineEnabled = false, commercial = {}, re
                     </div>
                 )}
 
-                {data && (summary?.length > 0 || pendingJobs > 0) && (
+                {data && (summary?.length > 0 || pendingJobs > 0 || remnantsUsed > 0) && (
                     <div className="card mb-3">
                         <div className="card-header py-2 d-flex align-items-center">
                             <h3 className="card-title h5 mb-0">
@@ -1147,6 +1240,11 @@ export default function NestingPage({ engineEnabled = false, commercial = {}, re
                                 {pendingJobs > 0 && (
                                     <small className="text-muted ms-2">
                                         <i className="fas fa-spinner fa-spin me-1" />{pendingJobs} imbrication(s) en cours
+                                    </small>
+                                )}
+                                {remnantsUsed > 0 && (
+                                    <small className="text-success ms-2" title="Déjà en stock : non comptées dans le besoin">
+                                        <i className="fas fa-recycle me-1" />{remnantsUsed} chute(s) du stock utilisée(s)
                                     </small>
                                 )}
                             </h3>
