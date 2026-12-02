@@ -13,6 +13,7 @@ use App\Models\Workflow\Orders;
 use App\Models\Workflow\Quotes;
 use App\Services\Files\FileKindResolver;
 use App\Services\Integrations\NestEngine\NestEngineClient;
+use App\Services\Stock\NestingRemnantStock;
 use App\Services\Stock\SheetRemnants;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -24,6 +25,9 @@ class NestingController extends Controller
     /** Stock move types counted as entries / exits (cf. StockReservationService). */
     private const STOCK_ENTRY_TYPES   = [1, 3, 5, 12, 14];
     private const STOCK_SORTING_TYPES = [2, 4, 6, 9, 15];
+
+    /** Stock id of the full sheet in a v2 job; remnants are R1, R2… (NestingRemnantStock). */
+    public const FULL_SHEET_STOCK_ID = 'sheet';
 
     /** One colour per order on the NestEngine previews (same palette as NestingPage.jsx). */
     private const ORDER_COLORS = [
@@ -501,6 +505,12 @@ class NestingController extends Controller
         $maxSheets = (int) config('services.nestengine.max_sheets', 50);
         $svgAccepted = null; // asked to the engine once, on the first SVG-only piece
 
+        // Chutes en stock proposées en plus de la tôle entière (option .env) :
+        // job v2 multi-formats, seulement si le moteur le sait et qu'il y a au
+        // moins une chute ; sinon job v1 sur le seul format, comme avant.
+        $remnantStock = config('services.nestengine.use_remnants') ? app(NestingRemnantStock::class) : null;
+        $stockJobs = null; // asked to the engine once, on the first group with remnants
+
         // An order keeps the same colour in every group, so its pieces are
         // recognisable from one sheet to the next.
         $orderColors = [];
@@ -605,19 +615,47 @@ class NestingController extends Controller
                     continue;
                 }
 
+                $remnants = $remnantStock?->forGroup((string) ($group['material'] ?? ''), (float) ($group['thickness'] ?? 0));
+                $withRemnants = false;
+                if ($remnants) {
+                    $group['remnants_with_drawing'] = $remnants['with_drawing'];
+                    $group['remnants_already_offered'] = $remnants['already_offered'];
+                    if ($remnants['offered']) {
+                        $stockJobs ??= $client->supportsStockJobs();
+                        $withRemnants = $stockJobs;
+                        $group['remnants_unsupported'] = !$stockJobs;
+                    }
+                }
+
+                $engineConfig = [
+                    'spacing'      => $spacing,
+                    'rotations'    => $rotations,
+                    'generations'  => 20,
+                    'svgFullColor' => true,
+                ];
+
                 try {
-                    $jobId = $client->createJob(
-                        binW: $sheetFormat['x'],
-                        binH: $sheetFormat['y'],
-                        parts: $parts,
-                        config: [
-                            'spacing'      => $spacing,
-                            'rotations'    => $rotations,
-                            'generations'  => 20,
-                            'svgFullColor' => true,
-                        ],
-                        maxSheets: $maxSheets,
-                    );
+                    if ($withRemnants) {
+                        $stock = [[
+                            'id' => self::FULL_SHEET_STOCK_ID, 'type' => 'sheet',
+                            'w' => $sheetFormat['x'], 'h' => $sheetFormat['y'], 'qty' => null,
+                        ]];
+                        foreach ($remnants['offered'] as $r) {
+                            $stock[] = ['id' => $r['id'], 'type' => 'sheet', 'w' => $r['w'], 'h' => $r['h'], 'qty' => $r['qty']];
+                        }
+                        $jobId = $client->createStockJob($stock, $parts, $engineConfig, $maxSheets);
+                        $group['engine_api'] = 'v2';
+                        $group['remnants']   = $remnants['offered'];
+                    } else {
+                        $jobId = $client->createJob(
+                            binW: $sheetFormat['x'],
+                            binH: $sheetFormat['y'],
+                            parts: $parts,
+                            config: $engineConfig,
+                            maxSheets: $maxSheets,
+                        );
+                        $group['engine_api'] = 'v1';
+                    }
                     $group['job_id']         = $jobId;
                     $group['sheet_format']   = $sheetFormat;
                     $group['parts_prepared'] = count($parts);
@@ -745,12 +783,25 @@ class NestingController extends Controller
             return response()->json(['status' => 'error', 'error' => $e->getMessage()], 502);
         }
 
+        // v2 (stock multi-formats) : un fichier par schéma de découpe, avec son
+        // `repeat` et le `stockId` consommé (tôle entière ou chute R1, R2…). Le
+        // nombre de pièces par tôle n'est que dans le résultat : recopié ici.
+        $files = $meta['files'] ?? [];
+        $placedPerPattern = collect($meta['result']['patterns'] ?? [])->pluck('placedPerSheet', 'patternId');
+        if ($placedPerPattern->isNotEmpty()) {
+            $files = array_map(fn ($f) => isset($f['patternId'])
+                ? $f + ['placed' => $placedPerPattern[$f['patternId']] ?? null]
+                : $f, $files);
+        }
+
         // Slim payload — the front only needs status, progress hints, and file list.
         return response()->json([
             'jobId'       => $meta['jobId'] ?? $jobId,
             'status'      => $meta['status'] ?? 'unknown',
             'error'       => $meta['error'] ?? null,
-            'files'       => $meta['files'] ?? [],
+            'apiVersion'  => $meta['apiVersion'] ?? 'v1',
+            'files'       => $files,
+            'stockConsumption' => $meta['result']['stockConsumption'] ?? null,
             'totalPlaced' => $meta['result']['totalPlaced'] ?? null,
             'totalParts'  => $meta['result']['totalParts'] ?? null,
             'unplaced'    => $meta['result']['unplaced'] ?? [],

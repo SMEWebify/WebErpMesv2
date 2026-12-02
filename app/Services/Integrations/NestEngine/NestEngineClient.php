@@ -12,8 +12,9 @@ use RuntimeException;
  * asynchronously — this client only creates jobs and proxies their status
  * and files; polling until "done" is the caller's job.
  *
- * Contract documented in the NestEngine README. We use v1 (mono-format) since
- * each Laravel-side group already carries a single sheet size.
+ * Contract documented in the NestEngine README and docs/API-v2.md. v1
+ * (mono-format) by default: each Laravel-side group carries a single sheet
+ * size. v2 (multi-format stock) when remnants are offered next to the sheet.
  */
 class NestEngineClient
 {
@@ -49,10 +50,36 @@ class NestEngineClient
             'maxSheets' => $maxSheets,
         ];
 
+        return $this->postJob('/jobs', $payload);
+    }
+
+    /**
+     * Create a v2 nesting job on a multi-format stock. Each entry is
+     * `{id, type, w, h, qty}` (`qty` null = unlimited); the engine never uses
+     * more than `qty` of an entry and gives back its `id` in `files[].stockId`
+     * and `result.stockConsumption[]`. Results are cutting patterns with a
+     * `repeat` count, one DXF / SVG per pattern.
+     *
+     * @param array<int, array{id: string, type: string, w: float, h: float, qty: ?int}> $stock
+     * @param array<int, array<string, mixed>> $parts same shape as createJob()
+     * @return string jobId
+     */
+    public function createStockJob(array $stock, array $parts, array $config = [], int $maxSheets = 50): string
+    {
+        return $this->postJob('/v2/jobs', [
+            'stock'     => array_values($stock),
+            'config'    => $config,
+            'parts'     => $parts,
+            'maxSheets' => $maxSheets,
+        ]);
+    }
+
+    private function postJob(string $path, array $payload): string
+    {
         $response = Http::timeout($this->timeout)
             ->acceptJson()
             ->asJson()
-            ->post($this->baseUrl.'/jobs', $payload);
+            ->post($this->baseUrl.$path, $payload);
 
         if (!$response->successful()) {
             throw new RuntimeException(
@@ -66,6 +93,26 @@ class NestEngineClient
         }
 
         return $jobId;
+    }
+
+    /**
+     * Whether the engine offers `POST /v2/jobs` (multi-format stock), added in
+     * NestEngine 1.1.0. Read from /version (`apiVersion`); an engine without it
+     * only knows the single-format v1.
+     */
+    public function supportsStockJobs(): bool
+    {
+        try {
+            $response = Http::timeout(3)->acceptJson()->get($this->baseUrl.'/version');
+        } catch (ConnectionException) {
+            return false;
+        }
+
+        $version = $response->successful() ? $response->json('apiVersion') : null;
+
+        return is_string($version)
+            && preg_match('/^\d+(\.\d+)*$/', $version) === 1
+            && version_compare($version, '1.1.0', '>=');
     }
 
     /**

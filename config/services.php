@@ -78,6 +78,9 @@ return [
         // Dossier de travail partagé (Laravel écrit, NestEngine lit). Relatif
         // à base_path() sauf s'il s'agit d'un chemin absolu.
         'inputs_dir'  => env('NESTENGINE_INPUTS_DIR', 'storage/app/nesting-inputs'),
+        // Chutes de tôle en stock proposées au moteur (API v2, stock multi-formats)
+        // en plus de la tôle entière. Faux = un seul format, comme avant.
+        'use_remnants' => (bool) env('NESTENGINE_USE_REMNANTS', false),
     ],
 
     // Jumeau numérique d'atelier (package commercial, hors Composer) : dossier

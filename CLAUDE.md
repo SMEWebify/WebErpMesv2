@@ -2057,7 +2057,7 @@ Le stock reste une somme de mouvements ; une **pièce** = mouvements de même lo
   écran tâche via `component.is_bar`), `normalize(..., $product)` reprend le Y de l'article ; un Y
   envoyé reste pris tel quel (API, N2P). Une tôle exige toujours les deux cotes.
 - **Nesting** : `sheet-stock` renvoie `stock_qty` sans les chutes et `remnant_qty` à part.
-  NestEngine ne reçoit pas encore les chutes comme formats disponibles.
+  Avec `NESTENGINE_USE_REMNANTS`, les chutes sont proposées à NestEngine (section « Nesting »).
 - **API** `GET /api/remnants` (`api.remnants.index`, `RemnantController`, Sanctum, capacité
   `remnants:read` + `stock-lot-serial-management`) : chutes en stock de tous les articles (filtres
   `product_code`, `material`, `thickness`, `min_x` / `min_y` avec rotation, `include_sheets`),
@@ -2154,7 +2154,7 @@ retirés de `NestingPage.jsx`).
   NESTENGINE_URL=http://127.0.0.1:8000
   ```
   `NestingController::dispatchNestEngineJobs()` copie les DXF de la GED dans
-  `NESTENGINE_INPUTS_DIR`, POSTe un job v1 par groupe (matière+épaisseur),
+  `NESTENGINE_INPUTS_DIR`, POSTe un job par groupe (matière+épaisseur ; v1, ou v2 avec les chutes),
   puis le front poll `/nesting/engine/status/{jobId}` toutes les 2 s et
   affiche les preview SVG servies par `/nesting/engine/preview/{jobId}/{n}`.
 
@@ -2209,11 +2209,31 @@ Sanity check : `curl http://127.0.0.1:8000/healthz` retourne `{"status":"ok"}`.
 - Tests : `tests/Feature/NestingComputeTest.php`.
 - Le format tôle envoyé à NestEngine est résolu par `resolveSheetFormat()` :
   produit stock exact → même matière → plus grande dispo → 3000×1500 en dernier
-  recours. À affiner via l'écran stock quand le multi-format (`/v2/jobs`) sera
-  branché.
+  recours. En v2 (chutes), c'est l'entrée `sheet` du stock ; plusieurs formats de
+  tôle entière ne sont pas encore proposés.
 
 ## Facturation électronique (PDP)
 
+| `NESTENGINE_USE_REMNANTS` | `false` | Chutes de tôle en stock proposées au moteur (job v2) |
+
+### Chutes proposées au moteur (`NESTENGINE_USE_REMNANTS`)
+Moteur **inchangé** : l'ERP utilise `POST /v2/jobs` (stock multi-formats, NestEngine ≥ 1.1.0, lu
+sur `/version` → `apiVersion` par `NestEngineClient::supportsStockJobs()`).
+- Stock d'un groupe = tôle entière (`id` `sheet`, format `resolveSheetFormat()`, qté illimitée) +
+  chutes de `App\Services\Stock\NestingRemnantStock::forGroup()` (`R1`, `R2`…, qté = stock), lues
+  par `SheetRemnants::available()` sur les articles tôle de même matière et épaisseur (± 0,001).
+- **Écartées** : chutes avec un dessin (le moteur n'imbrique que des rectangles ; comptées
+  `remnants_with_drawing`), et chutes déjà proposées à un autre groupe du même calcul (même
+  matière / épaisseur sur un autre moyen de débit : `remnants_already_offered`, le premier groupe
+  les a toutes). Rien n'est réservé.
+- Option inactive, aucune chute, ou moteur < 1.1.0 (`remnants_unsupported`) → job v1 inchangé.
+- Le groupe porte `engine_api` (v1 | v2) et `remnants` (id, cotes, qté, article, lot, emplacement).
+  `engineStatus` relaie `apiVersion`, `stockConsumption` et `placed` par schéma (`placedPerSheet`).
+- Front : un fichier v2 = un schéma × `repeat`, `stockId` = tôle ou chute. « Besoin tôles » ne
+  compte que les tôles entières ; les chutes utilisées sont affichées à part.
+- **Limite du moteur** : il retient pour chaque tôle le format qui place le plus de pièces, donc
+  les grandes tôles d'abord ; les chutes ramassent surtout le reliquat (pas de priorité, voulu).
+- Tests : `tests/Feature/NestingRemnantsTest.php`.
 Réforme française : réception obligatoire pour toutes les entreprises au **1er septembre 2026**.
 
 ### Architecture
