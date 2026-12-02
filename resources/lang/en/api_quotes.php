@@ -10,4 +10,8 @@ return [
     'statuses'          => [3 => 'won', 4 => 'lost', 5 => 'closed', 6 => 'obsolete'],
     'idempotency_reused' => 'This Idempotency-Key was already used for another request: choose a new one.',
     'idempotency_busy'   => 'A request with this Idempotency-Key is already in progress: retry in a moment.',
+    // Material article of a bill of materials line (never blocking: line kept without article).
+    'component_code_unknown' => '":label": unknown article :code, line saved without article.',
+    'component_not_found'    => '":label": no :material sheet article, thickness :thickness, format :format; line saved without article.',
+    'component_ambiguous'    => '":label": several :material sheet articles, thickness :thickness, format :format (:codes); line saved without article.',
 ];

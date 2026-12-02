@@ -28,6 +28,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\QuoteResource;
 use App\Http\Requests\Api\UpsertQuoteRequest;
 use App\Services\Files\SvgSanitizer;
+use App\Services\Quotes\QuoteComponentResolver;
 use App\Models\Companies\CompaniesAddresses;
 use App\Models\Companies\CompaniesContacts;
 use App\Models\Companies\CompanyDocumentDefault;
@@ -40,6 +41,9 @@ class QuoteController extends Controller
 
     /** Statuts d'un devis qu'on ne modifie plus par l'API : 3 gagné, 4 perdu, 5 fermé, 6 obsolète. */
     private const LOCKED_STATUSES = [3, 4, 5, 6];
+
+    /** Lignes de nomenclature restées sans article : renvoyées à l'appelant, jamais bloquantes. */
+    private array $componentWarnings = [];
 
     /**
      * Devis (hors trames), paginés par curseur, avec leurs lignes. Filtres : code,
@@ -157,7 +161,7 @@ class QuoteController extends Controller
                 'tasks'      => $quote->QuoteLines->sum(fn ($l) => $l->Task->count()),
             ]);
 
-            return new QuoteResource($quote);
+            return $this->quoteResponse($quote);
 
         } catch (UniqueConstraintViolationException $e) {
             // Deux envois simultanés de la même référence : le second met à jour le premier.
@@ -256,7 +260,7 @@ class QuoteController extends Controller
                 'tasks'    => $quote->QuoteLines->sum(fn ($l) => $l->Task->count()),
             ]);
 
-            return new QuoteResource($quote);
+            return $this->quoteResponse($quote);
 
         } catch (\Throwable $e) {
             $logger->error('UPDATE — échec', [
@@ -362,6 +366,16 @@ class QuoteController extends Controller
         }
 
         return $payload;
+    }
+
+    /** Réponse du devis ; `warnings` (à côté de `data`) seulement s'il y en a. */
+    private function quoteResponse(Quotes $quote): QuoteResource
+    {
+        $resource = new QuoteResource($quote);
+
+        return $this->componentWarnings === []
+            ? $resource
+            : $resource->additional(['warnings' => array_values(array_unique($this->componentWarnings))]);
     }
 
     private function syncLines(Quotes $quote, array $lines): void
@@ -551,7 +565,7 @@ class QuoteController extends Controller
 
             $taskPayload = collect($taskData)->only([
                 'code', 'label', 'ordre', 'type', 'qty', 'qty_init', 'qty_aviable',
-                'methods_services_id', 'methods_units_id', 'methods_tools_id', 'products_id',
+                'methods_services_id', 'methods_units_id', 'methods_tools_id', 'products_id', 'component_id',
                 'seting_time', 'unit_time', 'remaining_time', 'unit_cost', 'unit_price',
                 'status_id', 'priority', 'delay', 'due_date',
                 'material', 'thickness', 'weight',
@@ -574,6 +588,18 @@ class QuoteController extends Controller
                             'quote_lines_id' => $line->id,
                         ]);
                     }
+                }
+            }
+
+            // 1 bis. Article matière d'une ligne de nomenclature (tôle retrouvée par
+            // matière, épaisseur et format, ou code donné). Jamais bloquant.
+            $serviceType = (int) ($taskPayload['type'] ?? 0);
+            if (empty($taskPayload['component_id']) && \in_array($serviceType, [2, 3, 4, 5, 6, 8], true)) {
+                $found = app(QuoteComponentResolver::class)->resolve($taskData, $serviceType);
+                if ($found['id']) {
+                    $taskPayload['component_id'] = $found['id'];
+                } elseif ($found['warning']) {
+                    $this->componentWarnings[] = $found['warning'];
                 }
             }
 

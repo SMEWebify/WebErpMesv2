@@ -98,6 +98,13 @@ class UpsertQuoteRequest extends FormRequest
             'lines.*.tasks.*.methods_units_id'   => 'nullable|exists:methods_units,id',
             'lines.*.tasks.*.methods_tools_id'   => 'nullable|exists:methods_tools,id',
             'lines.*.tasks.*.products_id'        => 'nullable|exists:products,id',
+            // Article matière d'une ligne de nomenclature : id, sinon code, sinon
+            // recherche par matière + épaisseur + format (QuoteComponentResolver).
+            'lines.*.tasks.*.component_id'       => 'nullable|exists:products,id',
+            'lines.*.tasks.*.component'          => 'nullable|array',
+            'lines.*.tasks.*.component.code'     => 'nullable|string|max:255',
+            'lines.*.tasks.*.component.x_size'   => 'nullable|numeric|min:0',
+            'lines.*.tasks.*.component.y_size'   => 'nullable|numeric|min:0',
             'lines.*.tasks.*.seting_time'        => 'nullable|numeric|min:0',
             'lines.*.tasks.*.unit_time'          => 'nullable|numeric|min:0',
             'lines.*.tasks.*.remaining_time'     => 'nullable|numeric|min:0',

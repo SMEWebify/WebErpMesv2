@@ -87,6 +87,9 @@ class Task extends Model
     // quality_non_conformity_id (retouche d'une NC) aussi : seul
     // App\Services\Quality\NonConformityImpact l'écrit.
     protected $casts = [
+        // decimal(14,6) en base (fraction de tôle d'une nomenclature) : en float,
+        // une quantité entière s'affiche « 4 » et non « 4.000000 ».
+        'qty' => 'float',
         'due_date' => 'date',
         'priority' => 'integer',
         'released_at' => 'datetime',
@@ -869,6 +872,16 @@ class Task extends Model
             return 0;
         }
         return $goodQty / $totalQty;
+    }
+
+    /**
+     * Quantité à acheter : le besoin arrondi à l'unité supérieure (0,4 tôle → 1).
+     * `purchase_lines.qty` est entier : sans cela, MySQL arrondissait au plus
+     * proche et pouvait commander 0. round() d'abord : 3,0000001 reste 3.
+     */
+    public function purchaseQty(): int
+    {
+        return (int) ceil(round((float) $this->getQualityRequiredAttribute(), 6));
     }
 
     // Quality calculation

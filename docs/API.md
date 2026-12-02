@@ -320,7 +320,9 @@ lourde ou un SVG refusé ne fait pas échouer l'appel : la ligne est créée san
 | `type` | entier | non | 1 productif, 2 matière, 3 tôle, 4 profilé, 5 bloc, 6 fournitures, 7 sous-traitance, 8 composant. Absent : type du poste trouvé |
 | `methods_services_id` | entier | non | Poste de charge (prioritaire sur `operation_code`) |
 | `methods_units_id`, `methods_tools_id`, `products_id` | entier | non | Unité, outil, article composant existants |
-| `qty`, `qty_init` | nombre | non | ≥ 0 |
+| `qty`, `qty_init` | nombre | non | ≥ 0. Ligne de nomenclature (types 2-6, 8) : quantité **par pièce, dans l'unité de l'article** (moitié d'une tôle = 0,5 ; 6 décimales gardées) |
+| `component_id` | entier | non | Article matière d'une ligne de nomenclature (tôle, profilé…) |
+| `component` | objet | non | Demande à l'ERP de **retrouver** l'article matière (types 2-6, 8, sans `component_id`) : `code` (article imposé), sinon pour une tôle (type 3) même matière (casse et espaces ignorés), même épaisseur et, si `x_size` / `y_size` sont donnés, même format (tourné admis). Absent = aucune recherche. Introuvable ou ambigu : ligne gardée sans article, message dans `warnings` |
 | `qty_aviable` | entier | non | ≥ 0 |
 | `seting_time` | nombre | non | Temps de réglage, ≥ 0 |
 | `unit_time` | nombre | non | Temps unitaire, ≥ 0 |
@@ -467,6 +469,10 @@ Réponse `201` (extrait) :
   }
 }
 ```
+
+À côté de `data`, la réponse peut porter `warnings` (tableau de textes) : lignes de
+nomenclature enregistrées **sans article** faute d'article matière trouvé ou unique
+(`component`). Rien n'est refusé ; la clé est absente quand il n'y a rien à signaler.
 
 Dans la réponse, `companies_id`, `companies_contacts_id`, `companies_addresses_id` et les trois
 champs `accounting_*` sont des **objets** (pas des identifiants), et le temps de réglage

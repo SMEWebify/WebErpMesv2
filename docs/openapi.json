@@ -16,6 +16,43 @@
         }
     ],
     "paths": {
+        "/mcp/erp": {
+            "post": {
+                "operationId": "mcp.erp",
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/clients": {
             "get": {
                 "operationId": "clients.index",
@@ -2760,7 +2797,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "`QuoteResource`",
+                        "description": "`QuoteResource`\n\n`QuoteResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2774,6 +2811,22 @@
                                             },
                                             "required": [
                                                 "data"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "$ref": "#/components/schemas/QuoteResource"
+                                                },
+                                                "warnings": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "data",
+                                                "warnings"
                                             ]
                                         },
                                         {
@@ -2981,7 +3034,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "`QuoteResource`",
+                        "description": "`QuoteResource`\n\n`QuoteResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2995,6 +3048,22 @@
                                             },
                                             "required": [
                                                 "data"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "$ref": "#/components/schemas/QuoteResource"
+                                                },
+                                                "warnings": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "data",
+                                                "warnings"
                                             ]
                                         },
                                         {
@@ -5643,7 +5712,7 @@
                     },
                     "qty": {
                         "type": [
-                            "integer",
+                            "number",
                             "null"
                         ]
                     },
@@ -6649,6 +6718,42 @@
                                                     "integer",
                                                     "null"
                                                 ]
+                                            },
+                                            "component_id": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ],
+                                                "description": "Article mati\u00e8re d'une ligne de nomenclature : id, sinon code, sinon\nrecherche par mati\u00e8re + \u00e9paisseur + format (QuoteComponentResolver)."
+                                            },
+                                            "component": {
+                                                "type": [
+                                                    "object",
+                                                    "null"
+                                                ],
+                                                "properties": {
+                                                    "code": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 255
+                                                    },
+                                                    "x_size": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ],
+                                                        "minimum": 0
+                                                    },
+                                                    "y_size": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ],
+                                                        "minimum": 0
+                                                    }
+                                                }
                                             },
                                             "seting_time": {
                                                 "type": [

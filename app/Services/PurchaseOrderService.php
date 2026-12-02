@@ -96,11 +96,11 @@ class PurchaseOrderService
             'product_id' => $task->component_id,
             'label' => $task->label,
             //'supplier_ref' => , can be null
-            'qty' => $task->getQualityRequiredAttribute(),
+            'qty' => $task->purchaseQty(),
             'selling_price' => $finalPrice,
             'discount' => $discount,
             'unit_price_after_discount' => $finalPrice,
-            'total_selling_price' => $finalPrice * $task->getQualityRequiredAttribute(),
+            'total_selling_price' => $finalPrice * $task->purchaseQty(),
             //'receipt_qty' =>, defaut to 0
             //'invoiced_qty' =>, defaut to 0
             'methods_units_id' => $task->methods_units_id,
@@ -225,7 +225,7 @@ class PurchaseOrderService
             if ($task) {
                 $this->createPurchaseOrderLine($purchaseOrder->id, $task, $accountingVat->id, $ordre, $price);
                 $this->updateTaskStatus($task->id, $statusUpdateId);
-                $this->updateQuotationLine($quotationLine->id, $task->getQualityRequiredAttribute());
+                $this->updateQuotationLine($quotationLine->id, $task->purchaseQty());
             } else {
                 $this->createPurchaseOrderLineFromQuotationLine($purchaseOrder->id, $quotationLine, $accountingVat->id, $ordre, $price);
                 $this->updateQuotationLine($quotationLine->id, $quotationLine->qty_to_order);

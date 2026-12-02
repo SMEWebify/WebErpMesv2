@@ -103,9 +103,9 @@ class PurchaseQuotationService
             'label' => $task->label,
             'ordre' => $ordre, 
             //'supplier_ref' => , can be null
-            'qty_to_order' => $task->getQualityRequiredAttribute(),
+            'qty_to_order' => $task->purchaseQty(),
             'unit_price' => $task->unit_cost,
-            'total_price' => $task->unit_cost * $task->getQualityRequiredAttribute(),
+            'total_price' => $task->unit_cost * $task->purchaseQty(),
             //'qty_accepted' =>, defaut to 0
             //'canceled_qty' =>, defaut to 0
         ]); 

@@ -467,6 +467,16 @@ listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remp
   - `statu` limité à 1 / 2 ; `"lines": []` exige `replace_lines: true`. `code` **non** contrôlé (pas
     d'index unique ; Nest4Quote y met sa référence client).
   - Tests : `tests/Feature/Api/QuoteApiSafetyTest.php`.
+  - **Article matière d'une nomenclature** (`App\Services\Quotes\QuoteComponentResolver`) : une tâche de
+    type 2-6 / 8 sans `component_id` qui envoie la clé `component` voit son article cherché — `component.code`,
+    sinon (tôle, type 3) famille `nest_type = sheet`, matière (casse et espaces ignorés), épaisseur, format
+    `x_size` / `y_size` (tourné admis). Un seul → `component_id` ; aucun ou plusieurs → ligne sans article +
+    `warnings` à côté de `data`, jamais bloquant. **Sans la clé, aucune recherche** : un appelant qui envoie
+    « 1 par pièce » ne doit pas réserver ni acheter une tôle entière par pièce. La quantité d'une ligne
+    rattachée est en unité de l'article (moitié de tôle = 0,5) : `tasks.qty` en `decimal(14,6)` depuis
+    `2026_12_02_000200` (cast `float`). Achat : `Task::purchaseQty()` arrondit **au-dessus** (lignes d'achat
+    et de demande de prix créées depuis une tâche). Nest4Quote : option « fraction de tôle » de son panneau ERP.
+    Tests : `tests/Feature/Api/QuoteApiComponentTest.php`.
 - **Lectures par jeton** (2026-12-02) : `companies`, `product`, `quote`, `order`, `exports/sales-orders`,
   `tasks`, `deliveries`, `invoices`, `stock`, `energy-consumptions` (paginé aussi), une capacité chacune (permission
   toujours vérifiée ; `clients:read` / `stock:read` en `,strict`). Trait `Api\Concerns\ListsForApi` :
@@ -2661,7 +2671,7 @@ simples devis / factures ? Rien n'existe aujourd'hui hors ce qui est marqué « 
   `2026_04_21_000004` (`->change()` ne reprend pas les modificateurs), rétabli par
   `2026_11_15_000050`. Tout `->change()` doit répéter `default` / `nullable`.
 - **Quantités restées en entier** (`delivery_lines.qty`, `purchase_lines.qty / receipt_qty /
-  invoiced_qty`, `tasks.qty`, `task_activities.good_qt / bad_qt`, `purchase_receipt_lines.accepted_qty /
+  invoiced_qty`, `task_activities.good_qt / bad_qt`, `purchase_receipt_lines.accepted_qty /
   rejected_qty`…) alors que `order_lines.qty` est décimal : MySQL arrondit 2,5 à 3 sans erreur.
   **Laissé en l'état (nov. 2026) : aucun client ne livre en décimal.** Un passage en décimal
   change l'affichage brut des vues Blade et PDF (« 4.000 ») : prévoir le formatage avec.

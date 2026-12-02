@@ -10,4 +10,8 @@ return [
     'statuses'          => [3 => 'gagné', 4 => 'perdu', 5 => 'fermé', 6 => 'obsolète'],
     'idempotency_reused' => 'Cette clé Idempotency-Key a déjà servi pour une autre requête : en choisir une nouvelle.',
     'idempotency_busy'   => 'Une requête avec cette clé Idempotency-Key est déjà en cours : réessayer dans un instant.',
+    // Article matière d'une ligne de nomenclature (jamais bloquant : ligne gardée sans article).
+    'component_code_unknown' => '« :label » : article :code inconnu, ligne enregistrée sans article.',
+    'component_not_found'    => '« :label » : aucun article tôle :material ép. :thickness au format :format, ligne enregistrée sans article.',
+    'component_ambiguous'    => '« :label » : plusieurs articles tôle :material ép. :thickness au format :format (:codes), ligne enregistrée sans article.',
 ];
