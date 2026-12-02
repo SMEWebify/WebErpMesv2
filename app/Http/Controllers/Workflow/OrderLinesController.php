@@ -43,6 +43,7 @@ use App\Models\Methods\MethodsServices;
 use App\Models\Accounting\AccountingVat;
 use App\Models\Planning\Task;
 use App\Services\Planning\BillOfMaterialsCopier;
+use App\Services\Workflow\ResaleSupplyTask;
 use App\Services\Production\ProductionRelease;
 use App\Services\Production\ProductionReleaseException;
 use App\Services\Workflow\OrderLineCalculatedPrice;
@@ -570,6 +571,11 @@ class OrderLinesController extends Controller
         }
         OrderLineDetails::create($detailData);
         app(CreditLimitGuard::class)->recordOverride($creditCheck, $order, $order->companies_id);
+
+        // Achat-revente : article acheté sans gamme → tâche de fourniture (Demande d'achat).
+        if (app(ResaleSupplyTask::class)->provision($line)) {
+            $line->refresh();
+        }
 
         $line->load(['Unit:id,label,code', 'VAT:id,label,rate', 'Product:id,code,label,drawing_file', 'OrderLineDetails:id,order_lines_id,picture']);
         $line->loadCount(['Task', 'SubAssembly']);

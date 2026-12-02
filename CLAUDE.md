@@ -1344,6 +1344,19 @@ JSON sans échappement de `/` pour que le LIKE trouve `1RCP/001`). Trait `HasEqu
 `order_lines.released_for_production_at` / `_by` (hors `$fillable`), écrits seulement par
 `App\Services\Production\ProductionRelease`. Option `production.require_release`
 (`PRODUCTION_REQUIRE_RELEASE`, **false** par défaut) : inactive = aucun blocage **et aucun
+## Achat-revente (tâche de fourniture automatique)
+
+L'achat suit toujours une tâche (Demande d'achat, lignes d'achat, réceptions par `tasks_id`).
+`App\Services\Workflow\ResaleSupplyTask::provision()` crée la tâche qu'on aurait saisie à la main
+quand une ligne de commande porte un article **acheté** (`purchased = 1`) **sans gamme** (ni tâche
+ni sous-ensemble sur l'article ni sur la ligne) : poste de l'article s'il est de type 2-6, sinon
+premier poste « Fourniture » (6) ; composant = l'article, qté 1 par pièce, coût = `purchased_price`,
+prix = coût × (1 + marge du poste), premier statut. Aucun poste possible = rien créé.
+- Appelé par l'ajout manuel d'une ligne (`orders.lines.json.store`) et la conversion de devis
+  quand la ligne de devis n'a pas de gamme. Pas encore : import CSV, API, configurateurs,
+  « lier aux articles ». Prix de vente de la ligne jamais touché.
+- Tests : `tests/Feature/Workflow/ResaleSupplyTaskTest.php`.
+
 affichage** BPF (colonne, bandeau, badges).
 - **Bloqué** : démarrage d'une tâche dont le **service** est productif (type 1) et dont la
   ligne (directe ou via sous-ensembles) n'a pas de BPF. Matière (2-6, 8), sous-traitance (7),

@@ -8,6 +8,7 @@ use App\Models\Workflow\OrderLineDetails;
 use App\Models\Workflow\OrderLines;
 use App\Models\Workflow\QuoteLines;
 use App\Services\Planning\BillOfMaterialsCopier;
+use App\Services\Workflow\ResaleSupplyTask;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -158,7 +159,12 @@ class QuoteLineToOrderLineConverter
             ]);
         }
 
-        $this->bom->copy('quote_lines_id', $quoteLine->id, 'order_lines_id', $orderLine->id, '6');
+        $copied = $this->bom->copy('quote_lines_id', $quoteLine->id, 'order_lines_id', $orderLine->id, '6');
+
+        // Achat-revente : article acheté sans gamme sur le devis → tâche de fourniture.
+        if ($copied === 0) {
+            app(ResaleSupplyTask::class)->provision($orderLine);
+        }
 
         // Les demandes de prix lancées sur le devis suivent les opérations de la commande.
         foreach ($this->bom->taskMap() as $quoteTaskId => $orderTaskId) {
