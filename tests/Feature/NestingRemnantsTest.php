@@ -137,6 +137,80 @@ class NestingRemnantsTest extends TestCase
         $this->assertNull($this->sentJob('/jobs'));
     }
 
+    public function test_remnants_first_nests_on_remnants_only_then_the_rest_on_the_standard_sheet(): void
+    {
+        config(['services.nestengine.use_remnants' => true]);
+        $this->receive(2, 1200, 600);
+        $line = $this->lineToNest();
+        $this->fakeEngine();
+
+        $group = $this->postJson(route('nesting.compute'), ['remnants_first' => true])
+            ->assertOk()->json('services.0.groups.0');
+
+        $this->assertTrue($group['remnants_first']);
+        $this->assertSame(['R1'], array_column($this->sentJob('/v2/jobs')['stock'], 'id'), 'pas de tôle standard en 1re passe');
+
+        // 1re passe terminée : 2 des 4 pièces n'ont pas trouvé de chute.
+        Http::fake([
+            'nestengine.test/jobs/job-v2' => Http::response(['status' => 'done', 'apiVersion' => 'v2', 'result' => [
+                'unplaced' => ["line-{$line->id}#3", "line-{$line->id}#4"],
+            ]]),
+        ]);
+
+        $this->postJson(route('nesting.engine.follow-up', ['jobId' => 'job-v2']))
+            ->assertOk()
+            ->assertJsonPath('job_id', 'job-v1')
+            ->assertJsonPath('parts', 2);
+
+        $rest = $this->sentJob('/jobs');
+        $this->assertSame([3000, 1500], [(int) $rest['binW'], (int) $rest['binH']]);
+        $this->assertSame([["line-{$line->id}", 2]], array_map(fn ($p) => [$p['id'], $p['qty']], $rest['parts']));
+
+        // Un second appel (double clic, onglet rechargé) ne relance rien.
+        $this->postJson(route('nesting.engine.follow-up', ['jobId' => 'job-v2']))
+            ->assertOk()->assertJsonPath('job_id', 'job-v1');
+        $this->assertCount(1, Http::recorded(fn (Request $r) => $r->method() === 'POST'
+            && parse_url($r->url(), PHP_URL_PATH) === '/jobs'));
+
+        // Le reliquat d'un autre utilisateur n'est pas accessible.
+        $this->actingAs(User::factory()->create())
+            ->postJson(route('nesting.engine.follow-up', ['jobId' => 'job-v2']))
+            ->assertNotFound();
+    }
+
+    public function test_remnants_first_launches_nothing_more_when_the_remnants_took_everything(): void
+    {
+        config(['services.nestengine.use_remnants' => true]);
+        $this->receive(4, 1200, 600);
+        $this->lineToNest();
+        $this->fakeEngine();
+        $this->postJson(route('nesting.compute'), ['remnants_first' => true])->assertOk();
+
+        Http::fake([
+            'nestengine.test/jobs/job-v2' => Http::response(['status' => 'done', 'result' => ['unplaced' => []]]),
+        ]);
+
+        $this->postJson(route('nesting.engine.follow-up', ['jobId' => 'job-v2']))
+            ->assertOk()
+            ->assertJsonPath('job_id', null)
+            ->assertJsonPath('parts', 0);
+        $this->assertNull($this->sentJob('/jobs'));
+    }
+
+    public function test_the_rest_waits_for_the_remnant_pass_to_finish(): void
+    {
+        config(['services.nestengine.use_remnants' => true]);
+        $this->receive(2, 1200, 600);
+        $this->lineToNest();
+        $this->fakeEngine();
+        $this->postJson(route('nesting.compute'), ['remnants_first' => true])->assertOk();
+
+        Http::fake(['nestengine.test/jobs/job-v2' => Http::response(['status' => 'running'])]);
+
+        $this->postJson(route('nesting.engine.follow-up', ['jobId' => 'job-v2']))->assertStatus(409);
+        $this->postJson(route('nesting.engine.follow-up', ['jobId' => 'unknown']))->assertNotFound();
+    }
+
     public function test_without_the_option_the_single_format_job_is_unchanged(): void
     {
         $this->receive(2, 1200, 600);

@@ -99,6 +99,7 @@ async function mountNestingPage() {
     const { default: NestingPage } = await import('./components/NestingPage.jsx');
     createRoot(element).render(React.createElement(NestingPage, {
         engineEnabled: element.dataset.engineEnabled === '1',
+        remnantsEnabled: element.dataset.remnantsEnabled === '1',
         commercial: parseJsonAttribute(element.dataset.commercial) || {},
         reorderUrl: element.dataset.reorderUrl || null,
     }));

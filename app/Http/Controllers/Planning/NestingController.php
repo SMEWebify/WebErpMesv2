@@ -16,6 +16,7 @@ use App\Services\Integrations\NestEngine\NestEngineClient;
 use App\Services\Stock\NestingRemnantStock;
 use App\Services\Stock\SheetRemnants;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -28,6 +29,14 @@ class NestingController extends Controller
 
     /** Stock id of the full sheet in a v2 job; remnants are R1, R2… (NestingRemnantStock). */
     public const FULL_SHEET_STOCK_ID = 'sheet';
+
+    /** « Chutes d'abord » : pièces de la 1re passe gardées pour lancer le reliquat sur tôle standard. */
+    private const FOLLOW_UP_TTL_HOURS = 24;
+
+    private static function followUpKey(string $jobId): string
+    {
+        return 'nesting:follow-up:'.$jobId;
+    }
 
     /** One colour per order on the NestEngine previews (same palette as NestingPage.jsx). */
     private const ORDER_COLORS = [
@@ -200,6 +209,7 @@ class NestingController extends Controller
             'service_ids.*' => 'integer',
             'delivery_from' => 'nullable|date',
             'delivery_to'   => 'nullable|date|after_or_equal:delivery_from',
+            'remnants_first' => 'sometimes|boolean',
         ]);
 
         // L'imbrication repose entièrement sur NestEngine : sans lui (version
@@ -463,7 +473,11 @@ class NestingController extends Controller
         // One NestEngine job per sheet group. Each group carries back its
         // `job_id` and the sheet size used (the front polls the jobs and shows
         // the SVG previews), or `engine_skipped` when it could not be sent.
-        $this->dispatchNestEngineJobs($client, $services);
+        $this->dispatchNestEngineJobs(
+            $client,
+            $services,
+            filter_var($request->input('remnants_first', false), FILTER_VALIDATE_BOOL),
+        );
 
         return response()->json([
             'engine'           => 'nestengine',
@@ -492,7 +506,7 @@ class NestingController extends Controller
      * (no file, SVG only, unreadable file) are listed in `excluded_pieces`:
      * NestEngine reads DXF only, and one bad file fails the whole job.
      */
-    private function dispatchNestEngineJobs(NestEngineClient $client, array &$services): void
+    private function dispatchNestEngineJobs(NestEngineClient $client, array &$services, bool $remnantsFirst = false): void
     {
         $inputsRoot = $this->nestEngineInputsRoot();
         $inputsReady = is_dir($inputsRoot) || mkdir($inputsRoot, 0775, true) || is_dir($inputsRoot);
@@ -636,7 +650,10 @@ class NestingController extends Controller
 
                 try {
                     if ($withRemnants) {
-                        $stock = [[
+                        // « Chutes d'abord » : 1re passe sur les chutes seules, la
+                        // tôle standard ne reçoit que le reliquat (engineFollowUp).
+                        // Sinon le moteur choisit le format tôle par tôle.
+                        $stock = $remnantsFirst ? [] : [[
                             'id' => self::FULL_SHEET_STOCK_ID, 'type' => 'sheet',
                             'w' => $sheetFormat['x'], 'h' => $sheetFormat['y'], 'qty' => null,
                         ]];
@@ -646,6 +663,17 @@ class NestingController extends Controller
                         $jobId = $client->createStockJob($stock, $parts, $engineConfig, $maxSheets);
                         $group['engine_api'] = 'v2';
                         $group['remnants']   = $remnants['offered'];
+                        if ($remnantsFirst) {
+                            $group['remnants_first'] = true;
+                            Cache::put(self::followUpKey($jobId), [
+                                'user_id'      => auth()->id(),
+                                'parts'        => $parts,
+                                'sheet_format' => $sheetFormat,
+                                'config'       => $engineConfig,
+                                'max_sheets'   => $maxSheets,
+                                'next_job_id'  => null,
+                            ], now()->addHours(self::FOLLOW_UP_TTL_HOURS));
+                        }
                     } else {
                         $jobId = $client->createJob(
                             binW: $sheetFormat['x'],
@@ -806,6 +834,80 @@ class NestingController extends Controller
             'totalParts'  => $meta['result']['totalParts'] ?? null,
             'unplaced'    => $meta['result']['unplaced'] ?? [],
             'durationMs'  => $meta['result']['durationMs'] ?? null,
+        ]);
+    }
+
+    /**
+     * « Chutes d'abord », 2e passe : une fois la passe sur chutes terminée, les
+     * pièces qu'elle n'a pas placées partent sur la tôle standard (job v1). Un
+     * seul job par 1re passe : un nouvel appel renvoie le même. `job_id` nul =
+     * tout est sur chutes, rien à lancer.
+     *
+     * POST /nesting/engine/follow-up/{jobId}
+     */
+    public function engineFollowUp(string $jobId)
+    {
+        $this->assertNestEngineEnabled();
+
+        $key = self::followUpKey($jobId);
+        $plan = Cache::get($key);
+        if (!$plan || (int) $plan['user_id'] !== (int) auth()->id()) {
+            abort(404);
+        }
+
+        try {
+            return Cache::lock($key.':lock', 30)->block(15, function () use ($key, $jobId) {
+                $plan = Cache::get($key);
+                if ($plan['next_job_id'] !== null) {
+                    return $this->followUpResponse($plan);
+                }
+
+                $client = NestEngineClient::fromConfig();
+                $meta = $client->getJob($jobId);
+                if (($meta['status'] ?? null) !== 'done') {
+                    return response()->json(['message' => 'La passe sur chutes n\'est pas terminée.'], 409);
+                }
+
+                // Instances non placées « line-12#3 » → reste par référence.
+                $left = [];
+                foreach ((array) ($meta['result']['unplaced'] ?? []) as $instance) {
+                    $ref = explode('#', (string) $instance)[0];
+                    $left[$ref] = ($left[$ref] ?? 0) + 1;
+                }
+
+                $parts = [];
+                foreach ($plan['parts'] as $part) {
+                    if (!empty($left[$part['id']])) {
+                        $parts[] = ['qty' => $left[$part['id']]] + $part;
+                    }
+                }
+
+                $plan['next_job_id'] = $parts === [] ? false : $client->createJob(
+                    binW: $plan['sheet_format']['x'],
+                    binH: $plan['sheet_format']['y'],
+                    parts: $parts,
+                    config: $plan['config'],
+                    maxSheets: $plan['max_sheets'],
+                );
+                $plan['next_parts'] = array_sum(array_column($parts, 'qty'));
+                Cache::put($key, $plan, now()->addHours(self::FOLLOW_UP_TTL_HOURS));
+
+                return $this->followUpResponse($plan);
+            });
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            return response()->json(['message' => 'Calcul déjà en cours, réessayez.'], 409);
+        } catch (\Throwable $e) {
+            Log::warning('NestEngine — passe tôle standard non lancée', ['job' => $jobId, 'error' => $e->getMessage()]);
+            return response()->json(['message' => 'Le moteur n\'a pas pu imbriquer le reliquat sur tôle standard.'], 502);
+        }
+    }
+
+    private function followUpResponse(array $plan)
+    {
+        return response()->json([
+            'job_id'       => $plan['next_job_id'] ?: null,
+            'parts'        => $plan['next_parts'] ?? 0,
+            'sheet_format' => $plan['sheet_format'],
         ]);
     }
 

@@ -111,30 +111,14 @@ const fileNumber = (f, i) => f.sheetIdx != null
     ? f.sheetIdx + 1
     : (Number(String(f.patternId || '').replace(/^\D+/, '')) || i + 1);
 
-// ─── Groupe rendu par NestEngine (forme exacte, calcul serveur asynchrone) ──
-function NestEngineGroupPanel({ group, service, onResult }) {
-    const [expanded, setExpanded] = useState(false);
+// État d'un job NestEngine, relu toutes les 2 s tant qu'il tourne. Sans jobId : rien.
+function useEngineJob(jobId) {
     const [meta, setMeta] = useState({ status: 'pending', files: [] });
-    const jobId = group.job_id;
-    const remnantById = useMemo(
-        () => new Map((group.remnants || []).map(r => [r.id, r])),
-        [group.remnants]
-    );
-
-    // Tôles entières et chutes consommées : le tableau « Besoin tôles » de la
-    // page ne compte que les tôles entières (les chutes sont déjà en stock).
-    useEffect(() => {
-        if (meta.status !== 'done') return;
-        const files = meta.files || [];
-        onResult(jobId, {
-            full: files.filter(f => !isRemnantFile(f)).reduce((s, f) => s + fileSheets(f), 0),
-            remnants: files.filter(isRemnantFile).reduce((s, f) => s + fileSheets(f), 0),
-        });
-    }, [meta.status, meta.files, jobId, onResult]);
 
     useEffect(() => {
         if (!jobId) return;
         let cancelled = false;
+        setMeta({ status: 'pending', files: [] });
 
         const poll = async () => {
             try {
@@ -154,8 +138,51 @@ function NestEngineGroupPanel({ group, service, onResult }) {
         return () => { cancelled = true; };
     }, [jobId]);
 
-    const totalPieces = (group.pieces || []).reduce((s, p) => s + p.qty, 0);
-    const doneFiles = meta.files || [];
+    return meta;
+}
+
+const isBusy = status => status === 'pending' || status === 'running';
+
+// ─── Groupe rendu par NestEngine (forme exacte, calcul serveur asynchrone) ──
+// « Chutes d'abord » (group.remnants_first) : 1re passe sur les chutes seules,
+// puis le serveur lance le reliquat sur tôle standard (2e job, v1).
+function NestEngineGroupPanel({ group, service, onResult }) {
+    const [expanded, setExpanded] = useState(false);
+    const jobId = group.job_id;
+    const twoPass = !!group.remnants_first;
+    const first = useEngineJob(jobId);
+    const [follow, setFollow] = useState({ status: 'idle' });
+    const second = useEngineJob(follow.jobId || null);
+    const remnantById = useMemo(
+        () => new Map((group.remnants || []).map(r => [r.id, r])),
+        [group.remnants]
+    );
+
+    useEffect(() => {
+        if (!twoPass || first.status !== 'done' || follow.status !== 'idle') return;
+        setFollow({ status: 'loading' });
+        window.axios.post(`/nesting/engine/follow-up/${jobId}`)
+            .then(res => setFollow({ status: 'done', jobId: res.data.job_id, parts: res.data.parts }))
+            .catch(e => setFollow({ status: 'error', error: e.response?.data?.message || e.message }));
+    }, [twoPass, first.status, follow.status, jobId]);
+
+    // Statut d'ensemble des une ou deux passes.
+    let status = first.status;
+    let error = first.error;
+    if (twoPass && status === 'done') {
+        if (follow.status === 'error') { status = 'error'; error = follow.error; }
+        else if (follow.status !== 'done') status = 'running';
+        else if (follow.jobId) { status = second.status; error = second.error; }
+    }
+    const isRunning = isBusy(status);
+    const inSecondPass = twoPass && first.status === 'done' && isRunning;
+
+    const doneFiles = useMemo(() => [
+        ...(first.files || []).map(f => ({ ...f, job: jobId, pass: 1 })),
+        ...(twoPass && follow.jobId ? (second.files || []) : []).map(f => ({ ...f, job: follow.jobId, pass: 2 })),
+    ], [first.files, second.files, jobId, twoPass, follow.jobId]);
+    const unplaced = twoPass ? (follow.jobId ? second.unplaced : []) : first.unplaced;
+
     const sheetsCount = doneFiles.reduce((s, f) => s + fileSheets(f), 0);
     const remnantSheets = doneFiles.filter(isRemnantFile).reduce((s, f) => s + fileSheets(f), 0);
     const fullSheets = sheetsCount - remnantSheets;
@@ -163,11 +190,18 @@ function NestEngineGroupPanel({ group, service, onResult }) {
         ? Math.round(doneFiles.reduce((s, f) => s + (f.efficiency || 0) * fileSheets(f), 0) / sheetsCount)
         : 0;
     const remnantsOffered = (group.remnants || []).reduce((s, r) => s + r.qty, 0);
-    const isRunning = meta.status === 'pending' || meta.status === 'running';
+    const totalPieces = (group.pieces || []).reduce((s, p) => s + p.qty, 0);
+
+    // Tôles entières et chutes consommées : le tableau « Besoin tôles » de la
+    // page ne compte que les tôles entières (les chutes sont déjà en stock).
+    useEffect(() => {
+        if (status !== 'done') return;
+        onResult(jobId, { full: fullSheets, remnants: remnantSheets });
+    }, [status, fullSheets, remnantSheets, jobId, onResult]);
 
     // Les fichiers transmis au moteur sont nommés « {line_id}_{libellé}.dxf » :
     // une erreur qui cite un fichier désigne donc sa ligne de commande.
-    const failedLineId = Number(/[\\/](\d+)_[^\\/]*\.(?:dxf|svg)/i.exec(meta.error || '')?.[1]);
+    const failedLineId = Number(/[\\/](\d+)_[^\\/]*\.(?:dxf|svg)/i.exec(error || '')?.[1]);
     const failedPiece = failedLineId
         ? (group.pieces || []).find(p => p.line_id === failedLineId)
         : null;
@@ -184,11 +218,16 @@ function NestEngineGroupPanel({ group, service, onResult }) {
                     </span>
                 )}
                 <span className="badge text-bg-info me-2">{formatQty(totalPieces)} pièce(s)</span>
+                {twoPass && (
+                    <span className="badge text-bg-light border me-2" title="Chutes du stock d'abord, puis tôle standard">
+                        <i className="fas fa-recycle me-1 text-success" />Chutes d'abord
+                    </span>
+                )}
                 {isRunning ? (
                     <span className="badge text-bg-warning me-2">
-                        <i className="fas fa-spinner fa-spin me-1" />{meta.status}
+                        <i className="fas fa-spinner fa-spin me-1" />{inSecondPass ? 'tôle standard' : status}
                     </span>
-                ) : meta.status === 'done' ? (
+                ) : status === 'done' ? (
                     <>
                         <span className="badge text-bg-primary me-2">{fullSheets} tôle(s)</span>
                         {remnantSheets > 0 && (
@@ -198,7 +237,7 @@ function NestEngineGroupPanel({ group, service, onResult }) {
                         )}
                         <span className={`badge me-2 ${avgUsage < 40 ? 'text-bg-warning' : 'text-bg-success'}`}>{avgUsage}%</span>
                     </>
-                ) : meta.status === 'error' ? (
+                ) : status === 'error' ? (
                     <span className="badge text-bg-danger me-2">Erreur</span>
                 ) : null}
                 <span className="ms-auto badge text-bg-dark">
@@ -208,9 +247,9 @@ function NestEngineGroupPanel({ group, service, onResult }) {
 
             {expanded && (
                 <div className="p-2">
-                    {meta.status === 'error' && (
+                    {status === 'error' && (
                         <div className="alert alert-danger py-1 px-2 small mb-2">
-                            NestEngine : {meta.error || 'erreur inconnue'}
+                            NestEngine : {error || 'erreur inconnue'}
                             {failedPiece && (
                                 <div className="mt-1">
                                     Pièce en cause : {failedPiece.order_code} — {failedPiece.label}
@@ -239,9 +278,9 @@ function NestEngineGroupPanel({ group, service, onResult }) {
                     )}
 
                     <RemnantsNotice group={group} remnantsOffered={remnantsOffered}
-                        remnantSheets={meta.status === 'done' ? remnantSheets : null} />
+                        remnantSheets={status === 'done' ? remnantSheets : null} />
 
-                    {meta.status === 'done' && group.order_colors?.length > 0 && (
+                    {status === 'done' && group.order_colors?.length > 0 && (
                         <div className="d-flex flex-wrap gap-2 small mb-2">
                             {group.order_colors.map(o => (
                                 <a key={o.order_id} href={`/orders/${o.order_id}`} target="_blank" rel="noreferrer"
@@ -254,10 +293,10 @@ function NestEngineGroupPanel({ group, service, onResult }) {
                         </div>
                     )}
 
-                    {meta.status === 'done' && meta.unplaced?.length > 0 && (
+                    {status === 'done' && unplaced?.length > 0 && (
                         <div className="alert alert-warning py-1 px-2 small mb-2">
-                            {meta.unplaced.length} pièce(s) non placée(s) : {meta.unplaced.slice(0, 8).join(', ')}
-                            {meta.unplaced.length > 8 && ` … et ${meta.unplaced.length - 8} de plus`}
+                            {unplaced.length} pièce(s) non placée(s) : {unplaced.slice(0, 8).join(', ')}
+                            {unplaced.length > 8 && ` … et ${unplaced.length - 8} de plus`}
                         </div>
                     )}
 
@@ -265,61 +304,82 @@ function NestEngineGroupPanel({ group, service, onResult }) {
                         <div className="text-center py-3 text-muted">
                             <i className="fas fa-spinner fa-spin fa-2x" />
                             <div className="mt-2 small">
-                                Imbrication en cours ({group.parts_prepared || '?'} pièce(s), format {group.sheet_format?.x} × {group.sheet_format?.y} mm
-                                {remnantsOffered > 0 && ` + ${remnantsOffered} chute(s) du stock`})
+                                {inSecondPass ? (
+                                    <>
+                                        Chutes faites ({remnantSheets} utilisée(s)) — reliquat
+                                        {follow.parts ? ` de ${follow.parts} pièce(s)` : ''} sur tôle standard {group.sheet_format?.x} × {group.sheet_format?.y} mm
+                                    </>
+                                ) : twoPass ? (
+                                    <>Imbrication sur {remnantsOffered} chute(s) du stock ({group.parts_prepared || '?'} pièce(s)), tôle standard ensuite</>
+                                ) : (
+                                    <>
+                                        Imbrication en cours ({group.parts_prepared || '?'} pièce(s), format {group.sheet_format?.x} × {group.sheet_format?.y} mm
+                                        {remnantsOffered > 0 && ` + ${remnantsOffered} chute(s) du stock`})
+                                    </>
+                                )}
                             </div>
                         </div>
                     )}
 
-                    {meta.status === 'done' && doneFiles.map((f, i) => {
+                    {status === 'done' && twoPass && !doneFiles.some(f => f.pass === 1) && (
+                        <div className="small text-muted mb-2">Aucune pièce ne rentre dans les chutes proposées.</div>
+                    )}
+
+                    {status === 'done' && doneFiles.map((f, i) => {
                         const num = fileNumber(f, i);
                         const remnant = isRemnantFile(f) ? remnantById.get(f.stockId) : null;
+                        const passTitle = twoPass && (i === 0 || doneFiles[i - 1].pass !== f.pass)
+                            ? (f.pass === 1 ? '1. Sur chutes du stock' : `2. Reliquat sur tôle standard ${formatQty(group.sheet_format?.x)} × ${formatQty(group.sheet_format?.y)}`)
+                            : null;
                         return (
-                            <div key={num} className={`mb-2 border p-1 bg-body ${remnant ? 'border-success' : ''}`}>
-                                <div className="d-flex justify-content-between align-items-center px-1 mb-1">
-                                    <small>
-                                        {f.patternId ? (
-                                            <>
-                                                <strong>Schéma {f.patternId}</strong>
-                                                {fileSheets(f) > 1 && <span className="badge text-bg-primary ms-2">× {fileSheets(f)}</span>}
-                                                {isRemnantFile(f) ? (
-                                                    <span className="badge text-bg-success ms-2">
-                                                        <i className="fas fa-recycle me-1" />Chute {formatQty(f.w)} × {formatQty(f.h)}
-                                                        {remnant?.product_code && ` · ${remnant.product_code}`}
-                                                        {remnant?.batch_code && ` · lot ${remnant.batch_code}`}
-                                                        {remnant?.location && ` · ${remnant.location}`}
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-muted ms-2">Tôle {formatQty(f.w)} × {formatQty(f.h)}</span>
-                                                )}
-                                            </>
-                                        ) : (
-                                            <strong>Tôle {num}</strong>
-                                        )}
-                                        {f.placed != null && (
-                                            <span className="text-muted ms-2">
-                                                {f.placed} pièce(s){f.patternId && ' par tôle'}
-                                            </span>
-                                        )}
-                                    </small>
-                                    <div>
-                                        <small className={f.efficiency < 40 ? 'text-warning' : 'text-success'}>
-                                            Utilisation {Math.round(f.efficiency)}%
+                            <div key={`${f.job}-${num}`}>
+                                {passTitle && <h6 className="mt-2 mb-1 small fw-bold">{passTitle}</h6>}
+                                <div className={`mb-2 border p-1 bg-body ${remnant ? 'border-success' : ''}`}>
+                                    <div className="d-flex justify-content-between align-items-center px-1 mb-1">
+                                        <small>
+                                            {f.patternId ? (
+                                                <>
+                                                    <strong>Schéma {f.patternId}</strong>
+                                                    {fileSheets(f) > 1 && <span className="badge text-bg-primary ms-2">× {fileSheets(f)}</span>}
+                                                    {isRemnantFile(f) ? (
+                                                        <span className="badge text-bg-success ms-2">
+                                                            <i className="fas fa-recycle me-1" />Chute {formatQty(f.w)} × {formatQty(f.h)}
+                                                            {remnant?.product_code && ` · ${remnant.product_code}`}
+                                                            {remnant?.batch_code && ` · lot ${remnant.batch_code}`}
+                                                            {remnant?.location && ` · ${remnant.location}`}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-muted ms-2">Tôle {formatQty(f.w)} × {formatQty(f.h)}</span>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <strong>Tôle {num}</strong>
+                                            )}
+                                            {f.placed != null && (
+                                                <span className="text-muted ms-2">
+                                                    {f.placed} pièce(s){f.patternId && ' par tôle'}
+                                                </span>
+                                            )}
                                         </small>
-                                        <a
-                                            className="btn btn-sm btn-outline-secondary ms-2 py-0"
-                                            href={`/nesting/engine/download/${jobId}/${num}`}
-                                            title="Télécharger le DXF"
-                                        >
-                                            <i className="fas fa-download" />
-                                        </a>
+                                        <div>
+                                            <small className={f.efficiency < 40 ? 'text-warning' : 'text-success'}>
+                                                Utilisation {Math.round(f.efficiency)}%
+                                            </small>
+                                            <a
+                                                className="btn btn-sm btn-outline-secondary ms-2 py-0"
+                                                href={`/nesting/engine/download/${f.job}/${num}`}
+                                                title="Télécharger le DXF"
+                                            >
+                                                <i className="fas fa-download" />
+                                            </a>
+                                        </div>
                                     </div>
+                                    <img
+                                        src={`/nesting/engine/preview/${f.job}/${num}`}
+                                        alt={`Tôle ${num}`}
+                                        style={{ width: '100%', maxWidth: 720, background: '#f6f6f6', border: '1px solid #999' }}
+                                    />
                                 </div>
-                                <img
-                                    src={`/nesting/engine/preview/${jobId}/${num}`}
-                                    alt={`Tôle ${num}`}
-                                    style={{ width: '100%', maxWidth: 720, background: '#f6f6f6', border: '1px solid #999' }}
-                                />
                             </div>
                         );
                     })}
@@ -335,7 +395,9 @@ function RemnantsNotice({ group, remnantsOffered, remnantSheets }) {
     if (remnantsOffered > 0) {
         notes.push(remnantSheets == null
             ? `${remnantsOffered} chute(s) du stock proposée(s) au moteur.`
-            : `${remnantSheets} chute(s) utilisée(s) sur ${remnantsOffered} proposée(s). Le moteur prend d'abord le format qui place le plus de pièces : les chutes servent surtout à finir le groupe.`);
+            : group.remnants_first
+                ? `Chutes d'abord : ${remnantSheets} chute(s) utilisée(s) sur ${remnantsOffered} proposée(s), le reste des pièces sur tôle standard.`
+                : `${remnantSheets} chute(s) utilisée(s) sur ${remnantsOffered} proposée(s). Le moteur prend d'abord le format qui place le plus de pièces : les chutes servent surtout à finir le groupe.`);
     }
     if (group.remnants_unsupported) {
         notes.push('Des chutes sont en stock, mais le moteur installé ne sait imbriquer que sur un format (NestEngine 1.1.0 ou plus récent requis) : calcul fait sur la tôle entière seulement.');
@@ -763,7 +825,17 @@ function PurchaseNeedsButton({ needs, pending }) {
     );
 }
 
-export default function NestingPage({ engineEnabled = false, commercial = {}, reorderUrl = null }) {
+const REMNANTS_FIRST_KEY = 'nesting_remnants_first';
+
+export default function NestingPage({ engineEnabled = false, remnantsEnabled = false, commercial = {}, reorderUrl = null }) {
+    // « Chutes d'abord », mémorisé par navigateur.
+    const [remnantsFirst, setRemnantsFirstState] = useState(() => {
+        try { return window.localStorage.getItem(REMNANTS_FIRST_KEY) === '1'; } catch { return false; }
+    });
+    const setRemnantsFirst = value => {
+        setRemnantsFirstState(value);
+        try { window.localStorage.setItem(REMNANTS_FIRST_KEY, value ? '1' : '0'); } catch { /* stockage indisponible */ }
+    };
     const [barLengths, setBarLengths] = useState(DEFAULT_BAR_LENGTHS);
     const [kerf, setKerf]             = useState(DEFAULT_KERF_MM);
     const [includeOpen, setIncludeOpen] = useState(false);
@@ -879,6 +951,7 @@ export default function NestingPage({ engineEnabled = false, commercial = {}, re
             // NestEngine ; la géométrie est lue côté moteur, pas ici.
             const res = await window.axios.post('/nesting/compute', {
                 include_open: includeOpen,
+                remnants_first: remnantsEnabled && remnantsFirst,
                 service_ids: Array.from(serviceIds),
                 delivery_from: deliveryFrom || null,
                 delivery_to: deliveryTo || null,
@@ -889,7 +962,7 @@ export default function NestingPage({ engineEnabled = false, commercial = {}, re
         } finally {
             setLoading(false);
         }
-    }, [engineEnabled, includeOpen, serviceIds, deliveryFrom, deliveryTo]);
+    }, [engineEnabled, remnantsEnabled, remnantsFirst, includeOpen, serviceIds, deliveryFrom, deliveryTo]);
 
     // Raccourci « jusqu'à J+n » : la borne de début reste vide pour garder les
     // lignes en retard, qui sont toujours à débiter.
@@ -1083,6 +1156,26 @@ export default function NestingPage({ engineEnabled = false, commercial = {}, re
                                 Inclure les commandes <strong>ouvertes</strong>
                             </label>
                         </div>
+
+                        {remnantsEnabled && (
+                            <div className="form-check mb-3">
+                                <input
+                                    type="checkbox"
+                                    className="form-check-input"
+                                    id="remnants-first"
+                                    checked={remnantsFirst}
+                                    onChange={e => setRemnantsFirst(e.target.checked)}
+                                />
+                                <label className="form-check-label small" htmlFor="remnants-first">
+                                    <i className="fas fa-recycle me-1 text-success" />
+                                    Commencer par les <strong>chutes</strong> du stock
+                                </label>
+                                <div className="form-text small mt-0">
+                                    Les pièces sont d'abord imbriquées sur les chutes, le reste sur le format standard.
+                                    Décoché : le moteur choisit tôle par tôle le format qui place le plus de pièces.
+                                </div>
+                            </div>
+                        )}
 
                         <div className="mb-3">
                             <label className="small fw-bold mb-1">Date de livraison des lignes</label>

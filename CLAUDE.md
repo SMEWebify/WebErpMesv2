@@ -2298,6 +2298,15 @@ sur `/version` → `apiVersion` par `NestEngineClient::supportsStockJobs()`).
   compte que les tôles entières ; les chutes utilisées sont affichées à part.
 - **Limite du moteur** : il retient pour chaque tôle le format qui place le plus de pièces, donc
   les grandes tôles d'abord ; les chutes ramassent surtout le reliquat (pas de priorité, voulu).
+- **« Commencer par les chutes »** (case de la colonne Paramètres, `remnants_first`, mémorisée
+  dans le navigateur, affichée seulement avec l'option) : **deux passes**, moteur toujours inchangé.
+  1re = job v2 sur les **chutes seules** (`remnants_first` sur le groupe ; pièces, format, réglages
+  gardés en cache 24 h, clé `nesting:follow-up:{jobId}`, liés à l'utilisateur). Une fois terminé, le
+  front appelle `nesting.engine.follow-up` : instances `unplaced` (`line-12#3`) recomptées par
+  référence → job v1 sur la tôle standard pour ce reliquat seulement (aucun si tout est placé).
+  Verrou + job gardé en cache : un second appel renvoie le même. 409 tant que la 1re passe tourne,
+  404 hors cache ou autre utilisateur. Les fichiers des deux jobs s'affichent sous « 1. Sur chutes »
+  / « 2. Reliquat sur tôle standard ».
 - Tests : `tests/Feature/NestingRemnantsTest.php`.
 Réforme française : réception obligatoire pour toutes les entreprises au **1er septembre 2026**.
 
