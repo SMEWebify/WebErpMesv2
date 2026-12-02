@@ -50,6 +50,7 @@ return [
         'quality-tests-edit' => 'Enregistrer et saisir les essais et contrôles non destructifs (épreuves, ressuage, radiographie…) et en ouvrir les NC.',
         'quality-tests-approve' => 'Viser un essai : il est figé et son PV est rangé dans la GED de la ligne de commande.',
         'welding-manage' => 'Gérer les modes opératoires de soudage (DMOS), les qualifications des soudeurs, leurs confirmations semestrielles et les poinçons.',
+        'stock-cut-declare' => 'Déclarer une découpe depuis l\'écran « Déclarer une découpe » (bureau et atelier) : tôle ou chute sortie du stock, pièces réparties sur les tâches, chutes rendues.',
         'purchase-quality-clauses-manage' => 'Gérer le référentiel des clauses qualité des commandes d\'achat et leurs règles.',
         'task-release' => 'Viser la libération d\'une phase terminée (postes avec « Visa de libération requis »).',
         'dossier-validate' => 'Valider, annuler, exiger ou lever le dossier de fin de fabrication d\'une ligne de commande (débloque BL et facture).',

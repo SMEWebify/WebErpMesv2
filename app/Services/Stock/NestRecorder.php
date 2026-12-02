@@ -65,26 +65,30 @@ class NestRecorder
      * Imbrication saisie à la main : sortie de la pièce choisie, pièces réparties
      * sur les tâches, chutes remises en stock.
      *
-     * @param  array<int, array{task_id: int, qty: float}>  $parts
+     * @param  array<int, array{task_id: int|null, qty: float, part_ref?: string|null}>  $parts
+     *         sans tâche : pièce gardée sur l'imbrication, sans ligne de commande ($requireTask faux)
      * @param  array<int, array{x_size: float, y_size: float, qty: int}>  $remnants  normalisées
-     * @param  array{name: string, usage_percent?: float|null, comment?: string|null}  $meta
+     * @param  array{name: string, usage_percent?: float|null, comment?: string|null, external_id?: string|null}  $meta
      *
      * @throws \DomainException
      */
-    public function recordManual(StockLocationProducts $slp, string $pieceKey, float $sheetQty, array $parts, array $remnants, array $meta, User $user): Nest
+    public function recordManual(StockLocationProducts $slp, string $pieceKey, float $sheetQty, array $parts, array $remnants, array $meta, User $user, bool $requireTask = true): Nest
     {
         $parts = array_values(array_filter($parts, fn ($p) => ($p['qty'] ?? 0) > 0));
-        if ($parts === []) {
+        // Écran Imbrications : au moins une tâche. « Déclarer une découpe » : découpe pour
+        // le stock ou pièces sans commande admises, la tôle sort quand même.
+        $taskIds = array_values(array_unique(array_filter(array_map(fn ($p) => (int) ($p['task_id'] ?? 0), $parts))));
+        if ($requireTask && $taskIds === []) {
             throw new \DomainException(__('nests.no_parts'));
         }
 
         $tasks = Task::with('OrderLines.OrderLineDetails')
-            ->whereIn('id', array_column($parts, 'task_id'))
+            ->whereIn('id', $taskIds)
             ->where('component_id', $slp->products_id)
             ->whereNotNull('order_lines_id')
             ->get()
             ->keyBy('id');
-        if ($tasks->count() !== count(array_unique(array_column($parts, 'task_id')))) {
+        if ($tasks->count() !== count($taskIds)) {
             throw new \DomainException(__('nests.task_mismatch'));
         }
 
@@ -94,9 +98,11 @@ class NestRecorder
             throw new \DomainException(__('stock_remnants.piece_not_found'));
         }
 
-        return DB::transaction(function () use ($slp, $pieceKey, $sheetQty, $parts, $remnants, $meta, $user, $tasks, $product, $piece) {
+        return DB::transaction(function () use ($slp, $pieceKey, $sheetQty, $parts, $remnants, $meta, $user, $tasks, $taskIds, $product, $piece) {
             $nest = Nest::create([
                 'source'        => Nest::SOURCE_MANUAL,
+                // Imbrication d'un programme FAO déclarée à l'écran : unique (source, external_id).
+                'external_id'   => $meta['external_id'] ?? null,
                 'name'          => $meta['name'],
                 'product_id'    => $product?->id,
                 'material'      => $product?->material,
@@ -115,18 +121,18 @@ class NestRecorder
                 'user_id'         => $user->id,
                 'typ_move'        => self::EXIT_TYPE,
                 // Une seule tâche servie : la sortie lui est aussi rattachée (fiche tâche).
-                'task_id'         => count($parts) === 1 ? (int) $parts[0]['task_id'] : null,
+                'task_id'         => count($taskIds) === 1 ? $taskIds[0] : null,
                 'nest_id'         => $nest->id,
                 'component_price' => (float) $slp->unit_cost,
             ]);
 
             foreach ($parts as $part) {
-                $task = $tasks[(int) $part['task_id']];
-                $details = $task->OrderLines?->OrderLineDetails;
+                $task = ! empty($part['task_id']) ? $tasks[(int) $part['task_id']] : null;
+                $details = $task?->OrderLines?->OrderLineDetails;
                 $nest->parts()->create([
-                    'task_id'       => $task->id,
-                    'order_line_id' => $task->order_lines_id,
-                    'part_ref'      => $task->OrderLines?->code ?? $task->OrderLines?->label,
+                    'task_id'       => $task?->id,
+                    'order_line_id' => $task?->order_lines_id,
+                    'part_ref'      => $part['part_ref'] ?? $task?->OrderLines?->code ?? $task?->OrderLines?->label,
                     'qty'           => (float) $part['qty'],
                     'good_qty'      => (float) $part['qty'],
                     'area_mm2'      => ($details?->x_size > 0 && $details?->y_size > 0) ? $details->x_size * $details->y_size : null,

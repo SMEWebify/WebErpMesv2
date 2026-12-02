@@ -19,6 +19,21 @@
     $currency = $Factory->curency ?? 'EUR';
     $money = fn ($v) => \Illuminate\Support\Number::currency((float) $v, $currency, config('app.locale'));
 @endphp
+@foreach ($Nest->files as $drawing)
+    {{-- Dessin de l'imbrication tiré du programme FAO (Déclarer une découpe). --}}
+    <div class="card mb-3">
+        <div class="card-header d-flex align-items-center">
+            <h3 class="card-title mb-0">{{ __('nests.drawing') }}</h3>
+            <a href="{{ route('files.download', ['file' => $drawing->id]) }}" class="btn btn-outline-secondary btn-sm ms-auto">
+                <i class="fa-solid fa-download me-1"></i>{{ $drawing->original_file_name ?: $drawing->name }}
+            </a>
+        </div>
+        <div class="card-body text-center bg-body-tertiary">
+            <img src="{{ route('files.raw', ['file' => $drawing->id]) }}" alt="{{ __('nests.drawing') }} {{ $Nest->name }}"
+                 class="img-fluid" style="max-height: 60vh;">
+        </div>
+    </div>
+@endforeach
 <div class="row">
     <div class="col-lg-4">
         <div class="card mb-3">

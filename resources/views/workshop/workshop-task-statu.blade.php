@@ -17,6 +17,7 @@
        data-purchases-request-url='{{ route("purchases.request") }}'
        data-production-sheet-url='{{ route("workshop.documents.production-sheet", ["order" => "__ID__"]) }}'
        data-nc-create-url='{{ route("workshop.nc.create", ["task" => "__ID__"]) }}'
+       data-cut-declaration-url='{{ auth()->user()->can('stock-cut-declare') ? route('workshop.cut') : '' }}'
        data-workshop='1'
        data-trans='@json($trans + ['ui' => __('production_ui')], JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_HEX_TAG)'
        data-file-trans='@json(\App\Services\Files\FileTranslations::all(), JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_HEX_TAG)'>

@@ -2110,6 +2110,29 @@ la vérité est l'imbrication réellement découpée (FAO ou Nest2Prod MES).
   annulation d'une sortie déjà faite par l'API.
 - Tests : `tests/Feature/Products/NestRecorderTest.php`.
 
+## Déclarer une découpe (bureau et atelier)
+
+Écran `/products/cuts` (menu Stock) et `/workshop/Cut` (tuile atelier), même composant React
+`components/stock/CutDeclarationApp.jsx`, permission **`stock-cut-declare`** (Admin par migration,
+à donner aux opérateurs ; la fiche imbrication reste à `stock-lot-serial-management`).
+`App\Services\Stock\CutDeclaration`, `Products\CutDeclarationController`, routes `products.cuts.json.*`.
+- **Source** : programme `.bvc` (BySoft) / `.lxds` (CypCut) de la GED d'une commande en cours (commande
+  ou ligne, statu 1-3) ou déposé (non gardé), lu par `BvcJob` / `LxdsProject` ; sinon saisie. Depuis
+  l'écran tâche (carte « Sortir du stock » d'une tôle) : `?task=` préremplit article et tâche.
+- **Lecture seule jusqu'à « Valider »** : imbrications (format, tôles = `multiplicity`, pièces, chutes
+  prévues `residual_sheets` du .bvc, une par tôle ; CypCut n'en donne pas) ; article tôle / barre de la
+  matière + épaisseur, sinon tous ; pièce = code de la ligne de commande (commande du programme d'abord).
+- **Pièce proposée** (`propose()`) : format standard (ou inconnu) → tôle entière la plus ancienne ;
+  format plus petit → pièce qui l'accueille avec le moins de perte, chute d'abord (rotation, 0,5 mm) ;
+  sinon aucune, avec la raison. L'opérateur peut changer. Coulée imposée : non gérée.
+- **Écriture** : `NestRecorder::recordManual()` (source `manual`), `external_id` = `cut:{file-id|sha1-…}:{imbrication}` :
+  une imbrication d'un programme ne se déclare qu'une fois (contrôle + index unique). Pièce sans
+  tâche gardée sur l'imbrication (`part_ref`, sans commande) ; aucune tâche, voire aucune pièce, admise
+  (`recordManual(..., requireTask: false)` ; l'écran Imbrications exige toujours une tâche). Case « Déclarer aussi les pièces bonnes » (décochée par défaut) :
+  activité type 4 sur chaque tâche, sinon l'avancement ne bouge pas.
+- Non fait : lecture IA d'une photo de feuille d'imbrication (lot 2), .drg RADAN.
+- Tests : `tests/Feature/Products/CutDeclarationTest.php`, `resources/js/tests/lib/cutDeclaration.test.js`.
+
 ## Nesting (imbrication tôle)
 
 L'imbrication tôle repose **entièrement** sur NestEngine : il n'y a plus de calcul

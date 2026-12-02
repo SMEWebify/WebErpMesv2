@@ -7,7 +7,8 @@
   Accueil atelier : des tuiles qui remplissent l'écran de la tablette (5 x 2, scanner sur deux lignes).
   Toute la tuile est cliquable — pas de petit bouton à viser avec des gants.
 --}}
-<div class="ws-home">
+@php($canCut = auth()->user()->can('stock-cut-declare'))
+<div class="ws-home @if($canCut) ws-home--more @endif">
     <a class="ws-tile ws-tile--scan" href="{{ route('workshop.scan') }}">
         <i class="ws-tile__icon fas fa-qrcode"></i>
         <span class="ws-tile__title">{{ __('scan_station.screen.title') }}</span>
@@ -21,32 +22,36 @@
     </a>
 
     <a class="ws-tile ws-tile--tasks" href="{{ route('workshop.task.lines') }}">
-        <span class="ws-tile__badge badge text-bg-danger">Beta</span>
         <i class="ws-tile__icon fas fa-tasks"></i>
         <span class="ws-tile__title">{{ __('general_content.tasks_list_trans_key') }}</span>
         <span class="ws-tile__text">{{ __('general_content.note_1_trans_key') }}</span>
     </a>
 
     <a class="ws-tile ws-tile--production" href="{{ route('workshop.task.statu') }}">
-        <span class="ws-tile__badge badge text-bg-danger">Beta</span>
         <i class="ws-tile__icon fas fa-play-circle"></i>
         <span class="ws-tile__title">{{ __('general_content.production_declaration_trans_key') }}</span>
         <span class="ws-tile__text">{{ __('general_content.note_2_trans_key') }}</span>
     </a>
 
     <a class="ws-tile ws-tile--stock" href="{{ route('workshop.stock.detail') }}">
-        <span class="ws-tile__badge badge text-bg-danger">Beta</span>
         <i class="ws-tile__icon fas fa-barcode"></i>
         <span class="ws-tile__title">Stocks</span>
         <span class="ws-tile__text">Scannez une étiquette de mouvement de stock</span>
     </a>
 
     <a class="ws-tile ws-tile--reports" href="{{ route('workshop.reports') }}">
-        <span class="ws-tile__badge badge text-bg-danger">Beta</span>
         <i class="ws-tile__icon fas fa-chart-line"></i>
         <span class="ws-tile__title">Reports</span>
         <span class="ws-tile__text">Réalisé pointé, rebuts, charge machine, andon</span>
     </a>
+
+    @if($canCut)
+    <a class="ws-tile ws-tile--cut" href="{{ route('workshop.cut') }}">
+        <i class="ws-tile__icon fas fa-cut"></i>
+        <span class="ws-tile__title">{{ __('cut_declaration.title') }}</span>
+        <span class="ws-tile__text">{{ __('cut_declaration.tile_text') }}</span>
+    </a>
+    @endif
 
     <a class="ws-tile ws-tile--receipt" href="{{ route('workshop.receipt') }}">
         <i class="ws-tile__icon fas fa-truck-loading"></i>
@@ -91,6 +96,8 @@
         padding: 12px;
         box-sizing: border-box;
     }
+    /* Tuile « Déclarer une découpe » en plus : le scanner rend sa 2e ligne (5 x 2 plein). */
+    .ws-home--more .ws-tile--scan { grid-row: auto; }
 
     .ws-tile {
         position: relative;
@@ -118,7 +125,6 @@
     .ws-tile__icon  { font-size: clamp(2.5rem, 7vh, 5rem); margin-bottom: 0.6rem; opacity: 0.95; }
     .ws-tile__title { font-size: clamp(1.25rem, 3.2vh, 2.25rem); font-weight: 700; line-height: 1.15; }
     .ws-tile__text  { font-size: clamp(0.85rem, 1.9vh, 1.15rem); margin-top: 0.35rem; opacity: 0.9; max-width: 90%; }
-    .ws-tile__badge { position: absolute; top: 10px; right: 10px; font-size: 0.8rem; }
 
     /* Scanner : la tuile la plus utilisée au poste, sur toute la hauteur. */
     .ws-tile--scan       { background-color: #6f42c1; grid-row: span 2; }
@@ -132,12 +138,14 @@
     .ws-tile--documents  { background-color: #0d6efd; }
     .ws-tile--andon      { background-color: #6c757d; }
     .ws-tile--station    { background-color: #20c997; }
+    .ws-tile--cut        { background-color: #6610f2; }
 
     /* Tablette en portrait : 2 colonnes, le scanner sur toute la largeur. */
     @media (max-width: 991px) {
         .ws-home {
             grid-template-columns: 1fr 1fr;
-            grid-template-rows: repeat(5, minmax(140px, 1fr));
+            grid-template-rows: none;
+            grid-auto-rows: minmax(140px, 1fr);
         }
         .ws-tile--scan { grid-row: auto; grid-column: span 2; }
     }
@@ -146,7 +154,8 @@
     @media (max-width: 575px) {
         .ws-home {
             grid-template-columns: 1fr;
-            grid-template-rows: repeat(9, minmax(110px, 1fr));
+            grid-template-rows: none;
+            grid-auto-rows: minmax(110px, 1fr);
         }
         .ws-tile--scan { grid-row: auto; grid-column: auto; }
         .ws-tile__text { display: none; }

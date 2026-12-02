@@ -1,0 +1,98 @@
+<?php
+
+return [
+    'title'          => 'Déclarer une découpe',
+    'intro'          => 'Tôle (ou chute) découpée : sortie du stock, pièces réparties sur les tâches, chutes remises en stock.',
+    'tile_text'      => 'Tôle ou chute utilisée, chutes rendues',
+    'menu'           => 'Déclarer une découpe',
+
+    // Étape 1 : source
+    'source_title'   => 'Programme découpé',
+    'from_order'     => 'Programmes des commandes en cours',
+    'no_program'     => 'Aucun programme .bvc / .lxds dans la GED des commandes en cours.',
+    'upload'         => 'Déposer un programme (.bvc, .lxds)',
+    'manual'         => 'Sans programme : saisir la découpe',
+    'reading'        => 'Lecture du programme…',
+    'change_source'  => 'Changer de programme',
+
+    // Étape 2 : imbrication
+    'nest_title'     => 'Imbrication',
+    'choose_nest'    => 'Choisir l\'imbrication découpée',
+    'declared'       => 'Déjà déclarée le :date',
+    'see_nest'       => 'Voir',
+    'sheets'         => ':qty tôle(s)',
+    'parts_count'    => ':count pièce(s)',
+
+    // Étape 3 : tôle et pièce
+    'product'        => 'Article tôle',
+    'product_hint'   => 'Articles de la matière et de l\'épaisseur du programme. Aucun ne correspond : tous les articles tôle / barre sont listés.',
+    'choose_product' => 'Choisir l\'article',
+    'change_product' => 'Changer d\'article',
+    'search_product' => 'Rechercher (code, désignation, matière)',
+    'material'       => 'Matière',
+    'thickness'      => 'Épaisseur',
+    'all_materials'  => 'Toutes matières',
+    'all_thicknesses' => 'Toutes épaisseurs',
+    'in_stock_only'  => 'En stock seulement',
+    'matches_only'   => 'Matière et épaisseur du programme',
+    'code'           => 'Code',
+    'label'          => 'Désignation',
+    'format'         => 'Format',
+    'full_sheets'    => 'Tôles',
+    'remnants'       => 'Chutes',
+    'no_product'     => 'Aucun article ne correspond aux filtres.',
+    'products_count' => ':count article(s)',
+    'too_many_products' => ':shown premiers articles sur :count : affiner la recherche.',
+    'piece'          => 'Pièce sortie du stock',
+    'proposed'       => 'Proposée',
+    'full_sheet'     => 'Tôle entière',
+    'remnant'        => 'Chute',
+    'format_standard' => 'format de l\'article',
+    'in_stock'       => 'en stock : :qty',
+    'reasons'        => [
+        'full_sheet'       => 'Format standard : tôle entière, la plus ancienne d\'abord.',
+        'remnant_best_fit' => 'Format réduit : chute qui accueille le programme avec le moins de perte.',
+        'no_stock'         => 'Aucune pièce en stock pour cet article.',
+        'not_enough'       => 'Aucune pièce en quantité suffisante : choisir une pièce ou réduire le nombre de tôles.',
+        'none_fits'        => 'Aucune pièce en stock n\'accueille le format du programme : vérifier la pièce choisie.',
+    ],
+    'program_format' => 'Format du programme : :format',
+    'sheet_qty'      => 'Nombre de tôles',
+    'name'           => 'Programme',
+    'usage_percent'  => 'Utilisation (%)',
+    'comment'        => 'Commentaire',
+
+    // Étape 4 : pièces
+    'parts_title'    => 'Pièces découpées',
+    'reference'      => 'Pièce',
+    'qty'            => 'Qté',
+    'task'           => 'Tâche',
+    'no_task'        => '— Sans tâche —',
+    'unmatched_hint' => 'Une pièce sans tâche est gardée sur l\'imbrication, sans commande : la tôle sort quand même du stock.',
+    'add_part'       => 'Ajouter une tâche',
+    'no_candidates'  => 'Aucune tâche ouverte n\'utilise cet article comme composant.',
+    'declare_good'   => 'Déclarer aussi les pièces bonnes sur les tâches',
+    'declare_good_hint' => 'À cocher seulement si les pièces ne sont pas déclarées par ailleurs sur l\'écran tâche.',
+
+    // Étape 5 : chutes
+    'remnants_title' => 'Chutes remises en stock',
+    'remnants_hint'  => 'Décocher une chute partie à la ferraille.',
+    'remnants_from_program' => 'Prévue par le programme',
+    'add_remnant'    => 'Ajouter une chute',
+    'length'         => 'Longueur',
+
+    'submit'         => 'Valider la découpe',
+    'saving'         => 'Enregistrement…',
+    'created'        => 'Découpe « :name » enregistrée.',
+    'another'        => 'Déclarer une autre découpe',
+    'error'          => 'Erreur',
+
+    // Refus
+    'file_missing'   => 'Fichier introuvable sur le serveur.',
+    'unsupported'    => 'Format non pris en charge : .bvc (BySoft) ou .lxds (CypCut).',
+    'unreadable'     => 'Programme illisible : :error',
+    'no_nest'        => 'Aucune imbrication dans ce programme.',
+    'already_declared' => 'Cette imbrication a déjà été déclarée (« :name », :date).',
+    'already_declared_now' => 'Cette imbrication vient d\'être déclarée par quelqu\'un d\'autre.',
+    'activity_comment' => 'Découpe :name',
+];

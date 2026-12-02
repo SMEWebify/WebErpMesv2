@@ -50,6 +50,7 @@ return [
         'quality-tests-edit' => 'Registrare le prove e i controlli non distruttivi (collaudi in pressione, liquidi penetranti, radiografia…) e aprirne le NC.',
         'quality-tests-approve' => 'Vistare una prova: viene bloccata e il suo verbale archiviato nei documenti della riga d\'ordine.',
         'welding-manage' => 'Gestire le procedure di saldatura (WPS), le qualifiche dei saldatori, le conferme semestrali e i punzoni.',
+        'stock-cut-declare' => 'Dichiarare un taglio dalla schermata « Dichiara un taglio » (ufficio e officina): lamiera o sfrido prelevato dal magazzino, pezzi ripartiti sulle attività, sfridi rimessi a magazzino.',
         'purchase-quality-clauses-manage' => 'Gestire il repertorio delle clausole qualità degli ordini d\'acquisto e le relative regole.',
         'task-release' => 'Vistare il rilascio di una fase terminata (centri di lavoro con «Visto di rilascio richiesto»).',
         'dossier-validate' => 'Convalidare, annullare, richiedere o revocare il fascicolo di fine produzione di una riga d\'ordine (sblocca DDT e fattura).',

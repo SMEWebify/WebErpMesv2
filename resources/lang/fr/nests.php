@@ -3,6 +3,7 @@
 return [
     'title'            => 'Imbrications réalisées',
     'nest'             => 'Imbrication',
+    'drawing'          => 'Dessin de l\'imbrication',
     'intro'            => 'Programmes réellement découpés : tôle sortie du stock, répartie sur les lignes de commande de ses pièces. Les estimations du calcul de besoin n\'y figurent pas.',
     'search'           => 'Rechercher',
     'search_placeholder' => 'Nom du programme ou n° chez la source',

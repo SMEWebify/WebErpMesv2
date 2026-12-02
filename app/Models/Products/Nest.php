@@ -2,6 +2,7 @@
 
 namespace App\Models\Products;
 
+use App\Models\File;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -49,6 +50,12 @@ class Nest extends Model
     public function stockMoves(): HasMany
     {
         return $this->hasMany(StockMove::class);
+    }
+
+    /** Dessin de l'imbrication (SVG tiré du programme FAO, rôle vectoriel). */
+    public function files()
+    {
+        return $this->morphToMany(File::class, 'fileable')->withPivot(['role', 'is_primary']);
     }
 
     public function product(): BelongsTo

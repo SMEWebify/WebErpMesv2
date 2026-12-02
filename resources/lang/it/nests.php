@@ -3,6 +3,7 @@
 return [
     'title'            => 'Nesting eseguiti',
     'nest'             => 'Nesting',
+    'drawing'          => 'Disegno del nesting',
     'intro'            => 'Programmi effettivamente tagliati: lamiera prelevata dal magazzino, ripartita sulle righe d\'ordine dei suoi pezzi. Le stime del calcolo del fabbisogno non vi compaiono.',
     'search'           => 'Cerca',
     'search_placeholder' => 'Nome del programma o n° presso la fonte',

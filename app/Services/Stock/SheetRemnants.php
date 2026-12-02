@@ -152,6 +152,30 @@ class SheetRemnants
     }
 
     /**
+     * Pièces entières et chutes en stock par article, toutes lignes confondues.
+     * Une requête.
+     *
+     * @param  array<int, int>  $productIds
+     * @return array<int, array{full: float, remnant: float}>
+     */
+    public function stockByProduct(array $productIds): array
+    {
+        if ($productIds === []) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($this->settle($this->balances(productIds: $productIds)) as $piece) {
+            if ($piece['qty'] > self::EPSILON) {
+                $out[$piece['products_id']] ??= ['full' => 0.0, 'remnant' => 0.0];
+                $out[$piece['products_id']][$piece['is_remnant'] ? 'remnant' : 'full'] += $piece['qty'];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * Pièces en stock de plusieurs articles, toutes lignes de stock confondues
      * (API des FAO tierces). Chutes seules par défaut, tôles entières en plus avec
      * $withFullSheets, avec leurs dessins. Requêtes en nombre constant (soldes, lots,

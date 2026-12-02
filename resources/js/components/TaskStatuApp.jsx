@@ -874,7 +874,7 @@ export function ConsumedBatches({ batches, trans }) {
 // ---------------------------------------------------------------------------
 // StockWithdrawalCard — only when the task consumes a component
 // ---------------------------------------------------------------------------
-function StockWithdrawalCard({ task, apiBase, onReload, trans }) {
+function StockWithdrawalCard({ task, apiBase, onReload, trans, cutDeclarationUrl = '' }) {
     const t = (key) => trans?.[key] ?? key;
     const [qty, setQty] = useState(0);
     const [busy, setBusy] = useState(false);
@@ -981,6 +981,11 @@ function StockWithdrawalCard({ task, apiBase, onReload, trans }) {
                             </div>
                         )}
                     </div>
+                )}
+                {isSheet && cutDeclarationUrl && (
+                    <a className="ts-btn mt-2 d-inline-block text-decoration-none" href={`${cutDeclarationUrl}?task=${task.id}`}>
+                        <i className="fas fa-cut me-1" />{t('cut_declaration_link_trans_key')}
+                    </a>
                 )}
                 {error && <div className="text-danger small mt-1" role="alert">{error}</div>}
                 {notice && (
@@ -1220,6 +1225,7 @@ function TaskDetail({
     purchasesRequestUrl,
     productionSheetUrl,
     ncCreateUrl,
+    cutDeclarationUrl,
     workshop,
     onNavigate,
     onRefresh,
@@ -1341,7 +1347,7 @@ function TaskDetail({
                     <PartCard task={task} trans={trans} productionSheetUrl={productionSheetUrl} workshop={workshop} />
 
                     {task.component_id && (
-                        <StockWithdrawalCard task={task} apiBase={apiBase} onReload={reload} trans={trans} />
+                        <StockWithdrawalCard task={task} apiBase={apiBase} onReload={reload} trans={trans} cutDeclarationUrl={cutDeclarationUrl} />
                     )}
 
                     <PlanningCard task={task} apiBase={apiBase} onReload={reload} trans={trans} />
@@ -1407,6 +1413,7 @@ export default function TaskStatuApp({
     purchasesRequestUrl,
     productionSheetUrl = '',
     ncCreateUrl = '',
+    cutDeclarationUrl = '',
     workshop = false,
     trans,
     fileTrans,
@@ -1531,6 +1538,7 @@ export default function TaskStatuApp({
                     purchasesRequestUrl={purchasesRequestUrl}
                     productionSheetUrl={productionSheetUrl}
                     ncCreateUrl={ncCreateUrl}
+                    cutDeclarationUrl={cutDeclarationUrl}
                     workshop={workshop}
                     onNavigate={handleNavigate}
                     onRefresh={refreshTask}

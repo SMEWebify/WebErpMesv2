@@ -1103,6 +1103,7 @@ async function mountTaskStatuApp() {
             purchasesRequestUrl:  element.dataset.purchasesRequestUrl  ?? '',
             productionSheetUrl:   element.dataset.productionSheetUrl   ?? '',
             ncCreateUrl:          element.dataset.ncCreateUrl          ?? '',
+            cutDeclarationUrl:    element.dataset.cutDeclarationUrl    ?? '',
             workshop:             element.dataset.workshop === '1',
             trans:                parse('trans')            ?? {},
             fileTrans:            parse('fileTrans')        ?? {},
@@ -1805,6 +1806,22 @@ async function mountAffairRisks() {
     );
 }
 
+// Déclarer une découpe (products/cut-declaration), bureau et atelier.
+async function mountCutDeclaration() {
+    const el = document.querySelector('[data-react="cut-declaration"]');
+    if (!el) return;
+    const { default: CutDeclarationApp } = await import('./components/stock/CutDeclarationApp.jsx');
+    const parse = (k) => { try { return JSON.parse(el.dataset[k] ?? 'null'); } catch { return null; } };
+    createRoot(el).render(
+        React.createElement(CutDeclarationApp, {
+            endpoints: parse('endpoints') ?? {},
+            trans:     parse('trans')     ?? {},
+            initial:   parse('initial'),
+            workshop:  el.dataset.workshop === '1',
+        })
+    );
+}
+
 // Onglet « Revue de contrat » de la fiche commande (workflow/orders-show).
 async function mountContractReview() {
     const el = document.querySelector('[data-react="contract-review"]');
@@ -1962,6 +1979,7 @@ mountAffairSummary();
 mountAffairRisks();
 mountAffairTimeline();
 mountContractReview();
+mountCutDeclaration();
 mountArrowSteps();
 mountChatLive();
 mountStockValuationApp();

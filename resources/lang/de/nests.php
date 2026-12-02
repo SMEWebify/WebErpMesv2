@@ -3,6 +3,7 @@
 return [
     'title'            => 'Durchgeführte Verschachtelungen',
     'nest'             => 'Verschachtelung',
+    'drawing'          => 'Zeichnung der Verschachtelung',
     'intro'            => 'Tatsächlich geschnittene Programme: Blech aus dem Lager entnommen, auf die Auftragspositionen seiner Teile verteilt. Schätzungen aus der Bedarfsberechnung sind hier nicht enthalten.',
     'search'           => 'Suchen',
     'search_placeholder' => 'Programmname oder Nr. bei der Quelle',

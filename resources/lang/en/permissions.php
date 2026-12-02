@@ -50,6 +50,7 @@ return [
         'quality-tests-edit' => 'Record and enter tests and non-destructive testing (pressure tests, penetrant, radiography…) and open their NCs.',
         'quality-tests-approve' => 'Approve a test: it is locked and its report filed in the order line documents.',
         'welding-manage' => 'Manage welding procedures (WPS), welder qualifications, their six-monthly confirmations and welder stamps.',
+        'stock-cut-declare' => 'Declare a cut from the « Declare a cut » screen (office and workshop): sheet or remnant taken out of stock, parts spread over the tasks, remnants put back.',
         'purchase-quality-clauses-manage' => 'Manage the purchase order quality clauses and their rules.',
         'task-release' => 'Sign off a finished phase (work centres with "Release sign-off required").',
         'dossier-validate' => 'Validate, revoke, require or waive the manufacturing dossier of an order line (unblocks delivery and invoicing).',

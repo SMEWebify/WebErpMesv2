@@ -221,6 +221,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/Stock/Detail/{id}', 'App\Http\Controllers\Workshop\WorkshopController@stockDetail')->name('workshop.stock.detail.id');
         Route::get('/Stock/Detail', 'App\Http\Controllers\Workshop\WorkshopController@stockDetail')->name('workshop.stock.detail');
         Route::get('/Stock/Scan', 'App\Http\Controllers\Workshop\WorkshopController@stockScan')->name('workshop.stock.scan');
+        Route::get('/Cut', 'App\Http\Controllers\Products\CutDeclarationController@workshop')->middleware('permission:stock-cut-declare')->name('workshop.cut');
 
         Route::get('/Reports', 'App\Http\Controllers\Workshop\WorkshopController@reports')->name('workshop.reports');
         Route::get('/Reports/json', 'App\Http\Controllers\Workshop\WorkshopController@reportsJson')->name('workshop.reports.json');
@@ -990,6 +991,16 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::group(['prefix' => 'batches', 'middleware' => ['permission:stock-lot-serial-management']], function () {
             Route::get('/', 'App\Http\Controllers\Products\BatchesController@index')->name('products.batches');
             Route::get('/{batch}', 'App\Http\Controllers\Products\BatchesController@show')->whereNumber('batch')->middleware('audit.access:batch,batch')->name('products.batches.show');
+        });
+
+        // Déclarer une découpe (bureau ; l'atelier a sa page, mêmes appels JSON)
+        Route::group(['prefix' => 'cuts', 'middleware' => ['permission:stock-cut-declare']], function () {
+            Route::get('/', 'App\Http\Controllers\Products\CutDeclarationController@index')->name('products.cuts');
+            Route::get('/json/programs', 'App\Http\Controllers\Products\CutDeclarationController@programs')->name('products.cuts.json.programs');
+            Route::get('/json/products', 'App\Http\Controllers\Products\CutDeclarationController@products')->name('products.cuts.json.products');
+            Route::post('/json/read', 'App\Http\Controllers\Products\CutDeclarationController@read')->name('products.cuts.json.read');
+            Route::post('/json/prepare', 'App\Http\Controllers\Products\CutDeclarationController@prepare')->name('products.cuts.json.prepare');
+            Route::post('/json/store', 'App\Http\Controllers\Products\CutDeclarationController@store')->name('products.cuts.json.store');
         });
 
         // Imbrications réalisées (découpe réelle : FAO, Nest2Prod MES, saisie)

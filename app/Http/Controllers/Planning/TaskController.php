@@ -606,6 +606,7 @@ class TaskController extends Controller
             'remove_from_stock_trans_key'        => __('general_content.remove_from_stock_trans_key'),
             'consumed_batches_trans_key'         => __('batches.consumed_batches'),
             'task_remnant_trans_key'             => __('stock_remnants.task_remnant'),
+            'cut_declaration_link_trans_key'     => __('cut_declaration.title'),
             'task_remnant_hint_trans_key'        => __('stock_remnants.task_remnant_hint'),
             'task_remnant_length_trans_key'      => __('stock_remnants.length'),
             'task_remnant_hint_bar_trans_key'    => __('stock_remnants.remnants_hint_bar'),

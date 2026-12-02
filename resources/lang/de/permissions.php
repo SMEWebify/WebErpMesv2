@@ -50,6 +50,7 @@ return [
         'quality-tests-edit' => 'Prüfungen und zerstörungsfreie Prüfungen (Druckprüfung, Eindringprüfung, Durchstrahlung…) erfassen und deren Abweichungen eröffnen.',
         'quality-tests-approve' => 'Eine Prüfung freigeben: sie wird gesperrt und ihr Protokoll in den Dokumenten der Auftragsposition abgelegt.',
         'welding-manage' => 'Schweißanweisungen (WPS), Schweißerqualifikationen, deren halbjährliche Bestätigungen und Schweißerstempel verwalten.',
+        'stock-cut-declare' => 'Einen Zuschnitt über die Seite „Zuschnitt melden“ (Büro und Werkstatt) melden: Blech oder Reststück aus dem Lager entnommen, Teile auf die Aufgaben verteilt, Reststücke zurückgebucht.',
         'purchase-quality-clauses-manage' => 'Den Katalog der Qualitätsklauseln für Bestellungen und deren Regeln verwalten.',
         'task-release' => 'Die Freigabe eines abgeschlossenen Arbeitsgangs abzeichnen (Arbeitsplätze mit „Freigabe erforderlich“).',
         'dossier-validate' => 'Die Fertigungsdokumentation einer Auftragsposition freigeben, zurücknehmen, verlangen oder aufheben (gibt Lieferschein und Rechnung frei).',

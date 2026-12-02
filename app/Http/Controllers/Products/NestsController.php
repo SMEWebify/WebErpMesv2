@@ -104,6 +104,7 @@ class NestsController extends Controller
             'user:id,name',
             'parts.task',
             'parts.orderLine.order',
+            'files' => fn ($f) => $f->where('fileables.role', FileRole::VECTOR)->whereNull('files.superseded_at'),
             'stockMoves' => fn ($q) => $q->with([
                 'StockLocationProducts.StockLocation',
                 'batch',

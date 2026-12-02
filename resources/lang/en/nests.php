@@ -3,6 +3,7 @@
 return [
     'title'            => 'Cut nests',
     'nest'             => 'Nest',
+    'drawing'          => 'Nest drawing',
     'intro'            => 'Programs actually cut: sheet taken out of stock, split across the order lines of its parts. Requirement estimates are not listed here.',
     'search'           => 'Search',
     'search_placeholder' => 'Program name or source id',
