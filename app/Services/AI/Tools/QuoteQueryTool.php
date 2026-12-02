@@ -10,13 +10,14 @@ use App\Models\Workflow\Quotes;
  */
 class QuoteQueryTool
 {
-    /** Statuts devis */
+    /** Statuts devis (quotes.statu, mêmes libellés que l'outil query) */
     private const STATUTS = [
-        1 => 'En cours',
+        1 => 'Ouvert',
         2 => 'Envoyé',
-        3 => 'Accepté',
-        4 => 'Refusé',
-        5 => 'Annulé',
+        3 => 'Gagné',
+        4 => 'Perdu',
+        5 => 'Fermé',
+        6 => 'Obsolète',
     ];
 
     /**
@@ -24,7 +25,7 @@ class QuoteQueryTool
      *
      * @param  string|null  $client  Nom (ou partie) du client
      * @param  string|null  $code    Code devis
-     * @param  int|null     $statu   Statut (1-5)
+     * @param  int|null     $statu   Statut (1-6, voir STATUTS)
      * @param  int          $limit   Nombre max de résultats
      */
     public function search(
@@ -64,7 +65,7 @@ class QuoteQueryTool
                 'validity_date'  => $q->validity_date
                     ? \Carbon\Carbon::parse($q->validity_date)->format('d/m/Y')
                     : null,
-                'url'            => url("/workflow/quotes/{$q->id}"),
+                'url'            => ToolLinks::to("quotes/{$q->id}"),
             ])->toArray(),
         ];
     }
@@ -88,8 +89,8 @@ class QuoteQueryTool
                     ],
                     'statu' => [
                         'type'        => 'integer',
-                        'description' => 'Statut : 1=En cours, 2=Envoyé, 3=Accepté, 4=Refusé, 5=Annulé.',
-                        'enum'        => [1, 2, 3, 4, 5],
+                        'description' => 'Statut : 1=Ouvert, 2=Envoyé, 3=Gagné, 4=Perdu, 5=Fermé, 6=Obsolète.',
+                        'enum'        => [1, 2, 3, 4, 5, 6],
                     ],
                     'limit' => [
                         'type'        => 'integer',

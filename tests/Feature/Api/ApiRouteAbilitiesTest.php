@@ -63,7 +63,8 @@ class ApiRouteAbilitiesTest extends TestCase
         $this->assertIsArray($spec, 'docs/openapi.json absent ou illisible : php artisan scramble:export');
 
         foreach ($this->tokenRoutes() as ['route' => $route]) {
-            if (str_starts_with($route->uri(), 'api/integrations')) {
+            // Intégrations internes, et connecteur MCP (/mcp/erp, docs/mcp.md) hors de l'API REST.
+            if (str_starts_with($route->uri(), 'api/integrations') || ! str_starts_with($route->uri(), 'api/')) {
                 continue;
             }
             $path = '/' . substr($route->uri(), strlen('api/'));

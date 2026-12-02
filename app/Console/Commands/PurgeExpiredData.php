@@ -39,6 +39,11 @@ class PurgeExpiredData extends Command
             });
         $this->line("email_logs (> 1 an) purgés : {$deleted}");
 
+        // 2 bis. Journal du connecteur IA (MCP) : paramètres d'appel et adresses IP.
+        $days = (int) config('mcp_erp.log_retention_days', 365);
+        $deleted = DB::table('mcp_calls')->where('created_at', '<', now()->subDays($days))->delete();
+        $this->line("mcp_calls (> {$days} j) purgés : {$deleted}");
+
         // 3. Enregistrements soft-deleted depuis > 90 jours — suppression définitive
         //    Fenêtre de 90 jours pour permettre une restauration d'urgence.
         //    Sauf ce qu'un enregistrement à conserver cite (ISO 19443, RecordRetention) :

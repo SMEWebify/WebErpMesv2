@@ -1561,6 +1561,13 @@ return [
                     'can'        => ['audit-access-log'],
                 ],
                 [
+                    'text'       => 'mcp_calls_trans_key',
+                    'url'        => 'admin/mcp-calls',
+                    'icon'       => 'fas fa-robot',
+                    'icon_color' => 'secondary',
+                    'can'        => ['audit-access-log'],
+                ],
+                [
                     'text'       => 'Tokens API',
                     'url'        => 'admin/api-tokens',
                     'icon'       => 'fas fa-key',

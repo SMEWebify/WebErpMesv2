@@ -1,0 +1,35 @@
+<?php
+
+// Connecteur IA (MCP, /mcp/erp) : écran Votre société → Connecteur IA (MCP).
+return [
+    'title'       => 'Connecteur IA (MCP)',
+    'intro'       => 'Appels reçus par le connecteur en lecture seule /mcp/erp (Claude Desktop, Claude Code ou autre client MCP), avec le jeton et l\'utilisateur. Les résultats partent vers l\'outil d\'IA de l\'utilisateur, pas vers le fournisseur réglé dans l\'ERP. Conservation : :days jours.',
+    'disabled'    => 'Le connecteur est désactivé (MCP_ERP_ENABLED=false) : aucun appel n\'est accepté.',
+    'endpoint'    => 'Adresse à donner au client MCP',
+    'token_hint'  => 'Jeton : Votre société → Tokens API, capacité « Connecteur IA (MCP), lecture seule ». Un jeton « toutes capacités » est refusé.',
+    'date'        => 'Date',
+    'user'        => 'Utilisateur',
+    'all_users'   => 'Tous les utilisateurs',
+    'token'       => 'Jeton',
+    'token_revoked' => '(révoqué)',
+    'method'      => 'Méthode',
+    'tool'        => 'Outil',
+    'all_tools'   => 'Tous les outils',
+    'arguments'   => 'Paramètres',
+    'rows'        => 'Lignes',
+    'duration'    => 'Durée (ms)',
+    'status'      => 'Statut',
+    'all_statuses' => 'Tous les statuts',
+    'statuses'    => [
+        'ok'      => 'Réussi',
+        'error'   => 'Erreur',
+        'denied'  => 'Refusé',
+        'limited' => 'Limite d\'appels',
+    ],
+    'ip'          => 'Adresse IP',
+    'from'        => 'Du',
+    'to'          => 'Au',
+    'filter'      => 'Filtrer',
+    'reset'       => 'Effacer les filtres',
+    'no_data'     => 'Aucun appel sur cette sélection.',
+];

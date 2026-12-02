@@ -85,5 +85,7 @@ class Kernel extends HttpKernel
         'audit.access'            => \App\Http\Middleware\LogReadAccess::class,
         'api.ability'             => \App\Http\Middleware\RequireTokenAbility::class,
         'idempotency'             => \App\Http\Middleware\EnsureIdempotency::class,
+        'mcp.token'               => \App\Http\Middleware\EnsureMcpToken::class,
+        'mcp.query-timeout'       => \App\Http\Middleware\LimitMcpQueryTime::class,
     ];
 }

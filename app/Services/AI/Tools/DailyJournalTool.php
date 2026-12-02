@@ -79,7 +79,7 @@ class DailyJournalTool
                 'validity_date'  => $o->validity_date
                     ? Carbon::parse($o->validity_date)->format('d/m/Y')
                     : null,
-                'url'            => url("/workflow/orders/{$o->id}"),
+                'url'            => ToolLinks::to("orders/{$o->id}"),
             ])->toArray(),
         ];
     }
@@ -113,7 +113,7 @@ class DailyJournalTool
                 'statut'  => $statuts[$d->statu] ?? "Statut {$d->statu}",
                 'client'  => $d->companie?->label,
                 'commande' => $d->Orders?->code,
-                'url'     => url("/deliverys/{$d->id}"),
+                'url'     => ToolLinks::to("deliverys/{$d->id}"),
             ])->toArray(),
         ];
     }
@@ -147,7 +147,7 @@ class DailyJournalTool
                 'statut'              => $statuts[$r->statu] ?? "Statut {$r->statu}",
                 'fournisseur'         => $r->companie?->label,
                 'delivery_note_number' => $r->delivery_note_number,
-                'url'                 => url("/purchases/receipt/{$r->id}"),
+                'url'                 => ToolLinks::to("purchases/receipt/{$r->id}"),
             ])->toArray(),
         ];
     }

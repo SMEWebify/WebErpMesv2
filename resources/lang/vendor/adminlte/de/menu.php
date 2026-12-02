@@ -143,6 +143,7 @@ return [
     'email_logs_trans_key'                     => 'E-Mail-Protokoll',
     'energy_consumption_trans_key'             => 'Energieverbrauch',
     'access_log_trans_key'                     => 'Zugriffsprotokoll',
+    'mcp_calls_trans_key'                      => 'KI-Konnektor (MCP)',
     'logs_view_trans_key'                      => 'Protokolle',
     'licence_trans_key'                        => 'Lizenz',
     'release_note_trans_key'                   => 'Versionshinweise',

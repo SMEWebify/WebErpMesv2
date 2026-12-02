@@ -91,6 +91,7 @@ Accept: application/json
 | `deliveries:read` | `GET /deliveries`, `GET /deliveries/{id}` | Livraisons |
 | `invoices:read` | `GET /invoices`, `GET /invoices/{id}` | Factures |
 | `energy:write` | `GET` et `POST /energy-consumptions` | Méthodes |
+| `mcp:read` | `POST /mcp/erp` (hors préfixe `/api`) : connecteur IA, voir [docs/mcp.md](mcp.md) | Celui de chaque outil (menus Commandes, Devis, Factures…) |
 
 L'écran peut proposer d'autres capacités, réservées à l'administration de l'instance : elles ne
 servent à aucune des routes de ce document et n'ont pas à être données à un jeton d'intégration.

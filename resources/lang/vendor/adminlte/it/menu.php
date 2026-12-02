@@ -143,6 +143,7 @@ return [
     'email_logs_trans_key'                     => 'Registro e-mail',
     'energy_consumption_trans_key'             => 'Consumo energetico',
     'access_log_trans_key'                     => 'Registro delle consultazioni',
+    'mcp_calls_trans_key'                      => 'Connettore IA (MCP)',
     'logs_view_trans_key'                      => 'Registro attività',
     'licence_trans_key'                        => 'Licenza',
     'release_note_trans_key'                   => 'Note di rilascio',

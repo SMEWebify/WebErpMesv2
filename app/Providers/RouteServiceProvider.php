@@ -79,5 +79,22 @@ class RouteServiceProvider extends ServiceProvider
 
             return Limit::perMinute(60)->by($key);
         });
+
+        // Connecteur MCP (/mcp/erp) : par jeton (déjà exigé par mcp.token), plus
+        // serré que l'API, un agent pouvant enchaîner les appels. Dépassement journalisé.
+        RateLimiter::for('mcp', function (Request $request) {
+            $token = $request->user()?->currentAccessToken();
+            $key = $token instanceof \Laravel\Sanctum\PersonalAccessToken
+                ? 'mcp-token:' . $token->getKey()
+                : 'mcp-ip:' . $request->ip();
+
+            return Limit::perMinute(max(1, (int) config('mcp_erp.rate_per_minute', 30)))
+                ->by($key)
+                ->response(function (Request $request, array $headers) {
+                    app(\App\Services\Mcp\McpCallLogger::class)->record($request, 'limited', error: 'Too Many Attempts.');
+
+                    return response()->json(['message' => 'Too Many Attempts.'], 429, $headers);
+                });
+        });
     }
 }

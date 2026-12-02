@@ -1,0 +1,35 @@
+<?php
+
+// AI connector (MCP, /mcp/erp): Your company → AI connector (MCP) screen.
+return [
+    'title'       => 'AI connector (MCP)',
+    'intro'       => 'Calls received by the read-only connector /mcp/erp (Claude Desktop, Claude Code or another MCP client), with the token and the user. Results go to the user\'s own AI tool, not to the provider set in the ERP. Kept for :days days.',
+    'disabled'    => 'The connector is disabled (MCP_ERP_ENABLED=false): no call is accepted.',
+    'endpoint'    => 'Address to give to the MCP client',
+    'token_hint'  => 'Token: Your company → API tokens, ability "AI connector (MCP), read only". An "all abilities" token is refused.',
+    'date'        => 'Date',
+    'user'        => 'User',
+    'all_users'   => 'All users',
+    'token'       => 'Token',
+    'token_revoked' => '(revoked)',
+    'method'      => 'Method',
+    'tool'        => 'Tool',
+    'all_tools'   => 'All tools',
+    'arguments'   => 'Parameters',
+    'rows'        => 'Rows',
+    'duration'    => 'Duration (ms)',
+    'status'      => 'Status',
+    'all_statuses' => 'All statuses',
+    'statuses'    => [
+        'ok'      => 'Succeeded',
+        'error'   => 'Error',
+        'denied'  => 'Refused',
+        'limited' => 'Rate limit',
+    ],
+    'ip'          => 'IP address',
+    'from'        => 'From',
+    'to'          => 'To',
+    'filter'      => 'Filter',
+    'reset'       => 'Clear filters',
+    'no_data'     => 'No call for this selection.',
+];

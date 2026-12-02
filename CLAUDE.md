@@ -164,7 +164,7 @@ et `ReadAloudButton.jsx` dans le lecteur d'e-mails de la GED. Tests : `tests/Fea
 | `php artisan ldap:import-users` | Importe les utilisateurs depuis l'Active Directory LDAP |
 | `php artisan rgpd:erase-contact` | Anonymise les données personnelles d'un contact |
 | `php artisan rgpd:export-contact` | Exporte les données personnelles d'un contact (droit d'accès RGPD) |
-| `php artisan rgpd:purge` | Purge tokens expirés, email_logs > 1 an, soft-deleted > 90j — sauf personnes et tiers cités par un visa / document / activité (anonymisés et conservés, `RecordRetention`) |
+| `php artisan rgpd:purge` | Purge tokens expirés, email_logs > 1 an, mcp_calls > 365 j, soft-deleted > 90j — sauf personnes et tiers cités par un visa / document / activité (anonymisés et conservés, `RecordRetention`) |
 | `php artisan wem:activitylog:clean [--dry-run]` | Purge `activity_log` selon la durée de chaque `log_name` (`config('activitylog.retention')`) : `access` 365 j, le reste jamais par défaut |
 | `php artisan hr:recompute-absence-days [--dry-run]` | Recalcule le coût en jours de toutes les demandes d'absence (à lancer une fois après migration des soldes de congés, et après tout changement du calendrier des jours fériés) |
 | `php artisan wem:files:import [--dry-run] [--skip-move]` | **À lancer une fois après déploiement.** Déplace `public/{file,photo,drawing,stl,svg,images/products}` vers `storage/app/private/legacy`, renseigne `disk/path/kind` des lignes `files` existantes, et convertit les colonnes CAO produit en fichiers attachés |
@@ -496,6 +496,32 @@ listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remp
   locale `/docs/api`. Ressources annotées `@mixin` (sinon avertissements). `ApiRouteAbilitiesTest` :
   chaque route au jeton a une capacité connue et décrite FR / EN, refuse capacité ou droit absents
   (routes sans paramètre), et figure dans `docs/openapi.json`.
+
+## Connecteur IA (MCP, lecture seule)
+
+`POST /mcp/erp` (`routes/ai.php`, chargé par `laravel/mcp`, **hors groupe web et hors préfixe de
+langue**) : Claude Desktop / Claude Code / autre client MCP lisent l'ERP avec les outils de
+l'assistant interne. Doc client : `docs/mcp.md`. `MCP_ERP_ENABLED` (vrai) : faux = route absente.
+- **Jeton** : `auth:sanctum` + `mcp.token` (`EnsureMcpToken`) = `PersonalAccessToken` portant
+  `mcp:read` **en toutes lettres** (jeton `*` et session refusés, 403 journalisé) + `api.ability:mcp:read`
+  (contrat de `ApiRouteAbilitiesTest`). Capacité `mcp:read` de `config/api_tokens.php`, permission nulle.
+- **Outils** : `App\Mcp\Servers\ErpReadServer::boot()` construit un `App\Mcp\Tools\RegistryTool` par
+  entrée de `ERPToolRegistry::definitions()` (déjà filtré par les menus) : un outil ajouté au registre
+  est exposé sans autre code. Schéma repris tel quel (`toArray()` surchargé), annotations `readOnlyHint`.
+  Exécution par `ERPToolRegistry::dispatch()` ; outil non proposé = « Tool not found » du paquet.
+- **Profil de données** (`App\Services\Mcp\McpDataProfile`, sur le **résultat**, à toute profondeur) :
+  clés `contact*` retirées sauf `AISettingsResolver::allowsPersonalData()`. Prix d'achat et remises
+  **exposés** comme à l'écran (décision du 2026-12-01). Le chat interne n'est pas filtré.
+- **Charge** : limiteur `mcp` par jeton (`MCP_RATE_PER_MINUTE`, 30, 429 journalisé),
+  `mcp.query-timeout` (`LimitMcpQueryTime` : `max_execution_time` MySQL / `max_statement_time`
+  MariaDB, `MCP_QUERY_TIMEOUT_MS` 5000), plafond de 500 lignes de `query`.
+- **Journal** `mcp_calls` (`McpCallLogger`, ne lève jamais) : jeton (sans FK), utilisateur, méthode,
+  outil, paramètres tronqués, lignes (`count` du résultat), durée, statut `ok | error | denied | limited`,
+  IP. Écran `admin/mcp-calls` (Blade, `audit-access-log`). Purge par `rgpd:purge` (`mcp_erp.log_retention_days`, 365).
+- `UniversalQueryTool` : refus de la liste blanche (`InvalidArgumentException`) expliqué au modèle ;
+  toute autre erreur (SQL, délai) = message générique, détail dans le log. Liens des outils par
+  `ToolLinks::to()` (préfixe de langue explicite ; les anciens `/workflow/...` menaient à un 404).
+- Tests : `tests/Feature/Mcp/ErpMcpServerTest.php` (vrais jetons Bearer).
 
 ## Base article : lecture / écriture (products-menu, products-edit)
 

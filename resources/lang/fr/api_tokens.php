@@ -26,6 +26,7 @@ return [
         'invoices:read'        => ['label' => 'Lire les factures', 'hint' => 'GET /invoices, /invoices/{id}'],
         'energy:write'         => ['label' => 'Relevés de consommation d\'énergie', 'hint' => 'GET / POST /energy-consumptions'],
         'integrations:manage'  => ['label' => 'Qonto / facturation électronique (interne)', 'hint' => '/integrations/qonto/*, /integrations/pdp/*'],
+        'mcp:read'             => ['label' => 'Connecteur IA (MCP), lecture seule', 'hint' => 'POST /mcp/erp — Claude Desktop, Claude Code… avec les droits du propriétaire'],
     ],
 
     'durations' => [

@@ -10,11 +10,14 @@ use App\Models\Workflow\Orders;
  */
 class OrderQueryTool
 {
-    /** Statuts commandes */
+    /** Statuts commandes (orders.statu, mêmes libellés que l'outil query) */
     private const STATUTS = [
-        1 => 'En cours',
-        2 => 'Terminée',
-        3 => 'Annulée',
+        1 => 'Ouverte',
+        2 => 'En cours',
+        3 => 'Livrée',
+        4 => 'Partiellement livrée',
+        5 => 'Stoppée',
+        6 => 'Annulée',
     ];
 
     /**
@@ -22,7 +25,7 @@ class OrderQueryTool
      *
      * @param  string|null  $client   Nom (ou partie) du client
      * @param  string|null  $code     Code commande (ex: CMD-2024-0042)
-     * @param  int|null     $statu    1=En cours, 2=Terminée, 3=Annulée
+     * @param  int|null     $statu    1-6, voir STATUTS
      * @param  int          $limit    Nombre max de résultats
      */
     public function search(
@@ -62,7 +65,7 @@ class OrderQueryTool
                 'validity_date' => $o->validity_date
                     ? \Carbon\Carbon::parse($o->validity_date)->format('d/m/Y')
                     : null,
-                'url'         => url("/workflow/orders/{$o->id}"),
+                'url'         => ToolLinks::to("orders/{$o->id}"),
             ])->toArray(),
         ];
     }
@@ -86,8 +89,8 @@ class OrderQueryTool
                     ],
                     'statu' => [
                         'type'        => 'integer',
-                        'description' => 'Statut : 1=En cours, 2=Terminée, 3=Annulée. Omettez pour tous les statuts.',
-                        'enum'        => [1, 2, 3],
+                        'description' => 'Statut : 1=Ouverte, 2=En cours, 3=Livrée, 4=Partiellement livrée, 5=Stoppée, 6=Annulée. Omettez pour tous les statuts.',
+                        'enum'        => [1, 2, 3, 4, 5, 6],
                     ],
                     'limit' => [
                         'type'        => 'integer',

@@ -261,8 +261,10 @@ class UniversalQueryTool
             // Mode liste
             return $this->runList($query, $input, $schema, $table);
 
-        } catch (Throwable $e) {
-            Log::warning('[AI:UniversalQueryTool] Erreur d\'exécution', [
+        } catch (\InvalidArgumentException $e) {
+            // Refus de la liste blanche (colonne, opérateur, relation…) : message écrit
+            // ici, sans SQL, utile au modèle pour corriger sa requête.
+            Log::warning('[AI:UniversalQueryTool] Requête refusée', [
                 'table' => $table,
                 'input' => $input,
                 'error' => $e->getMessage(),
@@ -271,6 +273,19 @@ class UniversalQueryTool
             return [
                 'error'   => 'Requête invalide : ' . $e->getMessage(),
                 'hint'    => 'Vérifie les noms de colonnes et les opérateurs. Utilise search_orders/search_invoices pour les cas simples.',
+            ];
+        } catch (Throwable $e) {
+            // Erreur de la base (délai dépassé, SQL…) : le message peut contenir la
+            // requête, il reste dans le journal.
+            Log::error('[AI:UniversalQueryTool] Erreur d\'exécution', [
+                'table' => $table,
+                'input' => $input,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'error'   => 'La requête n\'a pas pu être exécutée (erreur de la base ou délai dépassé).',
+                'hint'    => 'Simplifie la requête : moins de lignes, une période plus courte ou un filtre de plus.',
             ];
         }
     }

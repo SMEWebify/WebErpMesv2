@@ -1307,6 +1307,9 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
             Route::get('/json/list',   [\App\Http\Controllers\Admin\AccessLogController::class, 'list'])->name('json.list');
             Route::get('/export.csv',  [\App\Http\Controllers\Admin\AccessLogController::class, 'export'])->name('export');
         });
+        // Journal du connecteur IA (MCP, /mcp/erp) : même droit que le journal des consultations.
+        Route::get('/mcp-calls', [\App\Http\Controllers\Admin\McpCallLogController::class, 'index'])
+            ->middleware(['auth', 'permission:audit-access-log'])->name('admin.mcp-calls.index');
 
         Route::get('/logs-view', 'App\Http\Controllers\Admin\FactoryController@logsView')->middleware(['auth'])->name('admin.logs.view');
         Route::get('/logs-viewer/json/meta', 'App\Http\Controllers\Admin\LogsViewerController@meta')->withoutMiddleware('permission:your-company-menu')->middleware(['auth'])->name('admin.logs-viewer.json.meta');

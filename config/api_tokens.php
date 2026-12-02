@@ -40,6 +40,9 @@ return [
         'energy:write'    => ['permission' => 'methods-menu', 'legacy' => false],
         // Interne : routes Qonto / PDP (doublons des écrans), réservées à l'administration.
         'integrations:manage' => ['permission' => 'your-company-menu', 'legacy' => false],
+        // Connecteur MCP (/mcp/erp) : outils filtrés un à un par les permissions de menu
+        // (ERPToolRegistry). Jamais accordée par « * » : EnsureMcpToken l'exige en toutes lettres.
+        'mcp:read'        => ['permission' => null, 'legacy' => false],
     ],
 
     /*

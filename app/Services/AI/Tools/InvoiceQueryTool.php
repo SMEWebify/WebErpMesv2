@@ -74,7 +74,7 @@ class InvoiceQueryTool
                     ? Carbon::parse($inv->due_date)->isPast() && $inv->statu < 5
                     : false,
                 'created_at'        => $inv->created_at?->format('d/m/Y'),
-                'url'               => url("/workflow/invoices/{$inv->id}"),
+                'url'               => ToolLinks::to("invoices/{$inv->id}"),
             ])->toArray(),
         ];
     }
