@@ -9,7 +9,7 @@
 @section('content')
 
 {{-- Date de révision écrite à la main : à changer à chaque modification du contenu. --}}
-@php($revisedAt = '27/11/2026')
+@php($revisedAt = '02/12/2026')
 
 <div class="float-end">
     <img src="/{{ config('branding.logo_img') }}" alt="{{ config('branding.logo_alt') }}" class="brand-image shadow ms-2">
@@ -312,6 +312,12 @@
                 <td>France</td>
             </tr>
             <tr>
+                <td>Mistral AI <em>(optionnel)</em></td>
+                <td>Mêmes fonctions d'IA, hors transcription des mémos vocaux (un modèle installé chez l'entreprise avec Ollama n'est pas un sous-traitant : rien ne sort de son réseau)</td>
+                <td>Texte saisi ou dicté (noms et coordonnées compris pour la dictée de piste, si autorisée)</td>
+                <td>Union européenne</td>
+            </tr>
+            <tr>
                 <td>DocuSign <em>(optionnel)</em></td>
                 <td>Signature électronique des devis et des dérogations</td>
                 <td>Document à signer, nom et e-mail du signataire</td>
@@ -593,6 +599,7 @@
             <tr><td>S3-compatible object storage <em>(optional)</em></td><td>Storage of uploaded files or backups</td><td>Uploaded files, backups</td><td>Depends on the chosen provider and region</td></tr>
             <tr><td>Anthropic (Claude) <em>(optional)</em></td><td>AI features: assistant, quote, order and lead dictation, text rewriting, reading receipts and drawing dimensions, site visit reports</td><td>Text typed or dictated (names and contact details included for lead dictation, if allowed), image of the receipt or of the drawing area concerned</td><td>United States</td></tr>
             <tr><td>OVHcloud AI Endpoints <em>(optional)</em></td><td>Same AI features, plus voice memo transcription</td><td>Typed text, image, audio recording (not kept by the application)</td><td>France</td></tr>
+            <tr><td>Mistral AI <em>(optional)</em></td><td>Same AI features, except voice memo transcription (a model installed on the company's premises with Ollama is not a processor: nothing leaves its network)</td><td>Text typed or dictated (names and contact details included for lead dictation, if allowed)</td><td>European Union</td></tr>
             <tr><td>DocuSign <em>(optional)</em></td><td>Electronic signature of quotes and deviation requests</td><td>Document to sign, signer name and email</td><td>Depends on the DocuSign account (EU or United States)</td></tr>
             <tr><td>Microsoft 365 / SharePoint <em>(optional)</em></td><td>Copy of document management files</td><td>Uploaded files (never the employee file or expense reports)</td><td>Depends on the company's Microsoft tenant</td></tr>
             <tr><td>Certified e-invoicing platform (PDP) <em>(optional)</em></td><td>Electronic invoicing (sending and receiving)</td><td>Invoices, identity and contact details of the parties</td><td>Depends on the chosen platform</td></tr>

@@ -28,7 +28,7 @@ class AISettingsResolver
     private const CACHE_TTL = 60;
 
     /** Providers OpenAI-compatibles câblés (clé = valeur de ai_settings.provider). */
-    public const OPENAI_COMPATIBLE = ['ovh'];
+    public const OPENAI_COMPATIBLE = ['ovh', 'mistral', 'ollama'];
 
     /**
      * @return array{

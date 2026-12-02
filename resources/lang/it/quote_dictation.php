@@ -35,6 +35,8 @@ return [
     'badge_title' => 'Riga proposta dall\'IA a partire da una dettatura, poi convalidata',
     'privacy_claude' => 'Il testo viene inviato ad Anthropic (Claude, fuori dall\'Unione europea) per proporre le righe.',
     'privacy_ovh' => 'Il testo viene inviato a OVHcloud (Francia) per proporre le righe.',
+    'privacy_mistral' => 'Il testo viene inviato a Mistral AI (Unione europea) per proporre le righe.',
+    'privacy_ollama' => 'Il testo viene elaborato dal server Ollama dell\'azienda per proporre le righe: non esce dalla rete.',
     'privacy_audio' => 'L\'audio viene trascritto da OVHcloud (Francia), poi eliminato.',
     'privacy_browser' => 'La dettatura è elaborata dal browser (con Chrome, dai server di Google).',
 

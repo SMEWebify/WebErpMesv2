@@ -929,6 +929,12 @@ d'IA est configuré (`QuoteDictation::isAvailable()`). `components/quotes/QuoteD
   `resources/js/tests/lib/leadDictation.test.js`.
 - **Appel IA commun** `App\Services\AI\DirectTextCompletion` (Claude ou API compatible OpenAI,
   sans outils, aucune consommation enregistrée). Indisponible / en échec → 502 avec message.
+- **Fournisseurs** (Intégrations → IA) : Claude, et compatibles OpenAI `AISettingsResolver::OPENAI_COMPATIBLE`
+  = OVH, **Mistral AI** (clé obligatoire, refus à l'enregistrement sans clé) et **Ollama** (installé chez le
+  client, sans clé, URL par défaut `http://127.0.0.1:11434/v1`, délai 180 s). Un fournisseur ajouté : entrée
+  dans `config/ai.php`, `AISettingsController::PROVIDERS`, textes `privacy_{fournisseur}` des dictées
+  (`quote_dictation`, `lead_dictation`, choisis par fournisseur) et ligne de `/rgpd-policy` s'il est sous-traitant.
+  Transcription vocale (Whisper) : toujours la clé OVH. Tests : `tests/Feature/AI/MistralOllamaProviderTest.php`.
 - **« Réécrire sans fautes »** (`App\Services\AI\TextRewriter`, route `ai.rewrite`, throttle 30/min) :
   proposition avant / après, l'utilisateur choisit de la reprendre. Désignation du tiroir de ligne
   (`components/ai/RewriteButton.jsx`) et `<x-FormTextareaComment :rewrite="true" :max-length="…">`

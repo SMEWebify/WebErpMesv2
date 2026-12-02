@@ -104,7 +104,8 @@ export default function LeadDictationModal({ endpoints, trans: t = {}, onClose }
     }));
 
     const locked = busy !== null || voice.recording;
-    const privacy = t.provider === 'claude' ? t.privacy_claude : t.privacy_ovh;
+    // Texte propre au provider actif (claude, ovh, mistral, ollama).
+    const privacy = t[`privacy_${t.provider}`] ?? t.privacy_ovh;
     const candidates = draft?.candidates ?? [];
     const newCompany = draft && !draft.companies_id;
     const newContact = draft && !draft.companies_contacts_id;

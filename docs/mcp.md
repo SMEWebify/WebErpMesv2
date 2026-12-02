@@ -95,6 +95,36 @@ l'en-tête. Redémarrer Claude Desktop après la modification.
 **Autre client** : transport « Streamable HTTP », méthode `POST`, en-tête
 `Authorization: Bearer <jeton>`.
 
+### IA installée chez l'entreprise (rien ne sort du réseau)
+
+Avec un modèle qui tourne sur une machine de l'entreprise (par exemple via
+[Ollama](https://ollama.com)), les réponses de l'ERP ne quittent pas le réseau. Il faut un client
+de conversation qui parle MCP et accepte un en-tête :
+
+- **LM Studio** : fichier `mcp.json` (onglet Programme → Installer → Modifier `mcp.json`) :
+
+  ```json
+  {
+    "mcpServers": {
+      "erp": {
+        "url": "https://erp.example.com/mcp/erp",
+        "headers": { "Authorization": "Bearer 12|k3Jf9sQe7XyZ0aBcDeFgHiJkLmNoPqRsTuVwXyZ1" }
+      }
+    }
+  }
+  ```
+
+- **Open WebUI** (avec Ollama) : Réglages → Outils externes → ajouter un serveur MCP
+  (Streamable HTTP), adresse `https://erp.example.com/mcp/erp`, authentification Bearer avec le jeton.
+
+> ⚠️ Écrans et versions de ces logiciels susceptibles d'avoir changé : à vérifier sur la version
+> installée. Choisir un modèle qui **sait appeler des outils** (qwen2.5, llama3.1, mistral-nemo…)
+> et une machine équipée d'une carte graphique : un petit modèle sur un poste ordinaire répond
+> lentement et choisit mal ses outils. Faire un essai sur la démo avant de le proposer.
+
+Pour l'assistant **intégré** à l'ERP (sans client MCP), le même modèle local se choisit dans
+Votre société → Intégrations → IA, fournisseur « Ollama ».
+
 ## Limites et refus
 
 | Situation | Réponse |
@@ -108,7 +138,9 @@ l'en-tête. Redémarrer Claude Desktop après la modification.
 ## Suivi
 
 Chaque appel est enregistré : outil, paramètres (tronqués), nombre de lignes, durée, statut,
-jeton, utilisateur et adresse IP. Les refus et les dépassements de limite le sont aussi.
+jeton, utilisateur et adresse IP. Les refus de capacité (`403`) et les dépassements de limite
+(`429`) le sont aussi ; un jeton inconnu ou expiré (`401`) est refusé avant d'atteindre le
+connecteur et n'y figure pas.
 L'écran **Votre société → Connecteur IA (MCP)** permet de le consulter (droit « Journal des
 consultations »). Les lignes sont conservées 365 jours, puis supprimées par la purge
 hebdomadaire `rgpd:purge`.

@@ -35,6 +35,8 @@ return [
     'badge_title' => 'Von der KI aus einem Diktat vorgeschlagene, dann bestätigte Position',
     'privacy_claude' => 'Der Text wird an Anthropic (Claude, außerhalb der Europäischen Union) gesendet, um die Positionen vorzuschlagen.',
     'privacy_ovh' => 'Der Text wird an OVHcloud (Frankreich) gesendet, um die Positionen vorzuschlagen.',
+    'privacy_mistral' => 'Der Text wird an Mistral AI (Europäische Union) gesendet, um die Positionen vorzuschlagen.',
+    'privacy_ollama' => 'Der Text wird vom Ollama-Server des Unternehmens verarbeitet, um die Positionen vorzuschlagen: Er verlässt das Netzwerk nicht.',
     'privacy_audio' => 'Das Audio wird von OVHcloud (Frankreich) transkribiert und danach gelöscht.',
     'privacy_browser' => 'Das Diktat wird vom Browser verarbeitet (unter Chrome von den Servern von Google).',
 

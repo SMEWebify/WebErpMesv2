@@ -42,6 +42,28 @@ return [
             'timeout'       => (int) env('AI_OVH_TIMEOUT', 60),
         ],
 
+        // Mistral AI (La Plateforme) — API compatible OpenAI, clé obligatoire.
+        // Modèles « small » et plus : function calling pris en charge.
+        'mistral' => [
+            'api_key'       => env('MISTRAL_API_KEY'),
+            'base_url'      => env('MISTRAL_API_URL', 'https://api.mistral.ai/v1'),
+            'default_model' => env('AI_MISTRAL_MODEL', 'mistral-small-latest'),
+            'max_tokens'    => (int) env('AI_MISTRAL_MAX_TOKENS', 2048),
+            'timeout'       => (int) env('AI_MISTRAL_TIMEOUT', 60),
+        ],
+
+        // Ollama installé chez le client (API compatible OpenAI sous /v1) : rien
+        // ne sort du réseau. Sans clé. Le modèle doit savoir appeler des outils
+        // (llama3.1, qwen2.5, mistral-nemo…) et la machine doit être assez
+        // puissante : délai par défaut plus long.
+        'ollama' => [
+            'api_key'       => env('OLLAMA_API_KEY'),
+            'base_url'      => env('OLLAMA_URL', 'http://127.0.0.1:11434/v1'),
+            'default_model' => env('AI_OLLAMA_MODEL', 'qwen2.5:7b'),
+            'max_tokens'    => (int) env('AI_OLLAMA_MAX_TOKENS', 2048),
+            'timeout'       => (int) env('AI_OLLAMA_TIMEOUT', 180),
+        ],
+
         'python_ml' => [
             // Mode 'http'    → appel FastAPI (cible à terme)
             // Mode 'command' → exécution script local (mode actuel pré-commandes)

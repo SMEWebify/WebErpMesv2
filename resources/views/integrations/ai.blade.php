@@ -40,6 +40,8 @@
                         @endif
                         @if($has_key)
                             <span class="badge text-bg-info ms-1">Clé configurée</span>
+                        @elseif($active === 'ollama')
+                            <span class="badge text-bg-secondary ms-1" title="Serveur Ollama installé chez vous : pas de clé.">Sans clé</span>
                         @elseif(! $providers[$active]['key_required'])
                             <span class="badge text-bg-secondary ms-1" title="Fonctionne sans clé, avec un débit fortement limité.">Accès anonyme</span>
                         @else
@@ -71,6 +73,10 @@
                                 <strong>OVHcloud AI Endpoints</strong> : modèles open source hébergés en France
                                 (données hors des États-Unis). Choisissez un modèle marqué
                                 <em>Function Calling</em> au catalogue OVH, sinon l'assistant ne peut pas interroger l'ERP.
+                                <strong>Mistral AI</strong> : modèles de Mistral (société française), clé obligatoire.
+                                <strong>Ollama</strong> : modèle installé sur une machine de l'entreprise, rien ne sort
+                                du réseau ; choisir un modèle qui sait appeler des outils (qwen2.5, llama3.1, mistral-nemo…)
+                                et prévoir une machine puissante, sinon les réponses sont lentes et moins justes.
                                 Changer de provider sans saisir de clé efface la clé précédente.
                             </small>
                         </div>
@@ -87,7 +93,7 @@
                                    name="api_key"
                                    class="form-control"
                                    autocomplete="off"
-                                   placeholder="{{ $has_key ? '••••••••••••••••' : ($active === 'ovh' ? 'Jeton AI Endpoints (facultatif)' : 'sk-ant-...') }}">
+                                   placeholder="{{ $has_key ? '••••••••••••••••' : match ($active) { 'ovh' => 'Jeton AI Endpoints (facultatif)', 'mistral' => 'Clé La Plateforme', 'ollama' => 'Aucune (sauf serveur protégé)', default => 'sk-ant-...' } }}">
                             <small class="form-text text-muted">
                                 Chiffrée au repos avec la clé <code>APP_KEY</code> de Laravel.
                                 Ne sera jamais renvoyée en clair dans une réponse HTTP.
@@ -172,7 +178,8 @@
                             analysés. Aujourd'hui : <strong>dictée d'une piste</strong> (société et contact reconnus dans
                             la dictée). Vérifiez que le provider convient à votre registre des traitements :
                             <strong>Anthropic Claude</strong> traite les données hors de l'Union européenne ;
-                            <strong>OVHcloud</strong> les traite en France. Changer de provider retire l'autorisation.
+                            <strong>OVHcloud</strong> les traite en France ; <strong>Mistral AI</strong> dans l'Union
+                            européenne ; avec <strong>Ollama</strong> elles restent sur votre machine. Changer de provider retire l'autorisation.
                             Sans elle, ces fonctions sont masquées ; les autres (dictée de devis et de commande,
                             assistant, compte rendu de visite, justificatifs) ne changent pas.
                         </small>
