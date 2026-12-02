@@ -32,10 +32,7 @@ return [
     'created' => 'Piste créée à partir de la dictée.',
     'created_comment' => 'Société créée depuis la dictée d\'une piste : adresse et identifiants à compléter.',
     'default_source' => 'Téléphone',
-    'privacy_claude' => 'Le texte, noms et coordonnées compris, est envoyé à Anthropic (Claude, hors Union européenne) pour préparer la fiche.',
-    'privacy_ovh' => 'Le texte, noms et coordonnées compris, est envoyé à OVHcloud (France) pour préparer la fiche.',
-    'privacy_mistral' => 'Le texte, noms et coordonnées compris, est envoyé à Mistral AI (Union européenne) pour préparer la fiche.',
-    'privacy_ollama' => 'Le texte, noms et coordonnées compris, est traité par le serveur Ollama de l\'entreprise pour préparer la fiche : il ne sort pas du réseau.',
+    'privacy_text' => 'Le texte, noms et coordonnées compris, est :destination pour préparer la fiche.',
 
     'unavailable' => 'La dictée d\'une piste demande un fournisseur d\'IA et l\'autorisation d\'envoyer des données personnelles (Intégrations → IA).',
     'empty_text' => 'Dictez ou saisissez d\'abord la demande.',

@@ -33,10 +33,7 @@ return [
     'created' => ':count ligne(s) créée(s) à partir de la dictée',
     'badge' => 'IA',
     'badge_title' => 'Ligne proposée par l\'IA à partir d\'une dictée, puis validée',
-    'privacy_claude' => 'Le texte est envoyé à Anthropic (Claude, hors Union européenne) pour proposer les lignes.',
-    'privacy_ovh' => 'Le texte est envoyé à OVHcloud (France) pour proposer les lignes.',
-    'privacy_mistral' => 'Le texte est envoyé à Mistral AI (Union européenne) pour proposer les lignes.',
-    'privacy_ollama' => 'Le texte est traité par le serveur Ollama de l\'entreprise pour proposer les lignes : il ne sort pas du réseau.',
+    'privacy_text' => 'Le texte est :destination pour proposer les lignes.',
     'privacy_audio' => 'L\'audio est transcrit par OVHcloud (France), puis supprimé.',
     'privacy_browser' => 'La dictée est traitée par le navigateur (sous Chrome, par les serveurs de Google).',
 

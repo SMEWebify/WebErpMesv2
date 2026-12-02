@@ -33,10 +33,7 @@ return [
     'created' => ':count line(s) created from the dictation',
     'badge' => 'AI',
     'badge_title' => 'Line proposed by the AI from a dictation, then validated',
-    'privacy_claude' => 'The text is sent to Anthropic (Claude, outside the European Union) to propose the lines.',
-    'privacy_ovh' => 'The text is sent to OVHcloud (France) to propose the lines.',
-    'privacy_mistral' => 'The text is sent to Mistral AI (European Union) to propose the lines.',
-    'privacy_ollama' => 'The text is processed by the company\'s Ollama server to propose the lines: it does not leave the network.',
+    'privacy_text' => 'The text is :destination to propose the lines.',
     'privacy_audio' => 'The audio is transcribed by OVHcloud (France), then deleted.',
     'privacy_browser' => 'Dictation is handled by the browser (on Chrome, by Google servers).',
 

@@ -622,7 +622,7 @@ $lossDialog = app(\App\Services\Workflow\LossReasonRecorder::class)->dialog($Quo
                 'lines'           => __('sales_lines'),
                 'equipment_tags'  => __('equipment_tags'),
                 'quote_margin'    => __('quote_margin'),
-                'quote_dictation' => __('quote_dictation') + ['provider' => $quoteDictation->provider(), 'locale' => app()->getLocale()],
+                'quote_dictation' => __('quote_dictation') + ['privacy' => \App\Services\AI\AISettingsResolver::privacyNotice('quote_dictation.privacy_text', $quoteDictation->provider()), 'locale' => app()->getLocale()],
                 'ai_text'         => __('ai_text'),
                 'dpgf'            => __('dpgf') + ['max_rows' => config('dpgf.max_rows')],
                 'configurators'   => \App\Services\Configurators\ConfiguratorScreen::trans('quote'),

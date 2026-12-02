@@ -40,9 +40,9 @@
                         @endif
                         @if($has_key)
                             <span class="badge text-bg-info ms-1">Clé configurée</span>
-                        @elseif($active === 'ollama')
-                            <span class="badge text-bg-secondary ms-1" title="Serveur Ollama installé chez vous : pas de clé.">Sans clé</span>
-                        @elseif(! $providers[$active]['key_required'])
+                        @elseif($providers[$active]['key'] === 'none')
+                            <span class="badge text-bg-secondary ms-1" title="Serveur installé chez vous : pas de clé.">Sans clé</span>
+                        @elseif($providers[$active]['key'] === 'anonymous')
                             <span class="badge text-bg-secondary ms-1" title="Fonctionne sans clé, avec un débit fortement limité.">Accès anonyme</span>
                         @else
                             <span class="badge text-bg-danger ms-1">Clé manquante</span>
@@ -93,7 +93,7 @@
                                    name="api_key"
                                    class="form-control"
                                    autocomplete="off"
-                                   placeholder="{{ $has_key ? '••••••••••••••••' : match ($active) { 'ovh' => 'Jeton AI Endpoints (facultatif)', 'mistral' => 'Clé La Plateforme', 'ollama' => 'Aucune (sauf serveur protégé)', default => 'sk-ant-...' } }}">
+                                   placeholder="{{ $has_key ? '••••••••••••••••' : $providers[$active]['key_placeholder'] }}">
                             <small class="form-text text-muted">
                                 Chiffrée au repos avec la clé <code>APP_KEY</code> de Laravel.
                                 Ne sera jamais renvoyée en clair dans une réponse HTTP.

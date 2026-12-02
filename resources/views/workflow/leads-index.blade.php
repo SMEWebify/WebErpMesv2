@@ -87,7 +87,7 @@ if ($leadDictation->isAvailable()) {
     }
     // Textes du micro repris de la dictée de devis, le reste propre à la piste.
     $trans['lead_dictation'] = array_merge(__('quote_dictation'), __('lead_dictation'), [
-        'provider' => $leadDictation->provider(),
+        'privacy'  => \App\Services\AI\AISettingsResolver::privacyNotice('lead_dictation.privacy_text', $leadDictation->provider()),
         'locale'   => app()->getLocale(),
     ]);
 }

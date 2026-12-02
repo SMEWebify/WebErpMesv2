@@ -158,4 +158,25 @@ class MistralOllamaProviderTest extends TestCase
         $this->admin()->postJson(route('admin.integrations.ai.test'))
             ->assertJson(['ok' => true, 'message' => 'Connexion réussie.']);
     }
+
+    /** Chaque provider a sa destination dans chaque langue des dictées : jamais le texte d'un autre. */
+    public function test_every_provider_has_a_privacy_notice_in_every_dictation_language(): void
+    {
+        $providers = ['claude', ...AISettingsResolver::OPENAI_COMPATIBLE];
+        $notices = ['quote_dictation' => ['fr', 'en', 'de', 'it'], 'lead_dictation' => ['fr', 'en']];
+
+        foreach ($notices as $file => $locales) {
+            foreach ($locales as $locale) {
+                app()->setLocale($locale);
+                foreach ($providers as $provider) {
+                    $this->assertTrue(trans()->hasForLocale("ai_providers.destination.{$provider}", $locale), "{$locale} : {$provider}");
+                    $notice = AISettingsResolver::privacyNotice("{$file}.privacy_text", $provider);
+                    $this->assertStringNotContainsString(':destination', $notice);
+                }
+            }
+        }
+
+        app()->setLocale('fr');
+        $this->assertStringContainsString('Mistral AI', AISettingsResolver::privacyNotice('quote_dictation.privacy_text', 'mistral'));
+    }
 }

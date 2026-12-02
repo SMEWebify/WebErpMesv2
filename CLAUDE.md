@@ -932,8 +932,10 @@ d'IA est configuré (`QuoteDictation::isAvailable()`). `components/quotes/QuoteD
 - **Fournisseurs** (Intégrations → IA) : Claude, et compatibles OpenAI `AISettingsResolver::OPENAI_COMPATIBLE`
   = OVH, **Mistral AI** (clé obligatoire, refus à l'enregistrement sans clé) et **Ollama** (installé chez le
   client, sans clé, URL par défaut `http://127.0.0.1:11434/v1`, délai 180 s). Un fournisseur ajouté : entrée
-  dans `config/ai.php`, `AISettingsController::PROVIDERS`, textes `privacy_{fournisseur}` des dictées
-  (`quote_dictation`, `lead_dictation`, choisis par fournisseur) et ligne de `/rgpd-policy` s'il est sous-traitant.
+  dans `config/ai.php` (modèle et URL par défaut, seule source), `AISettingsController::PROVIDERS` (libellé,
+  `key` = required | anonymous | none, `key_placeholder`), `ai_providers.destination.{fournisseur}` dans chaque
+  langue (phrase de confidentialité des dictées, `privacy_text` + `AISettingsResolver::privacyNotice()`, construite
+  côté serveur) et ligne de `/rgpd-policy` s'il est sous-traitant.
   Transcription vocale (Whisper) : toujours la clé OVH. Tests : `tests/Feature/AI/MistralOllamaProviderTest.php`.
 - **« Réécrire sans fautes »** (`App\Services\AI\TextRewriter`, route `ai.rewrite`, throttle 30/min) :
   proposition avant / après, l'utilisateur choisit de la reprendre. Désignation du tiroir de ligne

@@ -119,6 +119,16 @@ class AISettingsResolver
     }
 
     /**
+     * Phrase « où part le texte » d'une fonction d'IA pour ce provider :
+     * `$key` (ex. `quote_dictation.privacy_text`) porte `:destination`, rempli
+     * par `ai_providers.destination.{provider}`.
+     */
+    public static function privacyNotice(string $key, string $provider): string
+    {
+        return __($key, ['destination' => __("ai_providers.destination.{$provider}")]);
+    }
+
+    /**
      * L'entreprise autorise l'envoi de données personnelles de tiers (noms,
      * e-mails, téléphones) au provider configuré. Faux sans ligne en base : une
      * instance réglée par le seul .env n'a rien autorisé.

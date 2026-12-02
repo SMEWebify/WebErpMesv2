@@ -22,13 +22,19 @@ use Throwable;
  */
 class AISettingsController extends Controller
 {
-    /** Providers connus. Seuls ceux marqués enabled=true sont sélectionnables. */
+    /**
+     * Providers connus. Seuls ceux marqués enabled=true sont sélectionnables.
+     * Modèle et URL par défaut : lus dans config/ai.php (`providers()`), sauf
+     * ceux écrits ici (Claude : racine de l'API ; OpenAI : pas encore en config).
+     * key : `required` (clé obligatoire), `anonymous` (sans clé, débit limité),
+     * `none` (serveur installé chez le client, pas de clé).
+     */
     private const PROVIDERS = [
-        'claude'  => ['label' => 'Anthropic Claude', 'enabled' => true,  'default_model' => 'claude-haiku-4-5-20251001', 'key_required' => true,  'base_url' => 'https://api.anthropic.com'],
-        'ovh'     => ['label' => 'OVHcloud AI Endpoints (hébergé en France)', 'enabled' => true, 'default_model' => 'Mistral-Small-3.2-24B-Instruct-2506', 'key_required' => false, 'base_url' => 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1'],
-        'openai'  => ['label' => 'OpenAI (GPT-4o…)', 'enabled' => false, 'default_model' => 'gpt-4o-mini', 'key_required' => true, 'base_url' => ''],
-        'mistral' => ['label' => 'Mistral AI (La Plateforme, Union européenne)', 'enabled' => true, 'default_model' => 'mistral-small-latest', 'key_required' => true, 'base_url' => 'https://api.mistral.ai/v1'],
-        'ollama'  => ['label' => 'Ollama (installé chez vous, rien ne sort du réseau)', 'enabled' => true, 'default_model' => 'qwen2.5:7b', 'key_required' => false, 'base_url' => 'http://127.0.0.1:11434/v1'],
+        'claude'  => ['label' => 'Anthropic Claude', 'enabled' => true, 'key' => 'required', 'key_placeholder' => 'sk-ant-...', 'base_url' => 'https://api.anthropic.com'],
+        'ovh'     => ['label' => 'OVHcloud AI Endpoints (hébergé en France)', 'enabled' => true, 'key' => 'anonymous', 'key_placeholder' => 'Jeton AI Endpoints (facultatif)'],
+        'openai'  => ['label' => 'OpenAI (GPT-4o…)', 'enabled' => false, 'key' => 'required', 'key_placeholder' => 'sk-...', 'default_model' => 'gpt-4o-mini', 'base_url' => ''],
+        'mistral' => ['label' => 'Mistral AI (La Plateforme, Union européenne)', 'enabled' => true, 'key' => 'required', 'key_placeholder' => 'Clé La Plateforme'],
+        'ollama'  => ['label' => 'Ollama (installé chez vous, rien ne sort du réseau)', 'enabled' => true, 'key' => 'none', 'key_placeholder' => 'Aucune (sauf serveur protégé)'],
     ];
 
     public function __construct(private readonly AISettingsResolver $resolver) {}
@@ -41,7 +47,7 @@ class AISettingsController extends Controller
 
         return view('integrations.ai', [
             'setting'       => $setting,
-            'providers'     => self::PROVIDERS,
+            'providers'     => $this->providers(),
             'source'        => $resolved['source'],           // 'db' | 'env'
             'active'        => $resolved['provider'],
             'env_key_set'   => $resolved['provider'] === 'claude' && $envKey !== '',
@@ -84,7 +90,7 @@ class AISettingsController extends Controller
         // Provider compatible OpenAI à clé obligatoire (Mistral) : ni saisie, ni clé
         // gardée, ni clé du .env → refus, plutôt qu'un 401 à la première question.
         $provider = $validated['provider'];
-        if ($provider !== 'claude' && self::PROVIDERS[$provider]['key_required']
+        if ($provider !== 'claude' && self::PROVIDERS[$provider]['key'] === 'required'
             && empty($validated['api_key']) && empty($setting->api_key)
             && empty(config("ai.providers.{$provider}.api_key"))) {
             return back()->withErrors(['api_key' => 'Ce provider exige une clé API.'])->withInput();
@@ -120,6 +126,15 @@ class AISettingsController extends Controller
             ->with('success', $withdrawn
                 ? 'Configuration IA enregistrée. L\'autorisation d\'envoyer des données personnelles a été retirée avec le changement de provider : redonnez-la si le nouveau provider convient.'
                 : 'Configuration IA enregistrée.');
+    }
+
+    /** PROVIDERS complétés du modèle et de l'URL par défaut de config/ai.php. */
+    private function providers(): array
+    {
+        return collect(self::PROVIDERS)->map(fn (array $info, string $key) => $info + [
+            'default_model' => (string) config("ai.providers.{$key}.default_model", ''),
+            'base_url'      => (string) config("ai.providers.{$key}.base_url", ''),
+        ])->all();
     }
 
     /**
@@ -249,7 +264,7 @@ class AISettingsController extends Controller
 
             return response()->json([
                 'ok'      => true,
-                'message' => empty($config['api_key']) && $config['provider'] === 'ovh'
+                'message' => empty($config['api_key']) && self::PROVIDERS[$config['provider']]['key'] === 'anonymous'
                     ? 'Connexion réussie (accès anonyme, débit limité).'
                     : 'Connexion réussie.',
                 'model'   => $data['model'] ?? $config['model'],

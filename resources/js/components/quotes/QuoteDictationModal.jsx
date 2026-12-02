@@ -86,8 +86,8 @@ export default function QuoteDictationModal({ endpoints, units = [], trans: t = 
 
     const kept = toPayload(drafts).length;
     const locked = busy !== null || voice.recording;
-    // Texte propre au provider actif (claude, ovh, mistral, ollama).
-    const privacy = t[`privacy_${t.provider}`] ?? t.privacy_ovh;
+    // Phrase déjà choisie par le serveur selon le provider actif (AISettingsResolver::privacyNotice).
+    const privacy = t.privacy;
 
     return (
         <div className="modal fade show d-block" tabIndex="-1" style={{ background: 'rgba(0,0,0,.5)' }}>

@@ -32,10 +32,7 @@ return [
     'created' => 'Lead created from the dictation.',
     'created_comment' => 'Company created from a dictated lead: address and identifiers to be completed.',
     'default_source' => 'Phone',
-    'privacy_claude' => 'The text, names and contact details included, is sent to Anthropic (Claude, outside the European Union) to prepare the record.',
-    'privacy_ovh' => 'The text, names and contact details included, is sent to OVHcloud (France) to prepare the record.',
-    'privacy_mistral' => 'The text, names and contact details included, is sent to Mistral AI (European Union) to prepare the record.',
-    'privacy_ollama' => 'The text, names and contact details included, is processed by the company\'s Ollama server to prepare the record: it does not leave the network.',
+    'privacy_text' => 'The text, names and contact details included, is :destination to prepare the record.',
 
     'unavailable' => 'Dictating a lead requires an AI provider and the permission to send personal data (Integrations → AI).',
     'empty_text' => 'First dictate or type the request.',

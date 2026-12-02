@@ -491,7 +491,7 @@ if (!$orderHasInvoicedLines) {
               data-order-type="{{ $Order->type }}"
               data-can-manage-stock="{{ Auth::user()->can('stock-lot-serial-management') ? 'true' : 'false' }}"
               data-endpoints="{{ json_encode($orderLineEndpoints) }}"
-              data-trans="{{ json_encode(['lines' => __('sales_lines'), 'delays' => __('order_delays'), 'equipment_tags' => __('equipment_tags'), 'release' => $orderLineRelease, 'dossier' => $orderLineDossier, 'calculated_price' => __('calculated_price'), 'cancel' => __('order_line_cancel.ui'), 'configurators' => \App\Services\Configurators\ConfiguratorScreen::trans('order'), 'quote_dictation' => __('quote_dictation') + ['provider' => $orderDictation->provider(), 'locale' => app()->getLocale()]]) }}"
+              data-trans="{{ json_encode(['lines' => __('sales_lines'), 'delays' => __('order_delays'), 'equipment_tags' => __('equipment_tags'), 'release' => $orderLineRelease, 'dossier' => $orderLineDossier, 'calculated_price' => __('calculated_price'), 'cancel' => __('order_line_cancel.ui'), 'configurators' => \App\Services\Configurators\ConfiguratorScreen::trans('order'), 'quote_dictation' => __('quote_dictation') + ['privacy' => \App\Services\AI\AISettingsResolver::privacyNotice('quote_dictation.privacy_text', $orderDictation->provider()), 'locale' => app()->getLocale()]]) }}"
             >
               <div class="text-center py-4 text-muted">
                 <i class="fas fa-spinner fa-spin me-2"></i> Chargement des lignes...
