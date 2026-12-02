@@ -944,6 +944,22 @@ d'IA est configuré (`QuoteDictation::isAvailable()`). `components/quotes/QuoteD
 - Tests : `tests/Feature/Quotes/QuoteDictationTest.php`, `tests/Feature/AI/TextRewriteTest.php`,
   `resources/js/tests/lib/quoteDictation.test.js`.
 
+## Assistant IA : outil achats
+
+`get_purchasing` (`App\Services\AI\Tools\PurchaseQueryTool`, `ERPToolRegistry`, permission
+`purchases-menu`), lecture seule, paramètre `view` :
+`late_lines` (date de référence `SupplierAcknowledgement::REFERENCE_SQL` passée), `open_lines`
+(reste à recevoir), `missing_ack` (`overdueList()`), `supplier_scores` (`SupplierReceiptRating::rolling()`
++ `SupplierOnTimeDelivery::summary()`, moins ponctuels d'abord, qualification seulement si l'option est
+active), `rfq_comparison` (dernier indice de chaque offre, prix HT ; sans `reference` = dernières
+consultations). Filtre `supplier` (nom ou code), `limit` ≤ 50.
+- Lignes de commandes **passées et non annulées** seulement (statuts 1 et 5 exclus), contrairement à
+  l'écran « En attente de réception » qui liste aussi les commandes en cours.
+- **Aucune coordonnée de contact** renvoyée : une relance est rédigée par l'assistant dans la
+  conversation, l'acheteur l'envoie. Pas de vue « stocks dormants » (module Stock inutilisé en prod).
+- Requêtes en nombre constant. Exposé aussi par tout ce qui lit `ERPToolRegistry` (connecteur MCP).
+- Tests : `tests/Feature/AI/PurchaseQueryToolTest.php`, `ERPToolPermissionsTest`.
+
 ## E-mails des documents : variables et signature
 
 `App\Services\Mail\MailPersonalization`, appelé par `EmailController::create` (devis, commande,

@@ -49,6 +49,8 @@ class ERPToolPermissionsTest extends TestCase
         $this->assertNotContains('search_invoices', $names);
         $this->assertNotContains('search_quotes', $names);
         $this->assertNotContains('check_stock', $names);
+        $this->assertNotContains('get_purchasing', $names);
+        $this->assertArrayHasKey('error', $registry->dispatch('get_purchasing', ['view' => 'late_lines']));
 
         $query = collect($registry->definitions())->firstWhere('name', 'query');
         $this->assertEqualsCanonicalizing(

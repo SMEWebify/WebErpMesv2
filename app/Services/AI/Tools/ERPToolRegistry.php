@@ -29,6 +29,7 @@ class ERPToolRegistry
         'check_stock'       => ['products-menu'],
         'search_invoices'   => ['invoices-menu'],
         'search_quotes'     => ['quotes-menu'],
+        'get_purchasing'    => ['purchases-menu'],
         'get_daily_journal' => DailyJournalTool::SECTION_PERMISSIONS,
     ];
 
@@ -37,6 +38,7 @@ class ERPToolRegistry
         private readonly StockQueryTool     $stockTool,
         private readonly InvoiceQueryTool   $invoiceTool,
         private readonly QuoteQueryTool     $quoteTool,
+        private readonly PurchaseQueryTool  $purchaseTool,
         private readonly DailyJournalTool   $journalTool,
         private readonly UniversalQueryTool $queryTool,
     ) {}
@@ -54,6 +56,7 @@ class ERPToolRegistry
             'check_stock'       => fn () => StockQueryTool::definition(),
             'search_invoices'   => fn () => InvoiceQueryTool::definition(),
             'search_quotes'     => fn () => QuoteQueryTool::definition(),
+            'get_purchasing'    => fn () => PurchaseQueryTool::definition(),
             'get_daily_journal' => fn () => DailyJournalTool::definition(),
         ] as $name => $definition) {
             if ($this->allows($name)) {
@@ -104,6 +107,12 @@ class ERPToolRegistry
                 code:   $input['code']   ?? null,
                 statu:  isset($input['statu']) ? (int) $input['statu'] : null,
                 limit:  (int) ($input['limit'] ?? 10),
+            ),
+            'get_purchasing'  => $this->purchaseTool->fetch(
+                view:      (string) ($input['view'] ?? ''),
+                supplier:  $input['supplier']  ?? null,
+                reference: $input['reference'] ?? null,
+                limit:     (int) ($input['limit'] ?? 15),
             ),
             'get_daily_journal' => $this->journalTool->fetch(
                 date: $input['date'] ?? null,

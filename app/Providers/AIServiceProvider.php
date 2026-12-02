@@ -12,6 +12,7 @@ use App\Services\AI\Providers\ToolAwareOpenAICompatibleProvider;
 use App\Services\AI\Tools\ERPToolRegistry;
 use App\Services\AI\Tools\InvoiceQueryTool;
 use App\Services\AI\Tools\OrderQueryTool;
+use App\Services\AI\Tools\PurchaseQueryTool;
 use App\Services\AI\Tools\DailyJournalTool;
 use App\Services\AI\Tools\QuoteQueryTool;
 use App\Services\AI\Tools\StockQueryTool;
@@ -30,6 +31,7 @@ class AIServiceProvider extends ServiceProvider
         $this->app->singleton(StockQueryTool::class);
         $this->app->singleton(InvoiceQueryTool::class);
         $this->app->singleton(QuoteQueryTool::class);
+        $this->app->singleton(PurchaseQueryTool::class);
         $this->app->singleton(DailyJournalTool::class);
         $this->app->singleton(UniversalQueryTool::class);
 
@@ -38,6 +40,7 @@ class AIServiceProvider extends ServiceProvider
             $app->make(StockQueryTool::class),
             $app->make(InvoiceQueryTool::class),
             $app->make(QuoteQueryTool::class),
+            $app->make(PurchaseQueryTool::class),
             $app->make(DailyJournalTool::class),
             $app->make(UniversalQueryTool::class),
         ));

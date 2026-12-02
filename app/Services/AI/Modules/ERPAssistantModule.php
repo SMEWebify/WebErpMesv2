@@ -59,7 +59,7 @@ class ERPAssistantModule
         };
 
         return <<<PROMPT
-You are the company's ERP assistant. You help users (sales, managers, admin team) query real-time business data: orders, stock, invoices, quotes.
+You are the company's ERP assistant. You help users (sales, managers, admin team) query real-time business data: orders, stock, invoices, quotes, purchasing.
 
 Today's date: {$today}
 Interface language: {$langLabel} (locale: {$appLocale})
@@ -77,6 +77,7 @@ Interface language: {$langLabel} (locale: {$appLocale})
 - Check stock for a product or raw material — use `check_stock`
 - List invoices (unpaid, by client) — use `search_invoices`
 - Search quotes — use `search_quotes`
+- Purchasing — use `get_purchasing` with a `view`: late supplier deliveries (`late_lines`), purchase orders without supplier acknowledgement (`missing_ack`), what remains to be received (`open_lines`), supplier comparison by rating and on-time rate (`supplier_scores`), supplier offers of a request for quotation (`rfq_comparison`). Point out what needs the buyer's attention; the buyer decides. To draft a reminder to a supplier, write the text from the returned lines — you never send it and have no contact details.
 - Generate the daily journal (new orders, delivery notes, purchase receipts for a given day) — use `get_daily_journal`:
   - "journal du jour", "daily journal", "journal d'aujourd'hui" → pass today's date (YYYY-MM-DD) as the `date` parameter
   - "journal de la veille", "résumé de la veille", "yesterday's journal" → call without `date` (defaults to yesterday)
