@@ -172,7 +172,7 @@ class RoutingApiTest extends TestCase
         TaskDependency::create(['task_id' => $tasks[30]->id, 'predecessor_task_id' => $tasks[20]->id, 'type' => 'SS', 'lag_value' => 1, 'lag_unit' => 'piece']);
         TaskDependency::create(['task_id' => $tasks[30]->id, 'predecessor_task_id' => $tasks[20]->id, 'type' => 'FF', 'lag_value' => 1, 'lag_unit' => 'piece']);
 
-        $this->actingAs(User::factory()->create(), 'api');
+        $this->authenticateApiUser();
         $response = $this->getJson('/api/exports/sales-orders?include_lines=1')->assertOk();
 
         $exported = collect($response->json('data.0.order_lines.0.tasks'))->keyBy('ordre');

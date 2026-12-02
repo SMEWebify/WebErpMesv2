@@ -2,18 +2,26 @@
 
 namespace App\Http\Controllers\Api;
 
-use Illuminate\Http\Request;
-use App\Models\Planning\Task;
-use App\Models\Companies\Companies;
+use App\Http\Controllers\Api\Concerns\ListsForApi;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TaskResource;
-use App\Http\Resources\CompanieResource;
+use App\Models\Planning\Task;
+use Illuminate\Http\Request;
 
-class TaskController  extends Controller
+/** Opérations de production (gammes de devis et OF) en lecture (capacité tasks:read). */
+class TaskController extends Controller
 {
-    public function index()
+    use ListsForApi;
+
+    /** Filtres : order_lines_id, quote_lines_id, status_id, methods_services_id, updated_since. */
+    public function index(Request $request)
     {
-        return TaskResource::collection(Task::paginate(50));
+        return TaskResource::collection($this->listForApi(Task::query(), $request, [
+            'order_lines_id'      => 'order_lines_id',
+            'quote_lines_id'      => 'quote_lines_id',
+            'status_id'           => 'status_id',
+            'methods_services_id' => 'methods_services_id',
+        ]));
     }
 
     public function show(Task $task)

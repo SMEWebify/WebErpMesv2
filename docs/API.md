@@ -26,7 +26,8 @@ l'entreprise lui fournit : un **jeton d'API** ou un **secret de signature**.
 8. [Stock d'un lot de tôle](#8-stock-dun-lot-de-tôle)
 9. [Imbrications et chutes](#9-imbrications-et-chutes)
 10. [Événements entrants signés (webhooks)](#10-événements-entrants-signés-webhooks)
-11. [Ce que l'API ne permet pas encore](#11-ce-que-lapi-ne-permet-pas-encore)
+11. [Lectures et synchronisation](#11-lectures-et-synchronisation)
+12. [Ce que l'API ne permet pas encore](#12-ce-que-lapi-ne-permet-pas-encore)
 
 ---
 
@@ -43,7 +44,7 @@ préfixe de langue (contrairement aux pages de l'application). HTTPS est requis 
 
 ### Authentification par jeton
 
-Les routes des sections 2 à 9 exigent un jeton d'API, envoyé à chaque appel :
+Les routes des sections 2 à 9 et 11 exigent un jeton d'API, envoyé à chaque appel :
 
 ```http
 Authorization: Bearer 12|k3Jf9sQe7XyZ0aBcDeFgHiJkLmNoPqRsTuVwXyZ1
@@ -67,7 +68,7 @@ Accept: application/json
 
 | Capacité | Routes | Droit exigé de l'utilisateur du jeton |
 |---|---|---|
-| `clients:read` | `GET /clients` | Sociétés |
+| `clients:read` | `GET /clients`, `GET /companies`, `GET /companies/{id}` | Sociétés |
 | `quotes:write` | `POST /quote`, `PUT /quote/{id}` | Devis |
 | `products:write` | `POST /product`, `PUT /product/{id}` | Écriture de la base article |
 | `files:read` | `GET /files/json/list`, `GET /files/json/{id}/download` | Celui de l'entité visée (article, lot…) |
@@ -76,13 +77,20 @@ Accept: application/json
 | `prospects:write` | `POST /prospects` | Sociétés |
 | `nests:write` | `POST /nests` | Gestion des lots et numéros de série |
 | `remnants:read` | `GET /remnants` | Gestion des lots et numéros de série |
-| `stock:read` | `GET /n2p/sheet-lots/{ref}/stock` | Gestion des lots et numéros de série |
+| `stock:read` | `GET /stock`, `GET /n2p/sheet-lots/{ref}/stock` | Gestion des lots et numéros de série |
+| `products:read` | `GET /product`, `GET /product/{id}` | Lecture de la base article |
+| `quotes:read` | `GET /quote`, `GET /quote/{id}` | Devis |
+| `orders:read` | `GET /order`, `GET /order/{id}`, `GET /exports/sales-orders` | Commandes |
+| `tasks:read` | `GET /tasks`, `GET /tasks/{id}` | Planification |
+| `deliveries:read` | `GET /deliveries`, `GET /deliveries/{id}` | Livraisons |
+| `invoices:read` | `GET /invoices`, `GET /invoices/{id}` | Factures |
+| `energy:write` | `GET` et `POST /energy-consumptions` | Méthodes |
 
 > **Jetons créés avant le 2026-12-01** : ils portent toutes les capacités (`*`) et gardent leur
-> fonctionnement d'avant sur les routes qui existaient déjà (`clients`, `quote`, `product`,
-> `leads/inbound`, `n2p/sheet-lots`), même si leur utilisateur n'a pas le droit métier. Ils sont
+> fonctionnement d'avant sur les routes qui existaient déjà (`GET /clients`, `POST`/`PUT` `quote` et
+> `product`, `leads/inbound`, `n2p/sheet-lots`), même si leur utilisateur n'a pas le droit métier. Ils sont
 > signalés dans l'écran : **les remplacer par un jeton restreint**. Sur `prospects`, `nests`,
-> `remnants` et les fichiers, le droit métier est vérifié pour eux aussi.
+> `remnants`, les fichiers et toutes les lectures (section 11), le droit métier est vérifié pour eux aussi.
 
 > ⚠️ Envoyer **toujours** `Accept: application/json`. Sans cet en-tête, une erreur
 > d'authentification ou de validation peut renvoyer une redirection HTML vers la page de
@@ -1232,11 +1240,77 @@ protocole. Elles ne sont pas destinées à un intégrateur.
 
 ---
 
-## 11. Ce que l'API ne permet pas encore
+## 11. Lectures et synchronisation
 
-- **Lire** un devis, une commande, un article, une société ou une opération de production.
-  Avec un jeton, seuls se lisent la liste des clients (`GET /clients`), la liste et le contenu des
-  fichiers d'une entité, les chutes en stock (`GET /remnants`) et le stock d'un lot de tôle.
+Pour relire ce que l'ERP contient : savoir si un devis envoyé est gagné, récupérer les commandes,
+les BL et les factures d'un client, le stock. Un logiciel installé sur un poste (client lourd) ne
+peut pas recevoir d'appel de l'ERP : c'est lui qui vient relire, à intervalles réguliers, avec
+`updated_since`.
+
+### Ressources
+
+| Route | Capacité | Filtres (égalité) | Contenu |
+|---|---|---|---|
+| `GET /companies`, `GET /companies/{id}` | `clients:read` | `code`, `statu_customer` (1 inactif, 2 client, 3 prospect), `statu_supplier`, `search` (raison sociale ou code, contient) | Société, contacts, adresses |
+| `GET /product`, `GET /product/{id}` | `products:read` | `code`, `methods_families_id` | Article (même objet que `POST /product`) |
+| `GET /quote`, `GET /quote/{id}` | `quotes:read` | `code`, `companies_id`, `statu`, `system` + `external_id` | Devis et lignes ; `GET /quote/{id}` ajoute détail technique et opérations |
+| `GET /order`, `GET /order/{id}` | `orders:read` | `code`, `companies_id`, `statu`, `quotes_id` (devis d'origine) | Commande et lignes |
+| `GET /exports/sales-orders` | `orders:read` | `from`, `to`, `status`, `include_lines` | Export des commandes (format d'export, sans pagination) |
+| `GET /tasks`, `GET /tasks/{id}` | `tasks:read` | `order_lines_id`, `quote_lines_id`, `status_id`, `methods_services_id` | Opérations de gamme et d'OF |
+| `GET /deliveries`, `GET /deliveries/{id}` | `deliveries:read` | `code`, `companies_id`, `order_id`, `statu` | BL et lignes (ligne de commande livrée, quantité) |
+| `GET /invoices`, `GET /invoices/{id}` | `invoices:read` | `code`, `companies_id`, `order_id`, `statu`, `invoice_type` (1 facture, 4 acompte) | Facture, lignes et totaux HT / TVA / TTC |
+| `GET /stock` | `stock:read` | `product_code`, `products_id`, `stock_locations_id` | Quantité en stock par article et emplacement |
+
+Chaque route exige aussi le droit métier de l'utilisateur du jeton (devis, commandes, BL,
+factures, articles, sociétés, stock…), même pour un jeton créé avant les capacités.
+
+Ne sont **jamais** renvoyés : les commentaires internes des BL et des factures, le coût moyen du
+stock, les écritures comptables.
+
+### Pagination et synchronisation
+
+| Paramètre | Rôle |
+|---|---|
+| `per_page` | 1 à 100 éléments par page, 50 par défaut |
+| `cursor` | Page suivante : valeur de `meta.next_cursor` de la réponse précédente |
+| `updated_since` | Seulement ce qui a été créé ou modifié depuis cette date (ISO 8601) |
+
+Réponse d'une liste :
+
+```json
+{
+  "data": [ { "id": 412, "code": "QT-2026-0412", "statu": 3, "...": "..." } ],
+  "links": { "first": null, "last": null, "prev": null, "next": "https://erp.exemple.fr/api/quote?cursor=eyJ…" },
+  "meta": { "path": "https://erp.exemple.fr/api/quote", "per_page": 50, "next_cursor": "eyJ…", "prev_cursor": null }
+}
+```
+
+- Tri par identifiant croissant, stable : une ligne ajoutée pendant la lecture ne décale pas les
+  pages. Dernière page : `meta.next_cursor` vaut `null`.
+- **Synchronisation incrémentale** : garder l'heure du début de la lecture, lire toutes les pages
+  avec `updated_since` = l'heure gardée la fois précédente, puis recommencer plus tard. Un
+  élément modifié pendant la lecture revient à la lecture suivante.
+- Un élément supprimé n'apparaît plus ; l'API ne signale pas les suppressions.
+
+Exemple : statut des devis envoyés par un logiciel de chiffrage, modifiés depuis hier.
+
+```http
+GET /api/quote?system=alma&updated_since=2026-12-01T00:00:00%2B01:00&per_page=100
+Authorization: Bearer 12|k3Jf9sQe7XyZ0aBcDeFgHiJkLmNoPqRsTuVwXyZ1
+Accept: application/json
+```
+
+| Code | Cas |
+|---|---|
+| `403` | Capacité absente du jeton, ou droit métier absent chez son utilisateur |
+| `404` | Élément inconnu (`/{id}`) |
+| `422` | `per_page` hors 1-100, `updated_since` qui n'est pas une date, curseur invalide |
+
+---
+
+## 12. Ce que l'API ne permet pas encore
+
+- Lire les achats, les fournisseurs (autrement que comme sociétés), les non-conformités, le planning.
 - Créer une commande, une facture, un bon de livraison, un achat.
 - Déposer une nouvelle version d'un fichier existant, ou consulter l'historique des versions.
 - Créer un fournisseur, ou **remplacer** une donnée déjà saisie d'une société : l'API

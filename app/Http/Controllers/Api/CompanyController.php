@@ -6,25 +6,36 @@ use Illuminate\Http\Request;
 use App\Models\Companies\Companies;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CompanieResource;
+use App\Http\Controllers\Api\Concerns\ListsForApi;
 
 class CompanyController extends Controller
 {
-    /**
-     * Display the specified resource.
-     *
-     * @param  \App\Models\Companies\Companies  $company
-     */
+    use ListsForApi;
+
+    /** Une société avec ses contacts et adresses (capacité clients:read). */
     public function show(Companies $company)
     {
         return new CompanieResource($company->load(['Contacts', 'Addresses']));
     }
 
     /**
-     * Display a listing of the resource.
+     * Sociétés (clients, prospects, fournisseurs), paginées par curseur. Filtres :
+     * code, statu_customer, statu_supplier, search (raison sociale ou code), updated_since.
      */
-    public function index()
+    public function index(Request $request)
     {
-        return CompanieResource::collection(Companies::with(['Contacts', 'Addresses'])->paginate(10));
+        $query = Companies::with(['Contacts', 'Addresses']);
+
+        if ($request->filled('search')) {
+            $search = '%' . $request->input('search') . '%';
+            $query->where(fn ($q) => $q->where('label', 'like', $search)->orWhere('code', 'like', $search));
+        }
+
+        return CompanieResource::collection($this->listForApi($query, $request, [
+            'code'           => 'code',
+            'statu_customer' => 'statu_customer',
+            'statu_supplier' => 'statu_supplier',
+        ]));
     }
 
     /**
@@ -67,30 +78,5 @@ class CompanyController extends Controller
                 'default'  => (bool) $a->default,
             ]),
         ]);
-    }
-
-    /**
-     * Create new company
-     */
-    public function store(Request $request)
-    {
-        // validate the request
-        $validatedData = $request->validate([
-            'code'                => 'required|string|unique:companies,code|max:50',
-            'label'               => 'required|string|max:255',
-            'siren'               => 'nullable|string|max:14',
-            'naf_code'            => 'nullable|string|max:10',
-            'intra_community_vat' => 'nullable|string|max:20',
-            'website'             => 'nullable|url|max:255',
-            'longitude'           => 'nullable|string|max:50',
-            'latitude'            => 'nullable|string|max:50',
-        ]);
-
-        $company = Companies::create(array_merge($validatedData, [
-            'user_id' => auth()->id(),
-        ]));
-
-        // return the company
-        return new CompanieResource($company);
     }
 }

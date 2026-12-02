@@ -462,6 +462,15 @@ listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remp
   - `statu` limité à 1 / 2 ; `"lines": []` exige `replace_lines: true`. `code` **non** contrôlé (pas
     d'index unique ; Nest4Quote y met sa référence client).
   - Tests : `tests/Feature/Api/QuoteApiSafetyTest.php`.
+- **Lectures par jeton** (2026-12-02) : `companies`, `product`, `quote`, `order`, `exports/sales-orders`,
+  `tasks`, `deliveries`, `invoices`, `stock`, `energy-consumptions`, une capacité chacune (permission
+  toujours vérifiée ; `clients:read` / `stock:read` en `,strict`). Trait `Api\Concerns\ListsForApi` :
+  `cursorPaginate` par id, `per_page` ≤ 100, `updated_since`, filtres d'égalité déclarés.
+  `DeliveryResource` / `InvoiceResource` (totaux depuis les lignes) sans commentaire interne ;
+  `StockController` sans coût moyen, quantités en une requête. **Garde `api` et groupe `auth:api`
+  supprimés** (`users.api_token` n'a jamais existé) ; Qonto / PDP de l'API sous `integrations:manage`
+  (doublons internes des écrans). `authenticateApiUser()` des tests = Sanctum + droits de toutes les
+  capacités. Tests : `tests/Feature/Api/ApiReadTest.php`.
 
 ## Base article : lecture / écriture (products-menu, products-edit)
 

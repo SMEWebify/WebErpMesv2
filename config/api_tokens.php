@@ -30,6 +30,16 @@ return [
         'nests:write'     => ['permission' => 'stock-lot-serial-management', 'legacy' => false],
         'remnants:read'   => ['permission' => 'stock-lot-serial-management', 'legacy' => false],
         'stock:read'      => ['permission' => 'stock-lot-serial-management', 'legacy' => true],
+        // Lectures par jeton (2026-12) : aucune route historique, permission toujours vérifiée.
+        'products:read'   => ['permission' => 'products-menu', 'legacy' => false],
+        'quotes:read'     => ['permission' => 'quotes-menu', 'legacy' => false],
+        'orders:read'     => ['permission' => 'orders-menu', 'legacy' => false],
+        'tasks:read'      => ['permission' => 'scheduling-menu', 'legacy' => false],
+        'deliveries:read' => ['permission' => 'deliverys-menu', 'legacy' => false],
+        'invoices:read'   => ['permission' => 'invoices-menu', 'legacy' => false],
+        'energy:write'    => ['permission' => 'methods-menu', 'legacy' => false],
+        // Interne : routes Qonto / PDP (doublons des écrans), réservées à l'administration.
+        'integrations:manage' => ['permission' => 'your-company-menu', 'legacy' => false],
     ],
 
     /*

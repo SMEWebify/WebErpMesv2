@@ -48,11 +48,8 @@ return [
             'driver' => 'session',
             'provider' => 'customers',
         ],
-        'api' => [
-            'driver' => 'token',
-            'provider' => 'users',
-            'hash' => false,
-        ],
+        // L'ancienne garde « api » (driver token, colonne users.api_token jamais créée)
+        // est supprimée : l'API passe par les jetons Sanctum (config/api_tokens.php).
         'sanctum' => [
             'driver'   => 'sanctum',
             'provider' => 'users',

@@ -1,12 +1,14 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\QuoteController;
+use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\CompanyController;
+use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\DeliveryController;
 use App\Http\Controllers\Api\EnergyConsumptionController;
 use App\Http\Controllers\Api\ExportSalesOrderController;
 use App\Http\Controllers\Api\InboundLeadController;
@@ -26,17 +28,14 @@ use App\Http\Controllers\Integrations\QontoWebhookController;
 | API Routes
 |--------------------------------------------------------------------------
 |
-| Here is where you can register API routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| is assigned the "api" middleware group. Enjoy building your API!
+| Chargées par RouteServiceProvider sous le préfixe /api et le groupe « api ».
+| Deux portes seulement : les notifications signées des prestataires (sans jeton,
+| signature vérifiée par leur contrôleur ou middleware), et le jeton Sanctum.
+| L'ancienne garde « api » (colonne users.api_token, jamais provisionnée) n'existe plus.
 |
 */
 
-Route::middleware('auth:api')->get('/user', function (Request $request) {
-    return $request->user();
-});
-
-Route::prefix('integrations/qonto')->name('api.integrations.qonto.')->withoutMiddleware('auth:api')->group(function () {
+Route::prefix('integrations/qonto')->name('api.integrations.qonto.')->group(function () {
     Route::get('/callback', [QontoIntegrationController::class, 'callback'])->name('callback');
     // Webhook Qonto → sans auth, signature HMAC vérifiée dans le contrôleur
     Route::post('/webhook/invoice', [QontoWebhookController::class, 'handle'])->name('webhook.invoice');
@@ -45,7 +44,6 @@ Route::prefix('integrations/qonto')->name('api.integrations.qonto.')->withoutMid
 // Notification DocuSign Connect : HMAC vérifié par le driver, et l'enveloppe est
 // toujours relue par l'API avant d'être appliquée (voir ESignatureWebhookController).
 Route::post('integrations/esignature/webhook', [ESignatureWebhookController::class, 'handle'])
-    ->withoutMiddleware('auth:api')
     ->middleware('throttle:120,1')
     ->name('api.integrations.esignature.webhook');
 
@@ -53,7 +51,7 @@ Route::post('integrations/esignature/webhook', [ESignatureWebhookController::cla
 // Résout l'endpoint par system_code (ex: n2p, xxx-erp, autre partenaire futur).
 // throttle:120,1 = plafond bruteforce/HMAC-burn : sans auth passable, un attaquant
 // pourrait forcer le calcul hash_hmac en boucle.
-Route::prefix('integrations')->name('api.integrations.inbound.')->withoutMiddleware('auth:api')->group(function () {
+Route::prefix('integrations')->name('api.integrations.inbound.')->group(function () {
     Route::post('/{system_code}/inbound', [IntegrationInboundController::class, 'handle'])
         ->where('system_code', '[a-z0-9_-]+')
         ->middleware(['integration.inbound', 'throttle:120,1'])
@@ -99,6 +97,44 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('product/{product}',  [ProductController::class, 'update'])->name('api.product.update');
     });
 
+    // Lectures : pagination par curseur, filtre updated_since (Api\Concerns\ListsForApi).
+    // Capacités partagées avec une route historique : « strict » (permission pour tous).
+    Route::middleware('api.ability:clients:read,strict')->group(function () {
+        Route::get('companies',           [CompanyController::class, 'index'])->name('api.companies.index');
+        Route::get('companies/{company}', [CompanyController::class, 'show'])->name('api.companies.show');
+    });
+    Route::middleware('api.ability:products:read')->group(function () {
+        Route::get('product',            [ProductController::class, 'index'])->name('api.product.index');
+        Route::get('product/{product}',  [ProductController::class, 'show'])->name('api.product.show');
+    });
+    Route::middleware('api.ability:quotes:read')->group(function () {
+        Route::get('quote',              [QuoteController::class, 'index'])->name('api.quote.index');
+        Route::get('quote/{quote}',      [QuoteController::class, 'show'])->name('api.quote.show');
+    });
+    Route::middleware('api.ability:orders:read')->group(function () {
+        Route::get('order',              [OrderController::class, 'index'])->name('api.order.index');
+        Route::get('order/{order}',      [OrderController::class, 'show'])->name('api.order.show');
+        Route::get('exports/sales-orders', ExportSalesOrderController::class)->name('api.exports.sales-orders');
+    });
+    Route::middleware('api.ability:tasks:read')->group(function () {
+        Route::get('tasks',              [TaskController::class, 'index'])->name('api.tasks.index');
+        Route::get('tasks/{task}',       [TaskController::class, 'show'])->name('api.tasks.show');
+    });
+    Route::middleware('api.ability:deliveries:read')->group(function () {
+        Route::get('deliveries',            [DeliveryController::class, 'index'])->name('api.deliveries.index');
+        Route::get('deliveries/{delivery}', [DeliveryController::class, 'show'])->name('api.deliveries.show');
+    });
+    Route::middleware('api.ability:invoices:read')->group(function () {
+        Route::get('invoices',           [InvoiceController::class, 'index'])->name('api.invoices.index');
+        Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('api.invoices.show');
+    });
+    Route::get('stock', [StockController::class, 'index'])->middleware('api.ability:stock:read,strict')->name('api.stock.index');
+
+    Route::apiResource('energy-consumptions', EnergyConsumptionController::class)
+        ->only(['index', 'store'])
+        ->middleware('api.ability:energy:write')
+        ->names('api.energy-consumptions');
+
     // GED — attache un fichier (DXF, SVG, PDF, STL...) à n'importe quelle entité déclarée
     // dans FileableRegistry, y compris quote-line et order-line. Multipart, pas de base64.
     // Le fichier reçu suit exactement le même flux que l'upload React (FileStorageService).
@@ -115,45 +151,29 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('/{file}', [FileApiController::class, 'destroy'])->name('api.files.destroy');
         });
     });
-});
 
-Route::middleware('auth:api')->group(function () {
+    // Interne : Qonto et facturation électronique, doublons des écrans de l'application
+    // (qui passent par leurs routes de session). Réservés à l'administration.
+    Route::middleware('api.ability:integrations:manage')->group(function () {
+        Route::prefix('integrations/qonto')->name('api.integrations.qonto.')->group(function () {
+            Route::get('/status', [QontoIntegrationController::class, 'status'])->name('status');
+            Route::get('/connect', [QontoIntegrationController::class, 'connect'])->name('connect');
+            Route::post('/clients/sync', [QontoIntegrationController::class, 'sync'])->name('clients.sync');
+            Route::post('/clients/reconcile', [QontoIntegrationController::class, 'reconcile'])->name('clients.reconcile');
+            Route::post('/clients/{wemClientId}/push', [QontoIntegrationController::class, 'push'])->name('clients.push');
+            Route::post('/clients/{reviewId}/resolve', [QontoIntegrationController::class, 'resolve'])->name('clients.resolve');
+            Route::post('/settings', [QontoIntegrationController::class, 'settings'])->name('settings');
+            Route::post('/disconnect', [QontoIntegrationController::class, 'disconnect'])->name('disconnect');
+            Route::post('/invoices/{invoiceId}/submit', [QontoIntegrationController::class, 'submitInvoice'])->name('invoices.submit');
+            Route::post('/invoices/{invoiceId}/poll', [QontoIntegrationController::class, 'pollInvoice'])->name('invoices.poll');
+        });
 
-    Route::apiResource('companies', CompanyController::class)->names('api.companies');
-
-    Route::apiResource('quote', QuoteController::class)->only(['index', 'show']);
-    Route::apiResource('order', OrderController::class);
-    Route::apiResource('product', ProductController::class)->only(['index', 'show']);
-    Route::apiResource('tasks', TaskController::class);
-    Route::apiResource('energy-consumptions', EnergyConsumptionController::class)
-        ->only(['index','store'])
-        ->names('api.energy-consumptions');
-
-    Route::get('/exports/sales-orders', ExportSalesOrderController::class);
-
-
-
-
-
-
-    Route::prefix('integrations/qonto')->name('api.integrations.qonto.')->group(function () {
-        Route::get('/status', [QontoIntegrationController::class, 'status'])->name('status');
-        Route::get('/connect', [QontoIntegrationController::class, 'connect'])->name('connect');
-        Route::post('/clients/sync', [QontoIntegrationController::class, 'sync'])->name('clients.sync');
-        Route::post('/clients/reconcile', [QontoIntegrationController::class, 'reconcile'])->name('clients.reconcile');
-        Route::post('/clients/{wemClientId}/push', [QontoIntegrationController::class, 'push'])->name('clients.push');
-        Route::post('/clients/{reviewId}/resolve', [QontoIntegrationController::class, 'resolve'])->name('clients.resolve');
-        Route::post('/settings', [QontoIntegrationController::class, 'settings'])->name('settings');
-        Route::post('/disconnect', [QontoIntegrationController::class, 'disconnect'])->name('disconnect');
-        Route::post('/invoices/{invoiceId}/submit', [QontoIntegrationController::class, 'submitInvoice'])->name('invoices.submit');
-        Route::post('/invoices/{invoiceId}/poll', [QontoIntegrationController::class, 'pollInvoice'])->name('invoices.poll');
-    });
-
-    // Facturation électronique — indépendant de la plateforme (le driver actif
-    // est résolu par PdpManager depuis config('services.pdp.default')).
-    Route::prefix('integrations/pdp')->name('api.integrations.pdp.')->group(function () {
-        Route::get('/status', [PdpIntegrationController::class, 'status'])->name('status');
-        Route::post('/invoices/{invoiceId}/submit', [PdpIntegrationController::class, 'submitInvoice'])->name('invoices.submit');
-        Route::post('/invoices/{invoiceId}/poll', [PdpIntegrationController::class, 'pollInvoice'])->name('invoices.poll');
+        // Facturation électronique — indépendant de la plateforme (le driver actif
+        // est résolu par PdpManager depuis config('services.pdp.default')).
+        Route::prefix('integrations/pdp')->name('api.integrations.pdp.')->group(function () {
+            Route::get('/status', [PdpIntegrationController::class, 'status'])->name('status');
+            Route::post('/invoices/{invoiceId}/submit', [PdpIntegrationController::class, 'submitInvoice'])->name('invoices.submit');
+            Route::post('/invoices/{invoiceId}/poll', [PdpIntegrationController::class, 'pollInvoice'])->name('invoices.poll');
+        });
     });
 });

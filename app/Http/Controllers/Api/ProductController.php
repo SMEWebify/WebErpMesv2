@@ -16,11 +16,15 @@ use App\Http\Requests\Api\UpsertProductRequest;
 
 class ProductController extends Controller
 {
-    public function index()
+    use Concerns\ListsForApi;
+
+    /** Articles, paginés par curseur. Filtres : code, methods_families_id, updated_since. */
+    public function index(\Illuminate\Http\Request $request)
     {
-        return ProductResource::collection(
-            Products::with(['service', 'family', 'Unit'])->paginate(10)
-        );
+        return ProductResource::collection($this->listForApi(Products::with(['service', 'family', 'Unit']), $request, [
+            'code'                => 'code',
+            'methods_families_id' => 'methods_families_id',
+        ]));
     }
 
     public function show(Products $product)

@@ -34,16 +34,32 @@ use App\Models\Companies\CompanyDocumentDefault;
 
 class QuoteController extends Controller
 {
+    use Concerns\ListsForApi;
+
     private const MAX_PICTURE_BYTES = 10 * 1024 * 1024;
 
     /** Statuts d'un devis qu'on ne modifie plus par l'API : 3 gagné, 4 perdu, 5 fermé, 6 obsolète. */
     private const LOCKED_STATUSES = [3, 4, 5, 6];
 
-    public function index()
+    /**
+     * Devis (hors trames), paginés par curseur, avec leurs lignes. Filtres : code,
+     * companies_id, statu, system + external_id (référence chez le logiciel appelant),
+     * updated_since.
+     */
+    public function index(\Illuminate\Http\Request $request)
     {
-        return QuoteResource::collection(
-            Quotes::with(['companie', 'contact', 'adresse', 'QuoteLines'])->paginate(10)
-        );
+        $query = Quotes::with([
+            'companie.Contacts', 'companie.Addresses', 'contact', 'adresse',
+            'payment_condition', 'payment_method', 'delevery_method', 'QuoteLines',
+        ]);
+
+        return QuoteResource::collection($this->listForApi($query, $request, [
+            'code'         => 'code',
+            'companies_id' => 'companies_id',
+            'statu'        => 'statu',
+            'system'       => 'external_system',
+            'external_id'  => 'external_id',
+        ]));
     }
 
     public function show(Quotes $quote)

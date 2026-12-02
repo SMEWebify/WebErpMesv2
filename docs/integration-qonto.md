@@ -274,11 +274,12 @@ Route nommée : `admin.integrations.qonto.index`
 ## API REST
 
 Base : `/api/integrations/qonto/`  
-Auth : `auth:api` (guard `token`).
+Auth : jeton Sanctum avec la capacité `integrations:manage` (droit « Votre société ») depuis le
+2026-12-02 ; auparavant sous l'ancienne garde `api`, inutilisable.
 
-> ⚠️ **Inutilisables aujourd'hui** : le guard `token` lit `users.api_token`, colonne qui n'existe
-> pas ; un jeton Sanctum reçoit 401. L'écran d'administration passe par les routes de session
-> `admin.integrations.qonto.*` ci-dessus. Voir `docs/api-interne.md` § 2-3.
+> Doublons internes : l'écran d'administration passe par les routes de session
+> `admin.integrations.qonto.*` ci-dessus. Ne jamais donner cette capacité à un intégrateur.
+> Voir `docs/api-interne.md` § 3.
 
 | Endpoint | Méthode | Description |
 |---|---|---|
@@ -393,7 +394,7 @@ La fiche facture appelle les routes de session `invoices.pdp.submit` et `invoice
 (`/{langue}/invoices/{id}/pdp/submit|poll`), qui passent par le driver PDP actif
 (`config('services.pdp.default')`, `PDP_DRIVER`, `qonto` par défaut).
 
-Doublons sous `auth:api`, inutilisables aujourd'hui (voir plus haut) :
+Doublons sous Sanctum, capacité `integrations:manage` (voir plus haut) :
 
 | Endpoint | Méthode | Description |
 |---|---|---|

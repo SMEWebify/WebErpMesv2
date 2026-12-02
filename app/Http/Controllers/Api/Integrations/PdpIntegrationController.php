@@ -27,7 +27,7 @@ class PdpIntegrationController extends Controller
 
     public function submitInvoice(Request $request, int $invoiceId): JsonResponse
     {
-        $tenantId = auth('api')->id();
+        $tenantId = auth()->id();
         $invoice  = Invoices::where('user_id', $tenantId)->findOrFail($invoiceId);
 
         abort_if(
@@ -59,7 +59,7 @@ class PdpIntegrationController extends Controller
 
     public function pollInvoice(Request $request, int $invoiceId): JsonResponse
     {
-        $tenantId   = auth('api')->id();
+        $tenantId   = auth()->id();
         $submission = PdpInvoiceSubmission::where('tenant_id', $tenantId)
             ->where('invoice_id', $invoiceId)
             ->firstOrFail();

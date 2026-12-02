@@ -67,11 +67,21 @@ abstract class TestCase extends BaseTestCase
         parent::tearDown();
     }
 
-    protected function authenticateApiUser(): User
+    /**
+     * Appel par jeton d'API (Sanctum) : utilisateur qui a les droits de toutes les
+     * capacités (config/api_tokens.php), jeton « * » par défaut.
+     */
+    protected function authenticateApiUser(array $abilities = ['*'], ?User $user = null): User
     {
-        $user = User::factory()->create();
+        $user ??= User::factory()->create();
 
-        $this->actingAs($user, 'api');
+        $permissions = collect(config('api_tokens.abilities'))->pluck('permission')->filter()->unique();
+        foreach ($permissions as $permission) {
+            \Spatie\Permission\Models\Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
+        }
+        $user->givePermissionTo($permissions->all());
+
+        \Laravel\Sanctum\Sanctum::actingAs($user, $abilities);
 
         return $user;
     }

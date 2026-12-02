@@ -14,13 +14,15 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Compatibilité : un jeton « * » (tous ceux créés avant les capacités) garde, sur
  * une route `legacy`, le comportement d'avant — permission non vérifiée. Il reste
- * soumis à la permission partout ailleurs, comme tout jeton restreint.
+ * soumis à la permission partout ailleurs, comme tout jeton restreint. Une route
+ * récente qui partage la capacité d'une route historique pose `,strict`
+ * (`api.ability:clients:read,strict`) : la permission vaut alors pour tous.
  */
 class RequireTokenAbility
 {
-    public function handle(Request $request, Closure $next, string $ability): Response
+    public function handle(Request $request, Closure $next, string $ability, ?string $mode = null): Response
     {
-        $refusal = self::refusal($request->user(), $ability);
+        $refusal = self::refusal($request->user(), $ability, $mode === 'strict');
         abort_if($refusal !== null, 403, $refusal);
 
         return $next($request);
@@ -33,7 +35,7 @@ class RequireTokenAbility
     }
 
     /** Message du refus, null si l'appel est permis. */
-    private static function refusal($user, string $ability): ?string
+    private static function refusal($user, string $ability, bool $strict = false): ?string
     {
         $definition = config("api_tokens.abilities.$ability");
         abort_if($definition === null, 500, "Unknown API ability: $ability");
@@ -43,8 +45,8 @@ class RequireTokenAbility
         }
 
         $permission = $definition['permission'] ?? null;
-        if ($permission !== null && ! $user->can($permission)
-            && ! (($definition['legacy'] ?? false) && self::hasWildcardToken($user))) {
+        $legacy = ! $strict && ($definition['legacy'] ?? false);
+        if ($permission !== null && ! $user->can($permission) && ! ($legacy && self::hasWildcardToken($user))) {
             return __('api_tokens.errors.permission', ['permission' => $permission]);
         }
 

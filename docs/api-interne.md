@@ -1,17 +1,17 @@
 # Routes JSON internes — ne pas diffuser
 
-> **Interne, ne pas diffuser.** Ce document liste les routes JSON qui ne font **pas** partie de
-> l'API intégrateur (`docs/API.md`) : routes de session consommées par le front, routes du
-> groupe `auth:api` inutilisables par jeton, intégrations Qonto / PDP, webhooks prestataires.
+> **Interne, ne pas diffuser.** Ce document liste ce qui ne fait **pas** partie de l'API
+> intégrateur (`docs/API.md`) : routes de session consommées par le front, routes Sanctum
+> internes (Qonto / PDP), webhooks prestataires, et le détail technique des routes publiques.
 > Il cite des middlewares, guards, journaux et classes : rien de tout cela ne doit partir chez un
 > tiers.
 >
-> Dernière mise à jour : 2026-11-27.
+> Dernière mise à jour : 2026-12-02.
 
 ## Sommaire
 
 1. [Carte de l'authentification](#1-carte-de-lauthentification)
-2. [Routes `auth:api` (guard `token`) : inutilisables aujourd'hui](#2-routes-authapi-guard-token--inutilisables-aujourdhui)
+2. [Capacités des jetons et lectures](#2-capacités-des-jetons-et-lectures)
 3. [Intégrations Qonto et PDP](#3-intégrations-qonto-et-pdp)
 4. [Webhooks prestataires et endpoint générique](#4-webhooks-prestataires-et-endpoint-générique)
 5. [Routes de session consommées par le front](#5-routes-de-session-consommées-par-le-front)
@@ -24,43 +24,53 @@
 
 | Groupe | Où | Authentification | Utilisable par un tiers |
 |---|---|---|---|
-| `auth:sanctum` | `routes/api.php:61` | jeton personnel Sanctum (`personal_access_tokens`), créé par `Admin\ApiTokenController::store` avec `['*']` | **oui** (`docs/API.md`) |
-| `auth:api` | `routes/api.php:32`, `:90` | guard `token` (`config/auth.php`, driver `token`, colonne `users.api_token`) | **non** : la colonne `api_token` n'existe pas dans `users` (aucune migration ne la crée). Seuls les tests passent, par `actingAs($user, 'api')` (`tests/TestCase.php:70`) |
-| sans auth + signature | `routes/api.php:36-58` | HMAC / bearer vérifiés par le contrôleur ou par `integration.inbound` | partenaires déclarés seulement |
+| `auth:sanctum` | `routes/api.php` | jeton personnel Sanctum (`personal_access_tokens`), créé par `Admin\ApiTokenController::store` pour l'utilisateur choisi, capacités cochées ; middleware `api.ability` (`RequireTokenAbility`) sur chaque route | **oui** (`docs/API.md`), sauf les routes `integrations:manage` (§ 3) |
+| sans auth + signature | `routes/api.php` (début) | HMAC / bearer vérifiés par le contrôleur ou par `integration.inbound` | partenaires déclarés seulement |
 | `web` (session + CSRF) | `routes/web.php` | session du navigateur | **non**, même quand l'URL contient `/api/` |
 
-Toutes les routes de `routes/api.php` passent par le groupe `api` du Kernel
-(`app/Http/Kernel.php:46` : `throttle:api` + `SubstituteBindings`), limiteur `api` = 60/min
-par utilisateur, sinon par IP (`RouteServiceProvider::configureRateLimiting`). Pas
-d'`EnsureFrontendRequestsAreStateful` : un cookie de session n'authentifie pas une route
-Sanctum.
+L'ancienne garde `api` (driver `token`, colonne `users.api_token` jamais créée) est **supprimée**
+depuis le 2026-12-02 (`config/auth.php`), avec le groupe `auth:api` : ses lectures sont passées
+sous Sanctum (§ 2) ; la route `/api/user`, `POST /api/companies` et les déclarations `apiResource`
+sans méthode ont disparu.
+
+Toutes les routes de `routes/api.php` passent par le groupe `api` du Kernel (`throttle:api` +
+`SubstituteBindings`), limiteur `api` = 60/min **par jeton** (clé `token:{id}`), sinon par
+utilisateur, sinon par IP (`RouteServiceProvider::configureRateLimiting`). Pas
+d'`EnsureFrontendRequestsAreStateful` : un cookie de session n'authentifie pas une route Sanctum.
+CORS : `config/cors.php`, origines de `CORS_ALLOWED_ORIGINS` (vide par défaut).
 
 Les URL de `routes/web.php` sont sous le groupe de locale (`routes/web.php:29`) :
 `/{langue}/…` (`/fr/kpi/otd`, `/en/production/Task/Statu/Api/12`…).
 
 ---
 
-## 2. Routes `auth:api` (guard `token`) : inutilisables aujourd'hui
+## 2. Capacités des jetons et lectures
 
-Déclarées dans `routes/api.php:90-129`. Un appel avec un jeton Sanctum reçoit `401`.
+`config/api_tokens.php` : capacité → permission métier, drapeau `legacy` (jeton `*` d'avant
+dispensé de la permission sur les routes historiques ; `api.ability:{capacité},strict` sur une
+route récente qui partage la capacité). `UpsertQuoteRequest` / `UpsertProductRequest::authorize()`
+appellent `RequireTokenAbility::allows()`.
 
-| Méthode | URL | Contrôleur | Remarque |
+Lectures (`Api\Concerns\ListsForApi` : `cursorPaginate`, tri par id, `per_page` ≤ 100,
+`updated_since` sur `updated_at`, filtres d'égalité déclarés par contrôleur) :
+
+| URL | Contrôleur | Capacité | Filtres |
 |---|---|---|---|
-| GET | `/api/user` | closure (`routes/api.php:32`) | |
-| GET | `/api/companies` | `Api\CompanyController@index` | `CompanieResource`, pagination 10 |
-| GET | `/api/companies/{id}` | `@show` | |
-| POST | `/api/companies` | `@store` | `code` (requis, unique, 50), `label` (requis, 255), `siren` (14), `naf_code` (10), `intra_community_vat` (20), `website` (url), `longitude`, `latitude` (50) |
-| PUT/PATCH, DELETE | `/api/companies/{id}` | — | déclarées par `apiResource` mais **méthodes absentes** du contrôleur (erreur 500 si un jour authentifiable) |
-| GET | `/api/quote`, `/api/quote/{id}` | `Api\QuoteController@index/show` | `QuoteResource` ; la liste ne charge ni détail ni opérations |
-| GET | `/api/order`, `/api/order/{id}` | `Api\OrderController@index/show` | `OrderResource`. `apiResource('order')` déclare aussi POST/PUT/DELETE, **méthodes absentes** |
-| GET | `/api/product`, `/api/product/{id}` | `Api\ProductController@index/show` | `ProductResource`, pagination 10 |
-| GET | `/api/tasks`, `/api/tasks/{id}` | `Api\TaskController@index/show` | `TaskResource`. POST/PUT/DELETE déclarés, **méthodes absentes** |
-| GET, POST | `/api/energy-consumptions` | `Api\EnergyConsumptionController` | POST : `methods_ressource_id` (requis, existe), `kwh`, `cost_per_kwh` (requis, numériques) → 201 |
-| GET | `/api/exports/sales-orders` | `Api\ExportSalesOrderController` | `ExportSalesOrderRequest` : `from`, `to` (≥ from), `status`, `date_format` (`Y-m-d`, `d/m/Y`, `m/d/Y`, `d.m.Y`), `datetime_format` (`Y-m-d H:i:s`, `Y-m-d H:i`, `d/m/Y H:i:s`, `d/m/Y H:i`), `include_lines` |
-| | `/api/integrations/qonto/*`, `/api/integrations/pdp/*` | voir § 3 | |
+| `/api/companies`, `/{company}` | `CompanyController@index/show` | `clients:read,strict` | `code`, `statu_customer`, `statu_supplier`, `search` |
+| `/api/product`, `/{product}` | `ProductController@index/show` | `products:read` | `code`, `methods_families_id` |
+| `/api/quote`, `/{quote}` | `QuoteController@index/show` | `quotes:read` | `code`, `companies_id`, `statu`, `system`, `external_id` |
+| `/api/order`, `/{order}` | `OrderController` | `orders:read` | `code`, `companies_id`, `statu`, `quotes_id` |
+| `/api/exports/sales-orders` | `ExportSalesOrderController` | `orders:read` | `ExportSalesOrderRequest` (inchangé) |
+| `/api/tasks`, `/{task}` | `TaskController` | `tasks:read` | `order_lines_id`, `quote_lines_id`, `status_id`, `methods_services_id` |
+| `/api/deliveries`, `/{delivery}` | `DeliveryController` | `deliveries:read` | `code`, `companies_id`, `order_id`, `statu` |
+| `/api/invoices`, `/{invoice}` | `InvoiceController` | `invoices:read` | `code`, `companies_id`, `order_id`, `statu`, `invoice_type` |
+| `/api/stock` | `StockController` | `stock:read,strict` | `product_code`, `products_id`, `stock_locations_id` |
+| `/api/energy-consumptions` (GET, POST) | `EnergyConsumptionController` | `energy:write` | — |
 
-Rendre ces lectures accessibles à un tiers suppose de les déplacer sous `auth:sanctum` (et de
-retirer les déclarations `apiResource` sans méthode) : décision à prendre, non faite.
+Champs volontairement absents : commentaires internes des BL et factures, coût moyen du stock.
+`TaskResource` garde `unit_cost` / `unit_price` (gamme) ; `QuoteResource` garde le détail et les
+opérations sur `show`. Totaux de facture recalculés depuis les lignes (`InvoiceResource`, pas
+`InvoiceCalculatorService`).
 
 ---
 
@@ -71,21 +81,22 @@ passent par des routes de session.
 
 | Usage réel (session) | Route |
 |---|---|
-| Écran Qonto | `admin.integrations.qonto.*` (`routes/web.php:1208`, préfixe `/{langue}/admin/integrations/qonto`) : index, connect, sync, settings, disconnect, `reviews/{id}/resolve` |
-| Callback OAuth Qonto | `admin.integrations.qonto.callback` (`routes/web.php:45`, sans auth, `state` en cache) — c'est le `redirect_uri` envoyé par `QontoSettingsController` |
-| Dépôt / suivi d'une facture sur la PDP active | `invoices.pdp.submit`, `invoices.pdp.poll` (`routes/web.php:570-571`) |
-| Annuaire PDP d'une société | `companies.pdp.lookup` (`routes/web.php:245`) |
+| Écran Qonto | `admin.integrations.qonto.*` (préfixe `/{langue}/admin/integrations/qonto`) : index, connect, sync, settings, disconnect, `reviews/{id}/resolve` |
+| Callback OAuth Qonto | `admin.integrations.qonto.callback` (sans auth, `state` en cache) — c'est le `redirect_uri` envoyé par `QontoSettingsController` |
+| Dépôt / suivi d'une facture sur la PDP active | `invoices.pdp.submit`, `invoices.pdp.poll` |
+| Annuaire PDP d'une société | `companies.pdp.lookup` |
 
-Doublons sous `auth:api`, donc inutilisables (`routes/api.php:109-128`) :
+Doublons sous Sanctum, capacité **`integrations:manage`** (permission `your-company-menu`,
+jamais à donner à un intégrateur) :
 
 - `/api/integrations/qonto/` : `status`, `connect`, `clients/sync`, `clients/reconcile`,
   `clients/{wemClientId}/push`, `clients/{reviewId}/resolve`, `settings`, `disconnect`,
   `invoices/{invoiceId}/submit`, `invoices/{invoiceId}/poll` (`QontoIntegrationController`).
 - `/api/integrations/pdp/` : `status`, `invoices/{invoiceId}/submit`,
   `invoices/{invoiceId}/poll` (`PdpIntegrationController`, factures types 1 et 4, résolues par
-  `auth('api')->id()`).
+  `auth()->id()`).
 - `GET /api/integrations/qonto/callback` est hors auth, mais n'est le `redirect_uri` que de
-  `QontoIntegrationController::connect` (lui-même sous `auth:api`).
+  `QontoIntegrationController::connect`.
 
 Détails de l'intégration : `docs/integration-qonto.md`.
 
@@ -167,11 +178,9 @@ store), `WhiteboardFileController` (index, store). Consommées par `components/W
 
 ### GED
 
-Le front utilise `files.json.*` (`routes/web.php:1652`) ; les routes Sanctum
-`/api/files/json/*` appellent le même contrôleur (`FileApiController`) mais n'en reprennent que
-quatre (list, store, patch, delete) : ni `replace`, ni `versions`, ni `office-edit`, ni `thumbnail`. `files.raw`,
-`files.download`, `files.preview`, `files.thumbnail` restent en session : un tiers ne peut pas
-télécharger un fichier.
+Le front utilise `files.json.*` ; les routes Sanctum `/api/files/json/*` appellent le même
+contrôleur (`FileApiController`) mais n'en reprennent que cinq (list, download, store, patch,
+delete) : ni `replace`, ni `versions`, ni `office-edit`, ni `thumbnail`, ni `preview`.
 
 ---
 
@@ -179,26 +188,22 @@ télécharger un fichier.
 
 À connaître côté équipe, non écrit (ou écrit sans le détail technique) dans `docs/API.md` :
 
-- **Aucun contrôle de permission** sur `POST/PUT /api/quote` et `POST/PUT /api/product`
-  (`UpsertQuoteRequest::authorize()` et `UpsertProductRequest::authorize()` renvoient `true`) :
-  un jeton de n'importe quel utilisateur crée des devis et des articles. En particulier,
-  `products-edit` n'est **pas** exigé par l'API article (déjà signalé dans `CLAUDE.md`).
 - `QuoteController` écrit chaque payload dans le canal `quote_import` (images base64 remplacées
-  par leur taille), `ProductController` dans `product_import` (payload complet).
-- `PUT /api/quote` : pas de contrôle de statut, pas de motif de perte, pas de garde sur les
-  lignes déjà commandées ; `"lines": []` supprime toutes les lignes article
-  (`QuoteController::syncLines`). Code en doublon → violation d'index unique (`quotes.code`,
-  migration `2026_04_21_000001`) → 500.
+  par leur taille), `ProductController` dans `product_import` (code, libellé et **liste** des
+  champs reçus seulement, plus leur contenu).
+- `PUT /api/quote` : refusé (409) sur trame ou statut 3-6 ; `statu` limité à 1 / 2 ;
+  `"lines": []` exige `replace_lines`. `quotes.code` **n'a pas** d'index unique : un doublon est
+  accepté.
+- `POST /api/quote` : `Idempotency-Key` (`EnsureIdempotency`, cache 24 h, verrou), référence
+  `external_system` / `external_id` (index unique `quotes_external_ref_unique`).
 - `PUT /api/product` : `sold` / `purchased` / `tracability_type` absents remis à 1, poste /
   famille / unité absents remis aux défauts (`ProductController::resolveReferences`).
 - Vignettes de devis écrites dans `public/images/quote-lines` (hors GED).
-- `POST /api/leads/inbound` : `tokenCan('leads:inbound')` ; les jetons de l'écran sont créés avec
-  `['*']`, donc la capacité n'est jamais restreinte en pratique.
 - `GET /api/n2p/sheet-lots/{ref}/stock` : n'expose que les mouvements `typ_move` 3, 5, 12, 14
   d'un article dont le poste est de type 3 (tôle) ; `aggregate_qty` = stock de la ligne de
   stock, pas du lot.
-- Écran des jetons (`admin.api-tokens.*`, `routes/web.php:1256`) : liste et suppression de
-  **tous** les jetons de tous les utilisateurs, pour tout porteur de `your-company-menu`.
+- Écran des jetons (`admin.api-tokens.*`) : tout porteur de `your-company-menu` voit et révoque
+  tous les jetons, et en crée pour n'importe quel utilisateur.
 
 ---
 
@@ -212,7 +217,9 @@ L'ancienne version (dernière mise à jour 2026-05-04) présentait comme API :
   `/api/inspection-nonconformities` : **n'existent plus** (ancien écran d'inspection supprimé,
   remplacé par les plans de contrôle ; la saisie passe par `/{langue}/production/Task/Statu/Api/{id}/inspection*`).
 - Les lectures `GET /api/companies`, `/api/quote`, `/api/order`, `/api/product`, `/api/tasks`,
-  `/api/exports/sales-orders`, `/api/energy-consumptions` : présentes mais sous `auth:api` (§ 2).
+  `/api/exports/sales-orders`, `/api/energy-consumptions` : sous l'ancienne garde `api`,
+  inutilisables jusqu'au 2026-12-02, désormais sous Sanctum (§ 2). `POST /api/companies` supprimé
+  (remplacé par `POST /api/prospects`).
 - Erreurs factuelles corrigées : `tracability_type` vaut 1 = sans traçabilité, 2 = lot,
   3 = numéro de série (l'ancienne doc disait 1 = lot) ; les réponses devis et article sont
   enveloppées dans `data`.
