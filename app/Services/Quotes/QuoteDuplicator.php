@@ -46,7 +46,8 @@ class QuoteDuplicator
     public function duplicate(Quotes $source, array $attributes = []): Quotes
     {
         return DB::transaction(function () use ($source, $attributes) {
-            $quote = $source->replicate(['uuid', 'code', 'is_template']);
+            // La référence chez le logiciel d'origine (API) désigne un seul devis : jamais recopiée.
+            $quote = $source->replicate(['uuid', 'code', 'is_template', 'external_system', 'external_id']);
             $quote->fill(self::RESET + [
                 'statu'         => 1,
                 'validity_date' => $this->defaultValidityDate() ?? $source->validity_date,
@@ -71,7 +72,7 @@ class QuoteDuplicator
     public function saveAsTemplate(Quotes $source, string $label): Quotes
     {
         return DB::transaction(function () use ($source, $label) {
-            $template = $source->replicate(['uuid', 'code', 'is_template']);
+            $template = $source->replicate(['uuid', 'code', 'is_template', 'external_system', 'external_id']);
             $template->fill(self::RESET + [
                 'label'              => $label,
                 'statu'              => 1,

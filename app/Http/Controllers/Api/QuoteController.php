@@ -22,6 +22,8 @@ use App\Enums\TaskDependencyLagUnit;
 use App\Enums\TaskDependencyType;
 use App\Services\Planning\DependencyGraph;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\QuoteResource;
 use App\Http\Requests\Api\UpsertQuoteRequest;
@@ -33,6 +35,9 @@ use App\Models\Companies\CompanyDocumentDefault;
 class QuoteController extends Controller
 {
     private const MAX_PICTURE_BYTES = 10 * 1024 * 1024;
+
+    /** Statuts d'un devis qu'on ne modifie plus par l'API : 3 gagné, 4 perdu, 5 fermé, 6 obsolète. */
+    private const LOCKED_STATUSES = [3, 4, 5, 6];
 
     public function index()
     {
@@ -57,6 +62,11 @@ class QuoteController extends Controller
             'ip'         => $request->ip(),
             'payload'    => $this->loggablePayload($request),
         ]);
+
+        // Même référence chez le logiciel appelant : c'est un nouvel envoi du même devis.
+        if ($existing = $this->quoteForExternalRef($request)) {
+            return $this->update($request, $existing);
+        }
 
         try {
             $result = DB::transaction(function () use ($request, $codeGenerator) {
@@ -101,12 +111,20 @@ class QuoteController extends Controller
                 $data['uuid']    = (string) Str::uuid();
                 $data['user_id'] = Auth::id();
 
-                $quote = Quotes::create($data);
+                $quote = new Quotes($data);
+                if ($request->filled('external_id')) {
+                    $quote->forceFill([
+                        'external_system' => $request->input('system'),
+                        'external_id'     => $request->input('external_id'),
+                    ]);
+                }
+                $quote->save();
 
-                $lines = $request->input('lines', []);
-                if ($request->has('lines')) {
+                $lines = $this->linesToSync($request);
+                if ($lines !== null) {
                     $this->syncLines($quote, $lines);
                 }
+                $lines ??= [];
 
                 $quote->load(['companie', 'contact', 'adresse', 'QuoteLines.QuoteLineDetails', 'QuoteLines.Task.predecessorLinks.predecessor']);
 
@@ -125,6 +143,12 @@ class QuoteController extends Controller
 
             return new QuoteResource($quote);
 
+        } catch (UniqueConstraintViolationException $e) {
+            // Deux envois simultanés de la même référence : le second met à jour le premier.
+            if ($existing = $this->quoteForExternalRef($request)) {
+                return $this->update($request, $existing);
+            }
+            throw $e;
         } catch (\Throwable $e) {
             $logger->error('STORE — échec', [
                 'user_id' => Auth::id(),
@@ -163,6 +187,10 @@ class QuoteController extends Controller
 
     public function update(UpsertQuoteRequest $request, Quotes $quote)
     {
+        if ($refusal = $this->lockRefusal($quote) ?? $this->externalRefRefusal($request, $quote)) {
+            return $refusal;
+        }
+
         $logger = Log::channel('quote_import');
 
         $logger->info('UPDATE — payload reçu', [
@@ -184,10 +212,18 @@ class QuoteController extends Controller
                     'accounting_deliveries_id', 'comment',
                 ]));
 
-                $lines = $request->input('lines', []);
-                if ($request->has('lines')) {
+                if ($request->filled('external_id') && $quote->external_id === null) {
+                    $quote->forceFill([
+                        'external_system' => $request->input('system'),
+                        'external_id'     => $request->input('external_id'),
+                    ])->save();
+                }
+
+                $lines = $this->linesToSync($request);
+                if ($lines !== null) {
                     $this->syncLines($quote, $lines);
                 }
+                $lines ??= [];
 
                 $quote->load(['companie', 'contact', 'adresse', 'QuoteLines.QuoteLineDetails', 'QuoteLines.Task.predecessorLinks.predecessor']);
 
@@ -215,6 +251,85 @@ class QuoteController extends Controller
             ]);
             throw $e;
         }
+    }
+
+    /** Devis déjà reçu sous la même référence du logiciel appelant (trames comprises). */
+    private function quoteForExternalRef(\Illuminate\Http\Request $request): ?Quotes
+    {
+        if (! $request->filled('external_id')) {
+            return null;
+        }
+
+        return Quotes::withTemplates()
+            ->where('external_system', $request->input('system'))
+            ->where('external_id', $request->input('external_id'))
+            ->first();
+    }
+
+    /**
+     * Devis qui ne se modifie plus par l'API : trame, gagné, perdu, fermé, obsolète
+     * (contractuel ou clos ; le reprendre dans l'ERP). Ouvert ou envoyé : modifiable,
+     * un logiciel de chiffrage renvoie le devis complet à chaque envoi.
+     */
+    private function lockRefusal(Quotes $quote): ?JsonResponse
+    {
+        if ($quote->is_template) {
+            return response()->json(['message' => __('api_quotes.template')], 409);
+        }
+
+        $status = (int) $quote->statu;
+        if (in_array($status, self::LOCKED_STATUSES, true)) {
+            return response()->json([
+                'message' => __('api_quotes.locked', ['code' => $quote->code, 'status' => __("api_quotes.statuses.$status")]),
+                'statu'   => $status,
+            ], 409);
+        }
+
+        return null;
+    }
+
+    /** La référence d'un devis ne se change pas, et ne peut pas désigner deux devis. */
+    private function externalRefRefusal(\Illuminate\Http\Request $request, Quotes $quote): ?JsonResponse
+    {
+        if (! $request->filled('external_id')) {
+            return null;
+        }
+
+        $system = $request->input('system');
+        $externalId = $request->input('external_id');
+
+        if ($quote->external_id !== null && ($quote->external_system !== $system || $quote->external_id !== $externalId)) {
+            return response()->json(['message' => __('api_quotes.external_conflict', [
+                'system' => $quote->external_system, 'external_id' => $quote->external_id,
+            ])], 409);
+        }
+
+        $other = Quotes::withTemplates()
+            ->where('external_system', $system)
+            ->where('external_id', $externalId)
+            ->whereKeyNot($quote->id)
+            ->first();
+        if ($other) {
+            return response()->json(['message' => __('api_quotes.external_taken', [
+                'system' => $system, 'external_id' => $externalId, 'code' => $other->code,
+            ])], 409);
+        }
+
+        return null;
+    }
+
+    /**
+     * Lignes à synchroniser : null quand l'appel n'en parle pas (lignes inchangées).
+     * Une liste vide n'arrive ici qu'avec replace_lines (validé par la requête).
+     */
+    private function linesToSync(\Illuminate\Http\Request $request): ?array
+    {
+        $lines = $request->input('lines');
+        if (! is_array($lines) || ($lines === [] && ! $request->boolean('replace_lines'))) {
+            return null;
+        }
+
+        return $lines;
     }
 
     /**

@@ -84,5 +84,6 @@ class Kernel extends HttpKernel
         'integration.inbound'     => \App\Http\Middleware\VerifyIntegrationInbound::class,
         'audit.access'            => \App\Http\Middleware\LogReadAccess::class,
         'api.ability'             => \App\Http\Middleware\RequireTokenAbility::class,
+        'idempotency'             => \App\Http\Middleware\EnsureIdempotency::class,
     ];
 }

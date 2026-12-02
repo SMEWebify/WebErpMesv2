@@ -450,6 +450,18 @@ listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remp
   de `CORS_ALLOWED_ORIGINS` (vide = aucune ; seuls les appels depuis un navigateur sont concernés).
 - Tests : `tests/Feature/Api/ApiTokenAbilitiesTest.php` (vrais jetons Bearer ; `forgetGuards()` entre
   deux appels d'un même test, sinon le garde garde le premier jeton).
+- **Écriture des devis par l'API** (`Api\QuoteController`) :
+  - `quotes.external_system` + `external_id` (hors `$fillable`, unique, jamais recopiés par
+    `QuoteDuplicator`) : un `POST` du même couple met à jour ce devis (200) ; référence ni changée
+    ni partagée (409).
+  - `Idempotency-Key` (middleware `idempotency`, `EnsureIdempotency`) sur `POST /quote` : réponse 2xx
+    rejouée 24 h par jeton, autre contenu → 422, requête en cours → 409.
+  - `PUT` (et `POST` par référence) refusé en 409 sur une trame ou un devis 3-6 (gagné, perdu, fermé,
+    obsolète) ; ouvert / envoyé restent modifiables (Nest4Quote renvoie le devis entier en `PUT` à
+    chaque envoi, sans `statu` ni id de ligne).
+  - `statu` limité à 1 / 2 ; `"lines": []` exige `replace_lines: true`. `code` **non** contrôlé (pas
+    d'index unique ; Nest4Quote y met sa référence client).
+  - Tests : `tests/Feature/Api/QuoteApiSafetyTest.php`.
 
 ## Base article : lecture / écriture (products-menu, products-edit)
 

@@ -28,6 +28,8 @@ class QuoteResource extends JsonResource
             'code' => $this->code,
             'label' => $this->label,
             'customer_reference' => $this->customer_reference,
+            'external_system' => $this->external_system,
+            'external_id' => $this->external_id,
             'companies_id' => new CompanieResource($this->companie),
             'companies_contacts_id' => new ContactResource($this->contact),
             'companies_addresses_id' => new AdresseResource($this->adresse),

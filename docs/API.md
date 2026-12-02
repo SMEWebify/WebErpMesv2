@@ -222,7 +222,9 @@ externe.
 
 | Champ | Type | Obligatoire | Règles et notes |
 |---|---|---|---|
-| `code` | texte | non | 255 car. max. Vide : numéro attribué par la numérotation de l'instance. Doit être unique (voir [À savoir](#à-savoir-sur-les-devis)) |
+| `code` | texte | non | 255 car. max. Vide : numéro attribué par la numérotation de l'instance (voir [À savoir](#à-savoir-sur-les-devis)) |
+| `system` | texte | avec `external_id` | Nom court de votre logiciel : minuscules, chiffres, `-` ou `_`, 50 car. max |
+| `external_id` | texte | non | Identifiant du devis **dans votre logiciel**, 191 car. max. Un nouvel envoi du même couple `system` + `external_id` **met à jour ce devis** (réponse `200`) au lieu d'en créer un second |
 | `label` | texte | **oui** | 255 car. max |
 | `companies_id` | entier | **oui** | Identifiant d'un client (voir `GET /clients`) |
 | `companies_contacts_id` | entier | non | Contact existant. Absent : contact par défaut du client pour les devis, sinon son contact par défaut, sinon le premier |
@@ -232,10 +234,11 @@ externe.
 | `accounting_deliveries_id` | entier | non | Absent : mode de livraison par défaut de l'instance |
 | `customer_reference` | texte | non | Référence du client, 255 car. max |
 | `validity_date` | date | non | Date de validité |
-| `statu` | entier | non | 1 ouvert, 2 envoyé, 3 gagné, 4 perdu, 5 fermé, 6 obsolète |
+| `statu` | entier | non | 1 ouvert ou 2 envoyé. Gagner, perdre ou clore un devis se fait dans l'ERP (motif de perte, signature, conversion en commande) : toute autre valeur est refusée (`422`) |
 | `opportunities_id` | entier | non | Opportunité existante à laquelle rattacher le devis |
 | `comment` | texte | non | Commentaire |
 | `lines` | tableau | non | Lignes du devis, voir ci-dessous. Absent : devis sans ligne |
+| `replace_lines` | booléen | non | Nécessaire pour envoyer `"lines": []` (vider le devis) ; sans lui, une liste vide est refusée (`422`) |
 
 Un client sans aucun contact ou sans aucune adresse, quand le champ correspondant n'est pas
 fourni, fait refuser l'appel (`422` sur `companies_contacts_id` ou `companies_addresses_id`).
@@ -443,6 +446,11 @@ d'une opération s'appelle `setting_time` (il s'envoie `seting_time`). `line_typ
 Met à jour le devis `{id}`. **Mêmes champs et mêmes règles que `POST`** : `label` et
 `companies_id` restent obligatoires. Seuls les champs d'en-tête envoyés sont modifiés.
 
+Un devis **ouvert ou envoyé** se met à jour autant de fois que nécessaire (un logiciel de chiffrage
+renvoie le devis complet à chaque envoi). Un devis **gagné, perdu, fermé ou obsolète**, ou une
+trame, est refusé en `409` : il est contractuel ou clos, et se reprend dans l'ERP (nouvel indice,
+duplication). La réponse porte alors `statu`.
+
 Synchronisation des lignes et des opérations :
 
 | Envoi | Effet |
@@ -451,7 +459,7 @@ Synchronisation des lignes et des opérations :
 | Ligne avec `id` | Ligne mise à jour |
 | Ligne sans `id` | Ligne créée |
 | Ligne article existante absente de `lines` | Ligne **supprimée** |
-| `"lines": []` | **Toutes** les lignes article sont supprimées |
+| `"lines": []` avec `"replace_lines": true` | **Toutes** les lignes article sont supprimées (sans `replace_lines` : `422`, rien n'est touché) |
 | Sections, sous-totaux, textes saisis dans l'application | Jamais supprimés par l'API |
 | `detail` fourni | Détail créé ou mis à jour ; `detail` absent ou `null` : inchangé |
 | Clé `tasks` absente | Opérations inchangées |
@@ -467,20 +475,23 @@ Réponse `200`, même structure que `POST`.
 | Code | Cas |
 |---|---|
 | `404` | Devis inconnu ; `lines[].id` d'une ligne d'un autre devis ; `tasks[].id` d'une opération d'une autre ligne |
-| `422` | Champ manquant ou invalide ; client sans contact ou sans adresse ; lien entre opérations refusé |
-| `500` | `code` déjà utilisé par un autre devis |
+| `409` | Devis gagné, perdu, fermé, obsolète ou trame ; référence `external_id` qui changerait ou qui désigne déjà un autre devis ; même `Idempotency-Key` pendant que la première requête est en cours |
+| `422` | Champ manquant ou invalide ; client sans contact ou sans adresse ; lien entre opérations refusé ; `statu` autre que 1 ou 2 ; `"lines": []` sans `replace_lines` ; même `Idempotency-Key` avec un autre contenu |
 
 ### À savoir sur les devis
 
 - L'appel est **tout ou rien** : en cas d'erreur, ni l'en-tête ni aucune ligne n'est
   enregistré.
-- Le `code` n'est pas contrôlé avant l'enregistrement : un code déjà pris fait échouer l'appel
-  en `500`. Laisser `code` vide pour utiliser la numérotation de l'instance, ou garantir
-  l'unicité côté appelant.
-- L'API ne contrôle pas le statut du devis : un devis envoyé, gagné ou déjà converti en
-  commande peut être modifié. Ne pas renvoyer un devis que l'entreprise a déjà traité.
-- `statu` est écrit tel quel : passer un devis en perdu (4) par l'API ne demande pas de motif
-  de perte.
+- Le `code` n'est pas contrôlé : deux devis peuvent porter le même. Laisser `code` vide pour
+  utiliser la numérotation de l'instance, ou garantir l'unicité côté appelant.
+- **Ne pas créer deux fois le même devis** : deux moyens, cumulables.
+  - `system` + `external_id` (recommandé) : l'identifiant de votre devis. Tout nouvel envoi met à
+    jour le même devis de l'ERP, même si vous avez perdu son `id`.
+  - En-tête `Idempotency-Key` sur `POST /quote` : une valeur unique par envoi (UUID). Un appel
+    renvoyé avec la même clé (coupure réseau, réessai automatique) reçoit la réponse du premier,
+    marquée `Idempotent-Replayed: true`, sans rien recréer. Clé gardée 24 h, propre à chaque
+    jeton ; seule une réponse réussie est gardée.
+- Une fois le devis gagné, perdu ou clos dans l'ERP, l'API le refuse (`409`).
 - `code` et `uuid` sont toujours présents dans la réponse.
 
 ---

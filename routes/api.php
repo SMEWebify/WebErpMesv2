@@ -91,7 +91,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('remnants', [RemnantController::class, 'index'])->middleware('api.ability:remnants:read')->name('api.remnants.index');
 
     Route::middleware('api.ability:quotes:write')->group(function () {
-        Route::post('quote',             [QuoteController::class,   'store'])->name('api.quote.store');
+        Route::post('quote',             [QuoteController::class,   'store'])->middleware('idempotency')->name('api.quote.store');
         Route::put('quote/{quote}',      [QuoteController::class,   'update'])->name('api.quote.update');
     });
     Route::middleware('api.ability:products:write')->group(function () {

@@ -29,12 +29,20 @@ class UpsertQuoteRequest extends FormRequest
             'accounting_deliveries_id'           => 'nullable|exists:accounting_deliveries,id',
             'customer_reference'                 => 'nullable|string|max:255',
             'validity_date'                      => 'nullable|date',
-            'statu'                              => 'nullable|integer',
+            // 1 ouvert, 2 envoyé : gagner, perdre ou clore un devis se fait dans l'ERP
+            // (motif de perte, signature, conversion en commande).
+            'statu'                              => 'nullable|integer|in:1,2',
             'comment'                            => 'nullable|string',
             'opportunities_id'                   => 'nullable|exists:opportunities,id',
 
-            // Lines
+            // Référence du devis chez le logiciel appelant : un nouvel envoi du même couple
+            // met à jour ce devis au lieu d'en créer un second.
+            'system'                             => ['nullable', 'required_with:external_id', 'string', 'max:50', 'regex:/^[a-z0-9_-]+$/'],
+            'external_id'                        => 'nullable|string|max:191',
+
+            // Lines — `"lines": []` ne vide le devis qu'avec replace_lines: true
             'lines'                              => 'nullable|array',
+            'replace_lines'                      => 'nullable|boolean',
             'lines.*.id'                         => 'nullable|integer|exists:quote_lines,id',
             'lines.*.ordre'                      => 'required_with:lines|integer',
             'lines.*.code'                       => 'nullable|string|max:255',
@@ -121,5 +129,15 @@ class UpsertQuoteRequest extends FormRequest
             'lines.*.tasks.*.predecessors.*.lag_value'  => 'nullable|numeric|min:0',
             'lines.*.tasks.*.predecessors.*.lag_unit'   => ['nullable', Rule::enum(TaskDependencyLagUnit::class)],
         ];
+    }
+
+    /** Une liste de lignes vide supprimerait toutes les lignes : il faut le demander explicitement. */
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            if ($this->has('lines') && $this->input('lines') === [] && ! $this->boolean('replace_lines')) {
+                $validator->errors()->add('lines', __('api_quotes.empty_lines'));
+            }
+        });
     }
 }
