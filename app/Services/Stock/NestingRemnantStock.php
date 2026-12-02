@@ -42,8 +42,10 @@ class NestingRemnantStock
      */
     public function forGroup(string $material, float $thickness): array
     {
-        $material = trim($material);
-        $key = mb_strtolower($material).'|'.round($thickness, 3);
+        // Même rapprochement que l'écran (« Besoin tôles ») : casse et espaces
+        // ignorés, « S235 JR » de la ligne = « S235JR » de l'article.
+        $material = self::normalizeMaterial($material);
+        $key = $material.'|'.round($thickness, 3);
         if (isset($this->served[$key])) {
             return ['offered' => [], 'with_drawing' => 0, 'already_offered' => true];
         }
@@ -56,7 +58,7 @@ class NestingRemnantStock
         $products = Products::query()
             ->join('methods_families', 'methods_families.id', '=', 'products.methods_families_id')
             ->where('methods_families.nest_type', 'sheet')
-            ->where('products.material', $material)
+            ->whereRaw("LOWER(REPLACE(products.material, ' ', '')) = ?", [$material])
             ->whereBetween('products.thickness', [$thickness - self::THICKNESS_TOLERANCE, $thickness + self::THICKNESS_TOLERANCE])
             ->pluck('products.code', 'products.id');
 
@@ -93,5 +95,11 @@ class NestingRemnantStock
             'with_drawing'    => (int) $drawn->sum(fn ($p) => floor($p['qty'] + 0.0001)),
             'already_offered' => false,
         ];
+    }
+
+    /** Matière comparée sans casse ni espaces. */
+    public static function normalizeMaterial(string $material): string
+    {
+        return mb_strtolower(preg_replace('/[\s\x{00A0}]+/u', '', $material) ?? '');
     }
 }

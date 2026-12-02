@@ -282,6 +282,36 @@ class NestingRemnantsTest extends TestCase
         $this->assertCount(1, $stock->forGroup('S235', 5)['offered']);
     }
 
+    /** « S235 JR » sur la ligne, « S235JR » sur l'article : même rapprochement que l'écran. */
+    public function test_remnants_are_found_whatever_the_case_and_spaces_of_the_grade(): void
+    {
+        $product = Products::factory()->create([
+            'methods_families_id' => $this->family->id, 'material' => 'S235JR', 'thickness' => 1,
+            'x_size' => 3000, 'y_size' => 1500,
+        ]);
+        StockMove::create([
+            'user_id' => $this->user->id, 'qty' => 1, 'typ_move' => 3, 'x_size' => 1500, 'y_size' => 1000, 'z_size' => 1,
+            'stock_location_products_id' => StockLocationProducts::factory()->create(['products_id' => $product->id])->id,
+        ]);
+
+        $offered = app(NestingRemnantStock::class)->forGroup('s235 JR', 1)['offered'];
+
+        $this->assertCount(1, $offered);
+        $this->assertSame('S235JR', Products::find($offered[0]['product_id'])->material);
+    }
+
+    public function test_the_group_says_when_no_remnant_is_in_stock(): void
+    {
+        config(['services.nestengine.use_remnants' => true]);
+        $this->lineToNest();
+        $this->fakeEngine();
+
+        $this->postJson(route('nesting.compute'), ['remnants_first' => true])
+            ->assertOk()
+            ->assertJsonPath('services.0.groups.0.remnants_none', true)
+            ->assertJsonPath('services.0.groups.0.job_id', 'job-v1');
+    }
+
     public function test_the_engine_version_decides_whether_stock_jobs_are_available(): void
     {
         $client = new NestEngineClient('http://nestengine.test');

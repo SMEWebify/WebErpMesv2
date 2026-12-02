@@ -399,6 +399,9 @@ function RemnantsNotice({ group, remnantsOffered, remnantSheets }) {
                 ? `Chutes d'abord : ${remnantSheets} chute(s) utilisée(s) sur ${remnantsOffered} proposée(s), le reste des pièces sur tôle standard.`
                 : `${remnantSheets} chute(s) utilisée(s) sur ${remnantsOffered} proposée(s). Le moteur prend d'abord le format qui place le plus de pièces : les chutes servent surtout à finir le groupe.`);
     }
+    if (group.remnants_none) {
+        notes.push(`Aucune chute de ${group.material} ép. ${group.thickness} mm en stock${group.remnants_with_drawing > 0 ? ' sans dessin de contour' : ''} : calcul fait sur la tôle standard seulement.`);
+    }
     if (group.remnants_unsupported) {
         notes.push('Des chutes sont en stock, mais le moteur installé ne sait imbriquer que sur un format (NestEngine 1.1.0 ou plus récent requis) : calcul fait sur la tôle entière seulement.');
     }

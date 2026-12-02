@@ -634,6 +634,7 @@ class NestingController extends Controller
                 if ($remnants) {
                     $group['remnants_with_drawing'] = $remnants['with_drawing'];
                     $group['remnants_already_offered'] = $remnants['already_offered'];
+                    $group['remnants_none'] = !$remnants['offered'] && !$remnants['already_offered'];
                     if ($remnants['offered']) {
                         $stockJobs ??= $client->supportsStockJobs();
                         $withRemnants = $stockJobs;
@@ -753,7 +754,9 @@ class NestingController extends Controller
      */
     private function resolveSheetFormat(string $material, float $thickness): ?array
     {
-        $mat = trim($material);
+        // Casse et espaces ignorés, comme le rapprochement du stock à l'écran.
+        $mat = NestingRemnantStock::normalizeMaterial($material);
+        $materialSql = "LOWER(REPLACE(products.material, ' ', '')) = ?";
 
         $q = Products::query()
             ->join('methods_families', 'methods_families.id', '=', 'products.methods_families_id')
@@ -762,14 +765,14 @@ class NestingController extends Controller
             ->where('products.y_size', '>', 0);
 
         $exact = (clone $q)
-            ->where('products.material', $mat)
+            ->whereRaw($materialSql, [$mat])
             ->where('products.thickness', $thickness)
             ->orderByDesc(\DB::raw('products.x_size * products.y_size'))
             ->first(['products.x_size', 'products.y_size']);
         if ($exact) return ['x' => (float) $exact->x_size, 'y' => (float) $exact->y_size];
 
         $sameMat = (clone $q)
-            ->where('products.material', $mat)
+            ->whereRaw($materialSql, [$mat])
             ->orderByDesc(\DB::raw('products.x_size * products.y_size'))
             ->first(['products.x_size', 'products.y_size']);
         if ($sameMat) return ['x' => (float) $sameMat->x_size, 'y' => (float) $sameMat->y_size];
