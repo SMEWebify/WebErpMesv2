@@ -181,6 +181,7 @@ et `ReadAloudButton.jsx` dans le lecteur d'e-mails de la GED. Tests : `tests/Fea
 | Quotidien à 05h40 | `wem:nest2bend:refresh` | NEST2BEND : état de l'abonnement (aussi relu à l'enregistrement / au test de la carte et sur un 403) |
 | Quotidien à 06h00 | `gmao:generate-work-orders` | GMAO : ordres de travail préventifs des plans arrivés à échéance |
 | Hebdomadaire | `rgpd:purge` | Purge RGPD (voir tableau ci-dessus) |
+| Quotidien à 03h30 | `sanctum:prune-expired --hours=168` | Supprime les jetons d'API expirés depuis une semaine (`config('api_tokens.prune_after_hours')`) |
 | Mensuel | `wem:activitylog:clean` | Nettoie les logs d'activité, durée par `log_name` (`config/activitylog.php`, `retention`). ❌ Ne pas replanifier `activitylog:clean` du paquet (purge tout) |
 
 > Pour que le scheduler fonctionne, ajouter au crontab du serveur :
@@ -448,6 +449,10 @@ listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remp
 - Limite d'appels **par jeton** (`RouteServiceProvider`, clé `token:{id}`) ; `sanctum:prune-expired`
   planifié chaque jour (jetons expirés depuis `api_tokens.prune_after_hours`, 168) ; CORS : origines
   de `CORS_ALLOWED_ORIGINS` (vide = aucune ; seuls les appels depuis un navigateur sont concernés).
+  **Changement cassant** : avant le 2026-12-02 la config valait `*` ; une instance reliée à Nest4Quote
+  (appels depuis la page web) doit porter `CORS_ALLOWED_ORIGINS=https://nest4quote.com`.
+  `allowed_headers` n'inclut pas `Idempotency-Key` et `exposed_headers` est vide (`X-RateLimit-*`,
+  `Retry-After`, `Idempotent-Replayed` illisibles par une page web) : à ajouter si un client web en a besoin.
 - Tests : `tests/Feature/Api/ApiTokenAbilitiesTest.php` (vrais jetons Bearer ; `forgetGuards()` entre
   deux appels d'un même test, sinon le garde garde le premier jeton).
 - **Écriture des devis par l'API** (`Api\QuoteController`) :
@@ -480,7 +485,8 @@ listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remp
   par endpoint (`event_id` propre, réutilisé à chaque essai) → job `SendWebhook` : HMAC-SHA256 hex de
   `{timestamp}.{corps}` (en-têtes de l'endpoint, défauts `X-Timestamp` / `X-Signature-256`),
   `X-Event-Id` / `X-Event-Type`, réessais `retry_max` / `retry_backoff`, `attempts` (migration
-  additive). Relance : bouton du journal (`admin.integrations.endpoints.deliveries.replay`). `data`
+  additive). **`integration_deliveries` n'est jamais purgée** : `integrations.delivery_retention_days` (30)
+  n'est lu par aucune commande, la table grossit à chaque document. Relance : bouton du journal (`admin.integrations.endpoints.deliveries.replay`). `data`
   court + `api_url` (lecture par l'API). Écriture de masse : rien n'est émis. Tests :
   `tests/Feature/Api/WebhookTest.php`.
 - **OpenAPI** : `docs/openapi.json` généré par **Scramble** (`dedoc/scramble`, `require-dev` : jamais
@@ -507,7 +513,7 @@ utilisateurs qui avaient `products-menu` (rien ne change pour l'existant).
 - Restent ouverts aux devis / commandes : sélecteurs (`products.json.search`, `select-data`),
   « Décomposer » (gamme de l'article copiée dans la ligne). « Créer l'article » depuis une ligne
   de devis / commande exige `products-edit` (middleware de route + endpoint retiré du front).
-- API Sanctum `api.product.store/update` : `products-edit` exigé depuis le 2026-12-01 (capacité
+- API Sanctum `api.product.store/update` : `products-edit` exigé depuis le 2026-12-02 (capacité
   `products:write`), sauf jeton `*` d'avant (section « Jetons d'API »). Non couvert : création
   d'outil presse plieuse (`ToolStockService`).
 - Fiche en lecture : bandeau `products.read_only`, formulaire en `fieldset disabled`, gamme

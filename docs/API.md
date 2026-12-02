@@ -4,7 +4,7 @@ Ce document décrit ce qu'un logiciel tiers (outil de chiffrage, CAO/FAO, automa
 d'automatisation de type n8n, MES) peut appeler sur une instance Nest2Prod ERP avec ce que
 l'entreprise lui fournit : un **jeton d'API** ou un **secret de signature**.
 
-> Dernière mise à jour : 2026-12-01.
+> Dernière mise à jour : 2026-12-02.
 > Les écrans de l'application utilisent d'autres routes, réservées au navigateur connecté :
 > elles ne font pas partie de cette API et peuvent changer sans préavis.
 >
@@ -19,6 +19,7 @@ l'entreprise lui fournit : un **jeton d'API** ou un **secret de signature**.
    - [Authentification par jeton](#authentification-par-jeton)
    - [Format des échanges](#format-des-échanges)
    - [Limites d'appels](#limites-dappels)
+   - [Appels depuis un navigateur (CORS)](#appels-depuis-un-navigateur-cors)
    - [Erreurs communes](#erreurs-communes)
    - [Versions et stabilité](#versions-et-stabilité)
 2. [Clients](#2-clients)
@@ -91,8 +92,11 @@ Accept: application/json
 | `invoices:read` | `GET /invoices`, `GET /invoices/{id}` | Factures |
 | `energy:write` | `GET` et `POST /energy-consumptions` | Méthodes |
 
-> **Jetons créés avant le 2026-12-01** : ils portent toutes les capacités (`*`) et gardent leur
-> fonctionnement d'avant sur les routes qui existaient déjà (`GET /clients`, `POST`/`PUT` `quote` et
+L'écran peut proposer d'autres capacités, réservées à l'administration de l'instance : elles ne
+servent à aucune des routes de ce document et n'ont pas à être données à un jeton d'intégration.
+
+> **Jetons créés avant les capacités** (versions antérieures au 2026-12-02) : ils portent toutes
+> les capacités (`*`) et gardent leur fonctionnement d'avant sur les routes qui existaient déjà (`GET /clients`, `POST`/`PUT` `quote` et
 > `product`, `leads/inbound`, `n2p/sheet-lots`), même si leur utilisateur n'a pas le droit métier. Ils sont
 > signalés dans l'écran : **les remplacer par un jeton restreint**. Sur `prospects`, `nests`,
 > `remnants`, les fichiers et toutes les lectures (section 11), le droit métier est vérifié pour eux aussi.
@@ -107,9 +111,10 @@ Accept: application/json
   `multipart/form-data` (sections 5 et 6). Jamais de fichier en base64, sauf la vignette d'une
   ligne de devis (`picture_base64`).
 - Dates au format `AAAA-MM-JJ` (ou ISO 8601 complet) ; nombres décimaux avec un point.
-- Les réponses **Devis** et **Articles** sont enveloppées dans une clé `data`
-  (`{"data": {...}}`). Les autres routes renvoient l'objet directement, comme montré dans
-  chaque exemple.
+- Les réponses **Devis** et **Articles**, toutes les lectures de la section 11 (liste ou élément
+  seul), `GET /remnants` et `GET /exports/sales-orders` sont enveloppées dans une clé `data`
+  (`{"data": {...}}` ou `{"data": [...]}`). Les autres routes renvoient l'objet directement,
+  comme montré dans chaque exemple.
 - Les valeurs numériques stockées en décimal peuvent revenir sous forme de chaîne
   (`"85.000"`) : les lire comme des nombres.
 - Ignorer les champs inconnus d'une réponse : des champs peuvent s'ajouter.
@@ -126,6 +131,20 @@ Accept: application/json
 
 Chaque réponse porte `X-RateLimit-Limit` et `X-RateLimit-Remaining`. Au-delà : `429 Too Many
 Requests` avec l'en-tête `Retry-After` (secondes à attendre).
+
+### Appels depuis un navigateur (CORS)
+
+Un logiciel qui appelle l'API **depuis son serveur** (script, n8n, logiciel installé) n'est pas
+concerné. Une **page web** d'un autre site qui appelle l'API depuis le navigateur doit avoir son
+origine (ex. `https://app.exemple.fr`) déclarée par l'entreprise sur l'instance ; sans cela, le
+navigateur bloque la réponse.
+
+- En-têtes de requête acceptés : `Authorization`, `Accept`, `Content-Type`, `X-Requested-With`.
+  L'en-tête `Idempotency-Key` n'en fait pas partie : depuis un navigateur, se fier à
+  `system` + `external_id` (section 3) pour ne pas créer deux fois un devis.
+- Aucun cookie n'est utilisé : le jeton part dans `Authorization`.
+- Les en-têtes de réponse `X-RateLimit-*`, `Retry-After` et `Idempotent-Replayed` ne sont pas
+  lisibles par le script de la page.
 
 ### Erreurs communes
 
@@ -644,9 +663,12 @@ l'application.
 | `invoice` / `credit-note` | Facture / avoir |
 | `product` | Article (lecture : droit de lecture de la base article ; dépôt, modification, retrait : droit d'écriture) |
 | `purchase` / `purchase-quotation` / `purchase-receipt` | Commande d'achat / demande de prix / réception |
+| `subcontract-shipment` | Bon d'envoi en sous-traitance |
 | `stock-move` | Mouvement de stock |
 | `batch` | Lot (droit de gestion des lots et numéros de série) |
 | `non-conformity` / `derogation` | Non-conformité / dérogation |
+| `welding-procedure` / `welder-qualification` | Mode opératoire de soudage / qualification d'un soudeur (dépôt, modification, retrait : droit de gestion du soudage) |
+| `quality-test` | Essai ou contrôle non destructif (dépôt, modification, retrait : droit de saisie des essais) |
 | `inventory` | Inventaire |
 
 Les dossiers du personnel (salarié, contrat de travail, note de frais) ne sont accessibles
@@ -1311,6 +1333,24 @@ Accept: application/json
 | `404` | Élément inconnu (`/{id}`) |
 | `422` | `per_page` hors 1-100, `updated_since` qui n'est pas une date, curseur invalide |
 
+### Export des commandes
+
+`GET /exports/sales-orders` renvoie toutes les commandes retenues en une fois (`{"data": [...],
+"meta": {"count": n}}`), sans curseur. Paramètres facultatifs : `from` et `to` (dates, `to` ≥
+`from`), `status` (entier), `include_lines` (booléen), `date_format` (`Y-m-d` par défaut,
+`d/m/Y`, `m/d/Y`, `d.m.Y`) et `datetime_format` (`Y-m-d H:i:s` par défaut, `Y-m-d H:i`,
+`d/m/Y H:i:s`, `d/m/Y H:i`).
+
+### Consommations d'énergie
+
+Capacité `energy:write`.
+
+- `GET /energy-consumptions` : **toutes** les consommations enregistrées, sans pagination ni
+  enveloppe `data` (tableau JSON), chacune avec sa ressource.
+- `POST /energy-consumptions` (JSON) : `methods_ressource_id` (entier, ressource existante),
+  `kwh` (nombre) et `cost_per_kwh` (nombre), tous trois obligatoires. Réponse `201` : la
+  consommation créée, avec sa ressource ; `422` si un champ manque ou est invalide.
+
 ---
 
 ## 12. Webhooks sortants
@@ -1374,13 +1414,17 @@ En-têtes :
 | `X-Event-Type` | Type de l'événement |
 | `X-Timestamp` | Heure de l'envoi, secondes Unix (nom réglable par endpoint) |
 | `X-Signature-256` | `hex(HMAC-SHA256(secret, "{X-Timestamp}.{corps brut}"))` (nom réglable) |
+| `Authorization` | `Bearer {jeton}`, seulement si l'entreprise a aussi réglé un jeton porteur pour votre adresse |
+
+`X-Timestamp` et `X-Signature-256` ne sont présents que si un secret est réglé pour votre adresse :
+le demander à l'entreprise, et refuser toute requête non signée.
 
 ### Répondre
 
 - Répondre **2xx** dès réception (traiter ensuite) : l'envoi est marqué livré.
 - Toute autre réponse, ou pas de réponse en 15 s : **nouvel essai** plus tard, selon le réglage de
-  l'endpoint (par défaut jusqu'à 5 essais, après 1, 5, 15, 30 puis 60 minutes), toujours avec le
-  même `X-Event-Id`. L'administrateur peut relancer un envoi depuis le journal de l'endpoint.
+  l'endpoint (par défaut jusqu'à 5 nouveaux essais, après 1, 5, 15, 30 puis 60 minutes), toujours
+  avec le même `X-Event-Id`. L'administrateur peut relancer un envoi depuis le journal de l'endpoint.
 - L'ordre d'arrivée n'est pas garanti : se fier à `occurred_at` / `updated_at`.
 
 ### Vérifier la signature
@@ -1422,6 +1466,10 @@ def verify(raw_body: bytes, timestamp: str, signature: str, secret: str) -> bool
 
 - Lire les achats, les fournisseurs (autrement que comme sociétés), les non-conformités, le planning.
 - Créer une commande, une facture, un bon de livraison, un achat.
+- Supprimer un devis ou un article ; faire passer un devis au-delà du statut « envoyé » (gagné,
+  perdu, fermé).
+- Connaître les suppressions (section 11) ; s'abonner soi-même aux webhooks (l'adresse est
+  déclarée par l'entreprise, section 12).
 - Déposer une nouvelle version d'un fichier existant, ou consulter l'historique des versions.
 - Créer un fournisseur, ou **remplacer** une donnée déjà saisie d'une société : l'API
   [Prospects](#7-prospects) crée prospects et clients et complète les champs vides ; le reste passe

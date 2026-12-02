@@ -122,7 +122,12 @@ Designed **by sheet metal and mechanical professionals, for professionals**, ΣE
 - **FEC export** for French accounting
 - **Nest2Prod**: order push and sheet stock synchronization
 - **LDAP / Active Directory** user import
-- **REST API** (Laravel Sanctum) and an integrated AI assistant
+- **REST API** (Laravel Sanctum) for third-party software: tokens created per user with
+  scoped capabilities and an expiry date, safe quote upserts (external reference,
+  `Idempotency-Key`), cursor-paginated reads with `updated_since`, signed outgoing webhooks
+  (quotes, orders, delivery notes, invoices) — guide in [docs/API.md](docs/API.md) (French),
+  OpenAPI description in [docs/openapi.json](docs/openapi.json)
+- **Integrated AI assistant**
 - **Automatic backups** (spatie/laravel-backup) and **Laravel Pulse** application monitoring
 
 
@@ -317,8 +322,9 @@ The scheduler (`routes/console.php`) drives the daily backups (`backup:run`, `ba
 `backup:monitor`), the e-invoicing sync and the e-signature sync every 15 minutes
 (`wem:pdp:sync`, `wem:esign:sync`), the daily preventive maintenance work orders
 (`gmao:generate-work-orders`, 06:00) and NEST2BEND subscription check
-(`wem:nest2bend:refresh`, 05:40), the weekly GDPR purge (`rgpd:purge`) and the monthly
-activity-log cleanup (`wem:activitylog:clean`). Register it once on the server:
+(`wem:nest2bend:refresh`, 05:40), the daily removal of expired API tokens
+(`sanctum:prune-expired`, 03:30, one week after expiry), the weekly GDPR purge (`rgpd:purge`)
+and the monthly activity-log cleanup (`wem:activitylog:clean`). Register it once on the server:
 
 ```
 * * * * * php /path/to/artisan schedule:run >> /dev/null 2>&1
@@ -327,7 +333,8 @@ activity-log cleanup (`wem:activitylog:clean`). Register it once on the server:
 On Windows, run `php artisan schedule:run` every minute from the Task Scheduler, and keep the
 queue worker alive as a service (NSSM, for example).
 
-A queue worker is required for asynchronous work (emails, integrations, exports):
+A queue worker is required for asynchronous work (emails, integrations, outgoing webhooks,
+exports):
 
 ```bash
 php artisan queue:work redis --sleep=3 --tries=3
@@ -335,6 +342,10 @@ php artisan queue:work redis --sleep=3 --tries=3
 
 > Note: do **not** run `php artisan route:cache` — it freezes the locale resolved at cache
 > time and breaks the localized routes.
+
+Web pages of other sites that call the API from the browser must be listed in
+`CORS_ALLOWED_ORIGINS` (comma-separated origins, empty by default). Server-to-server calls are
+not affected.
 
 ## 🤝 Contribute to the project
 

@@ -122,7 +122,12 @@ Conçu **par des professionnels de la tolerie et mécanique, pour des profession
 - **Export FEC** pour la comptabilité française
 - **Nest2Prod** : envoi des commandes et synchronisation du stock tôles
 - **Import d'utilisateurs LDAP / Active Directory**
-- **API REST** (Laravel Sanctum) et assistant IA intégré
+- **API REST** (Laravel Sanctum) pour les logiciels tiers : jetons créés pour un utilisateur,
+  avec des capacités restreintes et une date d'expiration, écriture sûre des devis (référence
+  externe, `Idempotency-Key`), lectures paginées par curseur avec `updated_since`, webhooks
+  sortants signés (devis, commandes, BL, factures) — guide dans [docs/API.md](API.md),
+  description OpenAPI dans [docs/openapi.json](openapi.json)
+- **Assistant IA intégré**
 - **Sauvegardes automatiques** (spatie/laravel-backup) et supervision **Laravel Pulse**
 
 
@@ -312,8 +317,9 @@ These commands are defined in this repository and complement the default Laravel
 Le planificateur (`routes/console.php`) déclenche les sauvegardes quotidiennes (`backup:run`,
 `backup:clean`, `backup:monitor`), la synchronisation de facturation électronique et celle des
 signatures électroniques toutes les 15 minutes (`wem:pdp:sync`, `wem:esign:sync`), les ordres
-de travail préventifs de la GMAO (`gmao:generate-work-orders`, 06h00) et la relecture de
-l'abonnement NEST2BEND (`wem:nest2bend:refresh`, 05h40) chaque jour, la purge RGPD
+de travail préventifs de la GMAO (`gmao:generate-work-orders`, 06h00), la relecture de
+l'abonnement NEST2BEND (`wem:nest2bend:refresh`, 05h40) et la suppression des jetons d'API
+expirés depuis une semaine (`sanctum:prune-expired`, 03h30) chaque jour, la purge RGPD
 hebdomadaire (`rgpd:purge`) et le nettoyage mensuel du journal d'activité
 (`wem:activitylog:clean`, voir `docs/conservation-enregistrements.md`). À déclarer une fois sur le serveur :
 
@@ -325,7 +331,7 @@ Sous Windows, lancer `php artisan schedule:run` chaque minute depuis le Planific
 et faire tourner le worker de file d'attente comme service (NSSM par exemple).
 
 Un worker de file d'attente est nécessaire pour les traitements asynchrones (emails,
-intégrations, exports) :
+intégrations, webhooks sortants, exports) :
 
 ```bash
 php artisan queue:work redis --sleep=3 --tries=3
@@ -333,6 +339,10 @@ php artisan queue:work redis --sleep=3 --tries=3
 
 > Note : ne pas exécuter `php artisan route:cache` — la locale est figée au moment de la mise
 > en cache, ce qui casse les routes localisées.
+
+Les pages web d'autres sites qui appellent l'API depuis le navigateur doivent figurer dans
+`CORS_ALLOWED_ORIGINS` (origines séparées par des virgules, vide par défaut). Les appels de
+serveur à serveur ne sont pas concernés.
 
 ## 🤝 Contribuer au projet
 

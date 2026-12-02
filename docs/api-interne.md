@@ -2,7 +2,8 @@
 
 > **Interne, ne pas diffuser.** Ce document liste ce qui ne fait **pas** partie de l'API
 > intégrateur (`docs/API.md`) : routes de session consommées par le front, routes Sanctum
-> internes (Qonto / PDP), webhooks prestataires, et le détail technique des routes publiques.
+> internes (Qonto / PDP), webhooks prestataires, mécanique des webhooks sortants et de la
+> description OpenAPI, et le détail technique des routes publiques.
 > Il cite des middlewares, guards, journaux et classes : rien de tout cela ne doit partir chez un
 > tiers.
 >
@@ -14,9 +15,11 @@
 2. [Capacités des jetons et lectures](#2-capacités-des-jetons-et-lectures)
 3. [Intégrations Qonto et PDP](#3-intégrations-qonto-et-pdp)
 4. [Webhooks prestataires et endpoint générique](#4-webhooks-prestataires-et-endpoint-générique)
-5. [Routes de session consommées par le front](#5-routes-de-session-consommées-par-le-front)
-6. [Notes sur les routes Sanctum documentées pour les tiers](#6-notes-sur-les-routes-sanctum-documentées-pour-les-tiers)
-7. [Ce qui a disparu de l'ancienne `docs/API.md`](#7-ce-qui-a-disparu-de-lancienne-docsapimd)
+5. [Webhooks sortants](#5-webhooks-sortants)
+6. [Description OpenAPI (Scramble)](#6-description-openapi-scramble)
+7. [Routes de session consommées par le front](#7-routes-de-session-consommées-par-le-front)
+8. [Notes sur les routes Sanctum documentées pour les tiers](#8-notes-sur-les-routes-sanctum-documentées-pour-les-tiers)
+9. [Ce qui a disparu de l'ancienne `docs/API.md`](#9-ce-qui-a-disparu-de-lancienne-docsapimd)
 
 ---
 
@@ -37,7 +40,17 @@ Toutes les routes de `routes/api.php` passent par le groupe `api` du Kernel (`th
 `SubstituteBindings`), limiteur `api` = 60/min **par jeton** (clé `token:{id}`), sinon par
 utilisateur, sinon par IP (`RouteServiceProvider::configureRateLimiting`). Pas
 d'`EnsureFrontendRequestsAreStateful` : un cookie de session n'authentifie pas une route Sanctum.
-CORS : `config/cors.php`, origines de `CORS_ALLOWED_ORIGINS` (vide par défaut).
+CORS : `config/cors.php`, origines de `CORS_ALLOWED_ORIGINS` (vide par défaut, liste séparée par
+des virgules ; ex. l'application de chiffrage en ligne `https://nest4quote.com`). `allowed_headers`
+= `Content-Type`, `Authorization`, `Accept`, `X-Requested-With`, `X-CSRF-TOKEN` : **pas
+`Idempotency-Key`** (un `POST /api/quote` venu d'un navigateur avec cet en-tête échoue au
+pré-vol) ; `exposed_headers` vide (`X-RateLimit-*`, `Idempotent-Replayed` illisibles en JS) ;
+`supports_credentials` faux.
+
+Jetons expirés supprimés par `sanctum:prune-expired --hours=168` (`api_tokens.prune_after_hours`),
+planifié chaque jour à 03h30 (`routes/console.php`). Écran : `admin.api-tokens.*`
+(`Admin\ApiTokenController`, `components/ApiTokensPage.jsx`) ; création / révocation tracées
+(`api_token_created` / `api_token_revoked`).
 
 Les URL de `routes/web.php` sont sous le groupe de locale (`routes/web.php:29`) :
 `/{langue}/…` (`/fr/kpi/otd`, `/en/production/Task/Statu/Api/12`…).
@@ -50,6 +63,28 @@ Les URL de `routes/web.php` sont sous le groupe de locale (`routes/web.php:29`) 
 dispensé de la permission sur les routes historiques ; `api.ability:{capacité},strict` sur une
 route récente qui partage la capacité). `UpsertQuoteRequest` / `UpsertProductRequest::authorize()`
 appellent `RequireTokenAbility::allows()`.
+
+| Capacité | Permission | `legacy` | Présentée aux tiers |
+|---|---|---|---|
+| `clients:read` | `companies-menu` | oui (`GET /clients` ; `,strict` sur `/companies`) | oui |
+| `quotes:write` | `quotes-menu` | oui | oui |
+| `products:write` | `products-edit` | oui | oui |
+| `files:read`, `files:write` | — (droits par entité : `FileApiController`, `FilePolicy`) | non | oui |
+| `leads:inbound` | `leads-menu` | oui | oui |
+| `prospects:write` | `companies-menu` | non | oui |
+| `nests:write`, `remnants:read` | `stock-lot-serial-management` | non | oui |
+| `stock:read` | `stock-lot-serial-management` | oui (`n2p/sheet-lots` ; `,strict` sur `/stock`) | oui |
+| `products:read` | `products-menu` | non | oui |
+| `quotes:read` | `quotes-menu` | non | oui |
+| `orders:read` | `orders-menu` | non | oui |
+| `tasks:read` | `scheduling-menu` | non | oui |
+| `deliveries:read` | `deliverys-menu` | non | oui |
+| `invoices:read` | `invoices-menu` | non | oui |
+| `energy:write` | `methods-menu` | non | oui |
+| `integrations:manage` | `your-company-menu` | non | **non** (§ 3) |
+
+Une capacité inconnue posée sur une route répond 500 (`Unknown API ability`) ;
+`ApiRouteAbilitiesTest` l'empêche (§ 6).
 
 Lectures (`Api\Concerns\ListsForApi` : `cursorPaginate`, tri par id, `per_page` ≤ 100,
 `updated_since` sur `updated_at`, filtres d'égalité déclarés par contrôleur) :
@@ -108,7 +143,7 @@ Détails de l'intégration : `docs/integration-qonto.md`.
 |---|---|---|---|---|
 | POST | `/api/integrations/qonto/webhook/invoice` | HMAC-SHA256 hex du corps brut, en-tête `Qonto-SHA256-Signature`, secret `QONTO_WEBHOOK_SECRET` (`QontoGateway`) | limiteur `api` seul | 401 signature, 200 acquitté, 500 → Qonto réessaie. Inerte (Qonto ne publie pas d'événement `client_invoice.*`) |
 | POST | `/api/integrations/esignature/webhook` | HMAC DocuSign Connect si une clé HMAC est saisie, vérifié par le driver ; l'enveloppe est toujours relue par l'API DocuSign (`ESignatureWebhookController`) | `throttle:120,1` | 404 non configuré, 401 signature, 200 (y compris enveloppe inconnue), 500 → DocuSign réessaie |
-| POST | `/api/integrations/{system_code}/inbound` | middleware `integration.inbound` (`VerifyIntegrationInbound`) | `throttle:120,1` | décrit pour les tiers dans `docs/API.md` § 8 |
+| POST | `/api/integrations/{system_code}/inbound` | middleware `integration.inbound` (`VerifyIntegrationInbound`) | `throttle:120,1` | décrit pour les tiers dans `docs/API.md` § 10 |
 
 `VerifyIntegrationInbound` : endpoint `integration_endpoints` (`system_code`, direction
 `inbound`) ; `auth_method` `none` | `bearer` | `hmac` | `bearer_hmac` ; en-têtes
@@ -119,7 +154,7 @@ seedé avec `X-N2P-Timestamp` / `X-N2P-Signature-256`) ; tolérance `timestamp_t
 verrou, transaction) vers `config('integrations.handlers')`. Erreurs du dispatch journalisées
 dans le canal `n2p` avec un `correlation_id`.
 
-Réglage : écran `admin.integrations.endpoints.*` (`routes/web.php:1147-1155`), carte « Tester
+Réglage : écran `admin.integrations.endpoints.*` (`routes/web.php:1200-1212`), carte « Tester
 depuis le partenaire (curl) » sur la fiche d'un endpoint entrant. Contrats d'événements :
 `docs/pointage-scan.md` (`task.*`), `docs/n2p-integration.md` (`stock.consumed`,
 `nest.updated`).
@@ -131,13 +166,67 @@ depuis le partenaire (curl) » sur la fiche d'un endpoint entrant. Contrats d'é
 
 ---
 
-## 5. Routes de session consommées par le front
+## 5. Webhooks sortants
+
+Décrits pour les tiers dans `docs/API.md` § 12. Mécanique :
+
+- **Événements** : `config('integrations.webhooks.events')` (`quote.created|updated|accepted`,
+  `order.created|updated`, `delivery.created`, `invoice.created|paid`), émis par
+  `App\Observers\WebhookObserver` (branché dans `AppServiceProvider` sur `Quotes`, `Orders`,
+  `Deliverys`, `Invoices` ; trames de devis ignorées ; `accepted` = `statu` passé à 3, `paid` =
+  `statu` passé à 5). Une écriture de masse (`Model::where()->update()`) n'émet rien.
+- **Abonnés** (`App\Services\Integrations\Webhooks\WebhookDispatcher`) : endpoints
+  `integration_endpoints` actifs, `direction = outbound`, `url` renseignée, `system_code` hors
+  `integrations.webhooks.reserved_systems` (`n2p` : le MES ne reçoit que les envois de
+  `N2PClient`), événement coché ou `*`. Liste en cache 5 min (`webhooks.subscriptions`), vidée à
+  l'enregistrement d'un endpoint. Aucun abonné = aucune ligne écrite.
+- **Livraison** : après commit, une ligne `integration_deliveries` par endpoint (`direction` out,
+  `event_id` UUID propre, `error = queued`) puis job `App\Jobs\SendWebhook` (file : **le worker
+  doit tourner**). Corps = `WebhookDispatcher::envelope()` (`event_id`, `event_type`,
+  `occurred_at`, `data`). En-têtes `X-Event-Id`, `X-Event-Type` ; HMAC-SHA256 hex de
+  `{timestamp}.{corps}` dans `hmac_header` / `timestamp_header` (défauts `X-Signature-256` /
+  `X-Timestamp`) **seulement si `hmac_secret` est saisi** ; `Authorization: Bearer` si
+  `auth_method` vaut `bearer` ou `bearer_hmac`. Délai 15 s, `verify_ssl` de l'endpoint.
+- **Réessais** : `tries = 1` côté file ; chaque échec incrémente `integration_deliveries.attempts`
+  (migration `2026_12_02_000020`) et remet le job en file tant que `attempts ≤ retry_max` (5 par
+  défaut), délai `retry_backoff[attempts-1]` en secondes (`IntegrationEndpoint::DEFAULT_RETRY_BACKOFF`
+  = 60, 300, 900, 1800, 3600) : 1 envoi + 5 réessais par défaut.
+- **Relance manuelle** : bouton du journal de l'endpoint,
+  `admin.integrations.endpoints.deliveries.replay` (`IntegrationEndpointController::replay`) :
+  livraison sortante non livrée d'un endpoint non réservé, `attempts` remis à 0, même `event_id`.
+  Refusée pour le MES.
+- `data` : `id`, `code`, `label`, `statu`, `companies_id`, `customer_reference`, `updated_at`, plus
+  `external_system` / `external_id` (devis), `quotes_id` (commande), `order_id` (BL, facture),
+  `invoice_type` (facture) et `api_url` (route de lecture `api.*.show`).
+- Rétention : `config('integrations.delivery_retention_days')` (30) n'est lu par **aucune**
+  commande à ce jour (2026-12-02) : `integration_deliveries` n'est pas purgée.
+- Tests : `tests/Feature/Api/WebhookTest.php`.
+
+---
+
+## 6. Description OpenAPI (Scramble)
+
+`docs/openapi.json` (OpenAPI 3.1) est produit par `dedoc/scramble` (`require-dev` : absent d'une
+installation `composer install --no-dev`, donc jamais en production). Configuration :
+`config/scramble.php` (`api_path` `api`, `exclude` `api/integrations` : ni Qonto, ni PDP, ni
+DocuSign, ni l'endpoint entrant signé, décrit à la main dans `docs/API.md` § 10) et
+`AppServiceProvider` sous `class_exists` (routes `auth:sanctum` seulement, sécurité Bearer).
+
+- **Après tout changement de l'API** : `php artisan scramble:export` (en local, PHP 8.4), puis
+  commiter `docs/openapi.json`. Page locale `/docs/api` (middleware `RestrictedDocsAccess`).
+- `tests/Feature/Api/ApiRouteAbilitiesTest.php` : chaque route au jeton a une capacité connue et
+  décrite en FR / EN, refuse capacité ou droit absents (routes sans paramètre), et figure dans
+  `docs/openapi.json` (sinon : régénérer).
+
+---
+
+## 7. Routes de session consommées par le front
 
 Middlewares habituels : `auth`, `verified`, `has.role`, `check.factory` (+ permission du
 module). Session et CSRF (`X-CSRF-TOKEN`). Liste non exhaustive : chaque écran React a ses
 routes `*.json.*` ; seules celles que l'ancienne doc présentait comme API sont reprises.
 
-### KPI des widgets (`routes/web.php:97-112`, `Api\KpiController`)
+### KPI des widgets (`routes/web.php:97-119`, `Api\KpiController`)
 
 Préfixe `/{langue}/kpi`, middlewares `auth`, `verified`, `has.role`, `check.factory`.
 
@@ -149,9 +238,11 @@ Préfixe `/{langue}/kpi`, middlewares `auth`, `verified`, `has.role`, `check.fac
 | GET | `/recent/orders`, `/recent/quotes` | `limit` (5 par défaut, 20 max) |
 | GET | `/recent/invoices`, `/recent/deliveries`, `/recent/purchases` | `limit` (8 par défaut, 20 max) |
 | GET | `/top-clients`, `/nc-stats`, `/supplier-delays`, `/otd` | |
+| GET | `/invoice-reminders`, `/non-quality-cost`, `/subcontracting` | |
+| GET | `/my-tasks`, `/my-quotes`, `/my-leads`, `/absences-to-validate` | |
 | GET, POST | `/mood` | POST : `mood` |
 
-### Écran tâche / MES (`routes/web.php:1086-1104`, `Api\TaskStatuController`)
+### Écran tâche / MES (`routes/web.php:1140-1158`, `Api\TaskStatuController`)
 
 Préfixe `/{langue}/production/Task/Statu/Api`, middlewares `auth`, `verified`, `has.role`,
 `check.factory`, `check.task.status`.
@@ -170,7 +261,7 @@ Préfixe `/{langue}/production/Task/Statu/Api`, middlewares `auth`, `verified`, 
 Le pointage par scan (`/{langue}/workshop/Scan`, `workshop.scan.store`, `throttle:120,1`) est
 décrit dans `docs/pointage-scan.md`.
 
-### Tableaux blancs (`routes/web.php:150-163`)
+### Tableaux blancs (`routes/web.php:157-170`)
 
 URL `/{langue}/api/collaboration/whiteboards…` **malgré le préfixe `api`** : routes web, session.
 `ApiWhiteboardController` (index, store, show, update), `WhiteboardSnapshotController` (index,
@@ -184,7 +275,7 @@ delete) : ni `replace`, ni `versions`, ni `office-edit`, ni `thumbnail`, ni `pre
 
 ---
 
-## 6. Notes sur les routes Sanctum documentées pour les tiers
+## 8. Notes sur les routes Sanctum documentées pour les tiers
 
 À connaître côté équipe, non écrit (ou écrit sans le détail technique) dans `docs/API.md` :
 
@@ -207,12 +298,12 @@ delete) : ni `replace`, ni `versions`, ni `office-edit`, ni `thumbnail`, ni `pre
 
 ---
 
-## 7. Ce qui a disparu de l'ancienne `docs/API.md`
+## 9. Ce qui a disparu de l'ancienne `docs/API.md`
 
 L'ancienne version (dernière mise à jour 2026-05-04) présentait comme API :
 
 - `/api/kpi/*`, `/api/production/Task/Statu/Api/*`, `/api/collaboration/whiteboards*` : ce sont
-  des routes **web** (§ 5), sans le préfixe `/api` pour les deux premières.
+  des routes **web** (§ 7), sans le préfixe `/api` pour les deux premières.
 - `/api/inspection-projects/{id}`, `/api/inspection-sessions/{id}`, `/api/inspection-measures`,
   `/api/inspection-nonconformities` : **n'existent plus** (ancien écran d'inspection supprimé,
   remplacé par les plans de contrôle ; la saisie passe par `/{langue}/production/Task/Statu/Api/{id}/inspection*`).

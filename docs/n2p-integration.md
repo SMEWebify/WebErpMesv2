@@ -1,6 +1,6 @@
 # Nest2Prod (N2P) - Intégration WEM
 
-> Document interne (classes, tables, journaux cités). Dernière mise à jour : 2026-11-27.
+> Document interne (classes, tables, journaux cités). Dernière mise à jour : 2026-12-02.
 
 ## Réglage : endpoints d'intégration
 
@@ -13,6 +13,11 @@ sur deux endpoints `system_code = n2p` créés par `2026_08_10_120002_seed_n2p_i
 - `url` : URL de base de N2P ; `auth_method` `bearer` (jeton chiffré) ou `hmac` ;
   `verify_ssl` (une URL `http://` est refusée tant que la vérification est active) ;
   `is_active` ; `retry_max` 5, `retry_backoff` `[60, 300, 900, 1800, 3600]`.
+- **Système réservé** : `n2p` figure dans `config('integrations.webhooks.reserved_systems')`.
+  L'endpoint sortant N2P ne reçoit **aucun** webhook générique (`quote.*`, `order.*`,
+  `delivery.created`, `invoice.*`, `docs/API.md` § 12) même si des événements y sont cochés :
+  seuls partent les envois de `N2PClient` (OF, réceptions de tôle). Le bouton « Relancer » du
+  journal des livraisons ne s'applique pas à ces envois.
 - Règles métier dans `metadata` (carte « Règles métier N2P (push OF) » de la fiche) :
   `status_transition_from` / `status_transition_to` (défauts `OPEN` → `IN_PROGRESS`, valeurs
   `OPEN`, `IN_PROGRESS`, `DELIVERED`, `PARTLY_DELIVERED`, `STOPPED`, `CANCELED`),
@@ -44,7 +49,10 @@ URL exposée : `POST /api/integrations/n2p/inbound`.
   `php artisan wem:n2p:push-order --open [--dry-run] [--force]` (voir `docs/pointage-scan.md`).
 - Rejouer les réceptions de tôle vers N2P : `php artisan wem:n2p:sync-sheet-stock [--days=30] [--sync]`.
 - Lecture par N2P du stock d'un lot de tôle `MV-{id}` : `GET /api/n2p/sheet-lots/{ref}/stock`
-  (jeton Sanctum, décrit dans `docs/API.md` § 7).
+  (jeton Sanctum, capacité `stock:read` et permission `stock-lot-serial-management` de son
+  propriétaire, décrit dans `docs/API.md` § 8). Un jeton `*` créé avant le 2026-12-02 y reste
+  accepté sans la permission (route `legacy`) : le remplacer par un jeton restreint à
+  `stock:read`, créé pour un compte technique (Votre société → Tokens API).
 
 ## Calcul de `part_type`
 Le payload pousse toujours une valeur `part_type` (jamais `null`). Règle de résolution
