@@ -36,6 +36,9 @@ Schedule::command('wem:activitylog:clean')->monthly();
 // Jetons d'API expirés supprimés une semaine après leur expiration (config/api_tokens.php).
 Schedule::command('sanctum:prune-expired --hours=' . (int) config('api_tokens.prune_after_hours', 168))->dailyAt('03:30');
 
+// Journal des échanges d'intégration (MES, webhooks) au-delà de integrations.delivery_retention_days.
+Schedule::command('wem:integrations:prune-deliveries')->dailyAt('03:40');
+
 /*
 |--------------------------------------------------------------------------
 | Sauvegardes automatiques

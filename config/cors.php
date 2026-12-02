@@ -26,9 +26,10 @@ return [
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With', 'X-CSRF-TOKEN'],
+    'allowed_headers' => ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With', 'X-CSRF-TOKEN', 'Idempotency-Key'],
 
-    'exposed_headers' => [],
+    // Lisibles par une page web : limite d'appels, attente demandée, réponse rejouée (Idempotency-Key).
+    'exposed_headers' => ['X-RateLimit-Limit', 'X-RateLimit-Remaining', 'Retry-After', 'Idempotent-Replayed'],
 
     'max_age' => 0,
 

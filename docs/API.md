@@ -139,12 +139,11 @@ concerné. Une **page web** d'un autre site qui appelle l'API depuis le navigate
 origine (ex. `https://app.exemple.fr`) déclarée par l'entreprise sur l'instance ; sans cela, le
 navigateur bloque la réponse.
 
-- En-têtes de requête acceptés : `Authorization`, `Accept`, `Content-Type`, `X-Requested-With`.
-  L'en-tête `Idempotency-Key` n'en fait pas partie : depuis un navigateur, se fier à
-  `system` + `external_id` (section 3) pour ne pas créer deux fois un devis.
+- En-têtes de requête acceptés : `Authorization`, `Accept`, `Content-Type`, `X-Requested-With`,
+  `Idempotency-Key`.
 - Aucun cookie n'est utilisé : le jeton part dans `Authorization`.
-- Les en-têtes de réponse `X-RateLimit-*`, `Retry-After` et `Idempotent-Replayed` ne sont pas
-  lisibles par le script de la page.
+- En-têtes de réponse lisibles par le script de la page : `X-RateLimit-Limit`,
+  `X-RateLimit-Remaining`, `Retry-After`, `Idempotent-Replayed`.
 
 ### Erreurs communes
 
@@ -1345,8 +1344,9 @@ Accept: application/json
 
 Capacité `energy:write`.
 
-- `GET /energy-consumptions` : **toutes** les consommations enregistrées, sans pagination ni
-  enveloppe `data` (tableau JSON), chacune avec sa ressource.
+- `GET /energy-consumptions` : consommations enregistrées, chacune avec sa ressource, paginées
+  comme les autres lectures (`data`, `meta.next_cursor`, `per_page`, `updated_since`) ; filtre
+  `methods_ressource_id`.
 - `POST /energy-consumptions` (JSON) : `methods_ressource_id` (entier, ressource existante),
   `kwh` (nombre) et `cost_per_kwh` (nombre), tous trois obligatoires. Réponse `201` : la
   consommation créée, avec sa ressource ; `422` si un champ manque ou est invalide.

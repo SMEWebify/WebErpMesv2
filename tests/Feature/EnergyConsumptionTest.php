@@ -55,7 +55,7 @@ class EnergyConsumptionTest extends TestCase
                  ->assertJsonFragment(['id' => $consumption->id]);
 
         // total_cost precision varies between PHP float and JSON serialization
-        $data = collect($response->json())->firstWhere('id', $consumption->id);
+        $data = collect($response->json('data'))->firstWhere('id', $consumption->id);
         $this->assertNotNull($data);
         $this->assertEqualsWithDelta($consumption->total_cost, $data['total_cost'], 0.001);
     }

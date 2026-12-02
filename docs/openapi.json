@@ -19,6 +19,7 @@
         "/clients": {
             "get": {
                 "operationId": "clients.index",
+                "description": "Consomm\u00e9 par les outils de chiffrage (Nest4Quote) pour remplir leur fiche\nclient : identit\u00e9 l\u00e9gale, conditions commerciales, contraintes de livraison\net un r\u00e9sum\u00e9 d'activit\u00e9. Champs ajout\u00e9s seulement, jamais renomm\u00e9s : les\nanciens clients de l'API lisent toujours id/code/label/contacts/addresses.",
                 "summary": "Active clients (statu_customer = 2) with name and addresses",
                 "tags": [
                     "Company"
@@ -42,6 +43,134 @@
                                             "label": {
                                                 "type": "string"
                                             },
+                                            "siren": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "naf_code": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "intra_community_vat": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "vat_regime": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "website": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "discount": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ]
+                                            },
+                                            "payment_conditions": {
+                                                "type": [
+                                                    "object",
+                                                    "null"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "label": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "label"
+                                                ]
+                                            },
+                                            "payment_method": {
+                                                "type": [
+                                                    "object",
+                                                    "null"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "label": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "label"
+                                                ]
+                                            },
+                                            "credit_limit": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ]
+                                            },
+                                            "credit_block_level": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "requires_control_plan": {
+                                                "type": "boolean"
+                                            },
+                                            "delivery_constraint": {
+                                                "type": "integer"
+                                            },
+                                            "comment": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "account_manager": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "quotes_count": {
+                                                "type": "integer",
+                                                "minimum": 0
+                                            },
+                                            "orders_count": {
+                                                "type": "integer",
+                                                "minimum": 0
+                                            },
+                                            "last_order_at": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
                                             "contacts": {
                                                 "type": "array",
                                                 "items": {
@@ -50,11 +179,20 @@
                                                         "id": {
                                                             "type": "integer"
                                                         },
+                                                        "civility": {
+                                                            "type": "string"
+                                                        },
                                                         "first_name": {
                                                             "type": "string"
                                                         },
                                                         "name": {
                                                             "type": "string"
+                                                        },
+                                                        "function": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
                                                         },
                                                         "mail": {
                                                             "type": [
@@ -80,8 +218,10 @@
                                                     },
                                                     "required": [
                                                         "id",
+                                                        "civility",
                                                         "first_name",
                                                         "name",
+                                                        "function",
                                                         "mail",
                                                         "number",
                                                         "mobile",
@@ -118,7 +258,25 @@
                                                                 "null"
                                                             ]
                                                         },
+                                                        "province": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
                                                         "country": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "number": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "mail": {
                                                             "type": [
                                                                 "string",
                                                                 "null"
@@ -134,7 +292,10 @@
                                                         "adress",
                                                         "zipcode",
                                                         "city",
+                                                        "province",
                                                         "country",
+                                                        "number",
+                                                        "mail",
                                                         "default"
                                                     ]
                                                 }
@@ -144,6 +305,23 @@
                                             "id",
                                             "code",
                                             "label",
+                                            "siren",
+                                            "naf_code",
+                                            "intra_community_vat",
+                                            "vat_regime",
+                                            "website",
+                                            "discount",
+                                            "payment_conditions",
+                                            "payment_method",
+                                            "credit_limit",
+                                            "credit_block_level",
+                                            "requires_control_plan",
+                                            "delivery_constraint",
+                                            "comment",
+                                            "account_manager",
+                                            "quotes_count",
+                                            "orders_count",
+                                            "last_order_at",
                                             "contacts",
                                             "addresses"
                                         ]
@@ -480,6 +658,7 @@
         "/energy-consumptions": {
             "get": {
                 "operationId": "energy-consumptions.index",
+                "summary": "Pagin\u00e9s par curseur comme les autres lectures. Filtres : methods_ressource_id, updated_since",
                 "tags": [
                     "EnergyConsumption"
                 ],
@@ -489,10 +668,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/EnergyConsumption"
-                                    }
+                                    "type": "string"
                                 }
                             }
                         }
@@ -5173,10 +5349,16 @@
                         ]
                     },
                     "external_system": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "external_id": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "companies_id": {
                         "$ref": "#/components/schemas/CompanieResource"

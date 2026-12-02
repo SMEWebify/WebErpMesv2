@@ -323,7 +323,8 @@ The scheduler (`routes/console.php`) drives the daily backups (`backup:run`, `ba
 (`wem:pdp:sync`, `wem:esign:sync`), the daily preventive maintenance work orders
 (`gmao:generate-work-orders`, 06:00) and NEST2BEND subscription check
 (`wem:nest2bend:refresh`, 05:40), the daily removal of expired API tokens
-(`sanctum:prune-expired`, 03:30, one week after expiry), the weekly GDPR purge (`rgpd:purge`)
+(`sanctum:prune-expired`, 03:30, one week after expiry), the daily cleanup of the integration
+exchange log (`wem:integrations:prune-deliveries`, 03:40, 30 days), the weekly GDPR purge (`rgpd:purge`)
 and the monthly activity-log cleanup (`wem:activitylog:clean`). Register it once on the server:
 
 ```

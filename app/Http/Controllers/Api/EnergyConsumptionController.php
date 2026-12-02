@@ -2,15 +2,23 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Api\Concerns\ListsForApi;
 use App\Http\Controllers\Controller;
 use App\Models\EnergyConsumption;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 
+/** Relevés de consommation d'énergie des ressources (capacité energy:write). */
 class EnergyConsumptionController extends Controller
 {
-    public function index()
+    use ListsForApi;
+
+    /** Paginés par curseur comme les autres lectures. Filtres : methods_ressource_id, updated_since. */
+    public function index(Request $request)
     {
-        return response()->json(EnergyConsumption::with('methodsRessource')->get());
+        return JsonResource::collection($this->listForApi(EnergyConsumption::with('methodsRessource'), $request, [
+            'methods_ressource_id' => 'methods_ressource_id',
+        ]));
     }
 
     public function store(Request $request)
@@ -26,4 +34,3 @@ class EnergyConsumptionController extends Controller
         return response()->json($consumption->load('methodsRessource'), 201);
     }
 }
-

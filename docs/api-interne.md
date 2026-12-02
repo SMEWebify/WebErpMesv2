@@ -42,10 +42,9 @@ utilisateur, sinon par IP (`RouteServiceProvider::configureRateLimiting`). Pas
 d'`EnsureFrontendRequestsAreStateful` : un cookie de session n'authentifie pas une route Sanctum.
 CORS : `config/cors.php`, origines de `CORS_ALLOWED_ORIGINS` (vide par défaut, liste séparée par
 des virgules ; ex. l'application de chiffrage en ligne `https://nest4quote.com`). `allowed_headers`
-= `Content-Type`, `Authorization`, `Accept`, `X-Requested-With`, `X-CSRF-TOKEN` : **pas
-`Idempotency-Key`** (un `POST /api/quote` venu d'un navigateur avec cet en-tête échoue au
-pré-vol) ; `exposed_headers` vide (`X-RateLimit-*`, `Idempotent-Replayed` illisibles en JS) ;
-`supports_credentials` faux.
+= `Content-Type`, `Authorization`, `Accept`, `X-Requested-With`, `X-CSRF-TOKEN`,
+`Idempotency-Key` ; `exposed_headers` = `X-RateLimit-Limit`, `X-RateLimit-Remaining`,
+`Retry-After`, `Idempotent-Replayed` ; `supports_credentials` faux.
 
 Jetons expirés supprimés par `sanctum:prune-expired --hours=168` (`api_tokens.prune_after_hours`),
 planifié chaque jour à 03h30 (`routes/console.php`). Écran : `admin.api-tokens.*`
@@ -100,7 +99,7 @@ Lectures (`Api\Concerns\ListsForApi` : `cursorPaginate`, tri par id, `per_page` 
 | `/api/deliveries`, `/{delivery}` | `DeliveryController` | `deliveries:read` | `code`, `companies_id`, `order_id`, `statu` |
 | `/api/invoices`, `/{invoice}` | `InvoiceController` | `invoices:read` | `code`, `companies_id`, `order_id`, `statu`, `invoice_type` |
 | `/api/stock` | `StockController` | `stock:read,strict` | `product_code`, `products_id`, `stock_locations_id` |
-| `/api/energy-consumptions` (GET, POST) | `EnergyConsumptionController` | `energy:write` | — |
+| `/api/energy-consumptions` (GET, POST) | `EnergyConsumptionController` | `energy:write` | `methods_ressource_id` (GET paginé) |
 
 Champs volontairement absents : commentaires internes des BL et factures, coût moyen du stock.
 `TaskResource` garde `unit_cost` / `unit_price` (gamme) ; `QuoteResource` garde le détail et les
@@ -198,8 +197,10 @@ Décrits pour les tiers dans `docs/API.md` § 12. Mécanique :
 - `data` : `id`, `code`, `label`, `statu`, `companies_id`, `customer_reference`, `updated_at`, plus
   `external_system` / `external_id` (devis), `quotes_id` (commande), `order_id` (BL, facture),
   `invoice_type` (facture) et `api_url` (route de lecture `api.*.show`).
-- Rétention : `config('integrations.delivery_retention_days')` (30) n'est lu par **aucune**
-  commande à ce jour (2026-12-02) : `integration_deliveries` n'est pas purgée.
+- Rétention : `wem:integrations:prune-deliveries [--dry-run]` (`PruneIntegrationDeliveries`,
+  planifiée chaque jour à 03h40) supprime les lignes plus vieilles que
+  `integrations.delivery_retention_days` (30), entrées et sorties. Le dédoublonnage des événements
+  reçus s'appuie sur ce journal : un événement rejoué au-delà serait retraité.
 - Tests : `tests/Feature/Api/WebhookTest.php`.
 
 ---

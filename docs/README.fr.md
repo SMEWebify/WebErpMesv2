@@ -319,7 +319,8 @@ Le planificateur (`routes/console.php`) déclenche les sauvegardes quotidiennes 
 signatures électroniques toutes les 15 minutes (`wem:pdp:sync`, `wem:esign:sync`), les ordres
 de travail préventifs de la GMAO (`gmao:generate-work-orders`, 06h00), la relecture de
 l'abonnement NEST2BEND (`wem:nest2bend:refresh`, 05h40) et la suppression des jetons d'API
-expirés depuis une semaine (`sanctum:prune-expired`, 03h30) chaque jour, la purge RGPD
+expirés depuis une semaine (`sanctum:prune-expired`, 03h30) et la purge du journal des échanges
+d'intégration (`wem:integrations:prune-deliveries`, 03h40, 30 jours) chaque jour, la purge RGPD
 hebdomadaire (`rgpd:purge`) et le nettoyage mensuel du journal d'activité
 (`wem:activitylog:clean`, voir `docs/conservation-enregistrements.md`). À déclarer une fois sur le serveur :
 

@@ -182,6 +182,7 @@ et `ReadAloudButton.jsx` dans le lecteur d'e-mails de la GED. Tests : `tests/Fea
 | Quotidien à 06h00 | `gmao:generate-work-orders` | GMAO : ordres de travail préventifs des plans arrivés à échéance |
 | Hebdomadaire | `rgpd:purge` | Purge RGPD (voir tableau ci-dessus) |
 | Quotidien à 03h30 | `sanctum:prune-expired --hours=168` | Supprime les jetons d'API expirés depuis une semaine (`config('api_tokens.prune_after_hours')`) |
+| Quotidien à 03h40 | `wem:integrations:prune-deliveries` | Purge `integration_deliveries` (MES, webhooks) au-delà de `integrations.delivery_retention_days` (30) |
 | Mensuel | `wem:activitylog:clean` | Nettoie les logs d'activité, durée par `log_name` (`config/activitylog.php`, `retention`). ❌ Ne pas replanifier `activitylog:clean` du paquet (purge tout) |
 
 > Pour que le scheduler fonctionne, ajouter au crontab du serveur :
@@ -451,8 +452,7 @@ listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remp
   de `CORS_ALLOWED_ORIGINS` (vide = aucune ; seuls les appels depuis un navigateur sont concernés).
   **Changement cassant** : avant le 2026-12-02 la config valait `*` ; une instance reliée à Nest4Quote
   (appels depuis la page web) doit porter `CORS_ALLOWED_ORIGINS=https://nest4quote.com`.
-  `allowed_headers` n'inclut pas `Idempotency-Key` et `exposed_headers` est vide (`X-RateLimit-*`,
-  `Retry-After`, `Idempotent-Replayed` illisibles par une page web) : à ajouter si un client web en a besoin.
+  `Idempotency-Key` accepté, `X-RateLimit-*` / `Retry-After` / `Idempotent-Replayed` exposés.
 - Tests : `tests/Feature/Api/ApiTokenAbilitiesTest.php` (vrais jetons Bearer ; `forgetGuards()` entre
   deux appels d'un même test, sinon le garde garde le premier jeton).
 - **Écriture des devis par l'API** (`Api\QuoteController`) :
@@ -468,7 +468,7 @@ listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remp
     d'index unique ; Nest4Quote y met sa référence client).
   - Tests : `tests/Feature/Api/QuoteApiSafetyTest.php`.
 - **Lectures par jeton** (2026-12-02) : `companies`, `product`, `quote`, `order`, `exports/sales-orders`,
-  `tasks`, `deliveries`, `invoices`, `stock`, `energy-consumptions`, une capacité chacune (permission
+  `tasks`, `deliveries`, `invoices`, `stock`, `energy-consumptions` (paginé aussi), une capacité chacune (permission
   toujours vérifiée ; `clients:read` / `stock:read` en `,strict`). Trait `Api\Concerns\ListsForApi` :
   `cursorPaginate` par id, `per_page` ≤ 100, `updated_since`, filtres d'égalité déclarés.
   `DeliveryResource` / `InvoiceResource` (totaux depuis les lignes) sans commentaire interne ;
@@ -485,8 +485,8 @@ listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remp
   par endpoint (`event_id` propre, réutilisé à chaque essai) → job `SendWebhook` : HMAC-SHA256 hex de
   `{timestamp}.{corps}` (en-têtes de l'endpoint, défauts `X-Timestamp` / `X-Signature-256`),
   `X-Event-Id` / `X-Event-Type`, réessais `retry_max` / `retry_backoff`, `attempts` (migration
-  additive). **`integration_deliveries` n'est jamais purgée** : `integrations.delivery_retention_days` (30)
-  n'est lu par aucune commande, la table grossit à chaque document. Relance : bouton du journal (`admin.integrations.endpoints.deliveries.replay`). `data`
+  additive). Journal purgé chaque jour par `wem:integrations:prune-deliveries`
+  (`integrations.delivery_retention_days`, 30). Relance : bouton du journal (`admin.integrations.endpoints.deliveries.replay`). `data`
   court + `api_url` (lecture par l'API). Écriture de masse : rien n'est émis. Tests :
   `tests/Feature/Api/WebhookTest.php`.
 - **OpenAPI** : `docs/openapi.json` généré par **Scramble** (`dedoc/scramble`, `require-dev` : jamais
