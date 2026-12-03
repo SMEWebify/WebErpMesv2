@@ -1279,6 +1279,7 @@ export default function QuoteLinesPage({ quoteId, quoteStatu: initialStatu, endp
     const [addMenuOpen, setAddMenuOpen]     = useState(false);
     const [autoEditId, setAutoEditId]       = useState(null);   // ligne de présentation tout juste créée
     const [convertOpen, setConvertOpen]     = useState(false);
+    const [converting, setConverting]       = useState(false);
 
     const layout = useMemo(() => computeLayout(lines), [lines]);
 
@@ -1493,13 +1494,20 @@ export default function QuoteLinesPage({ quoteId, quoteStatu: initialStatu, endp
         const ids = [...selected];
         if (ids.length === 0) return;
         if (!overrides && !hasPresentation && !confirm(fmt(L.confirm_create_order ?? 'Créer une commande à partir des :count ligne(s) sélectionnée(s) ?', { count: ids.length }))) return;
+        if (converting) return;
         setConvertOpen(false);
+        // Une grosse conversion prend plusieurs secondes : la page est couverte jusqu'à la
+        // redirection, ce qui empêche aussi un second clic de créer une deuxième commande.
+        setConverting(true);
         try {
             const res  = await apiFetch(endpoints.storeOrder, { method: 'POST', body: JSON.stringify({ line_ids: ids, presentation, ...overrides }) });
             const data = await res.json();
             if (res.ok && data.redirect) {
                 window.location.href = data.redirect;
-            } else if (data.required_operations) {
+                return;
+            }
+            setConverting(false);
+            if (data.required_operations) {
                 // Opérations exigées par la catégorie absentes de la gamme : passe-droit motivé.
                 const override = await askRequiredOperationsOverride(data.required_operations);
                 if (override) return handleStoreOrder(presentation, { ...overrides, ...override });
@@ -1511,6 +1519,7 @@ export default function QuoteLinesPage({ quoteId, quoteStatu: initialStatu, endp
                 showFlash('danger', data.error ?? (L.error_create_order ?? 'Erreur lors de la création de la commande'));
             }
         } catch {
+            setConverting(false);
             showFlash('danger', (L.error_create_order ?? 'Erreur lors de la création de la commande'));
         }
     };
@@ -1701,7 +1710,7 @@ export default function QuoteLinesPage({ quoteId, quoteStatu: initialStatu, endp
                     </button>
                 )}
                 {endpoints.storeOrder && (quoteStatu === 1 || quoteStatu === 2) && selected.size > 0 && (
-                    <button className="btn btn-primary btn-sm"
+                    <button className="btn btn-primary btn-sm" disabled={converting}
                         onClick={() => (hasPresentation ? setConvertOpen(true) : handleStoreOrder())}>
                         <i className="fas fa-folder me-1" />
                         {L.create_order_open ?? 'Créer une commande ('}{selected.size})
@@ -1919,6 +1928,20 @@ export default function QuoteLinesPage({ quoteId, quoteStatu: initialStatu, endp
                     onConfirm={handleStoreOrder}
                     onClose={() => setConvertOpen(false)}
                 />
+            )}
+
+            {converting && (
+                <div role="status" aria-live="polite"
+                    className="position-fixed top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center"
+                    style={{ background: 'rgba(0,0,0,0.45)', zIndex: 2000 }}>
+                    <div className="bg-body rounded shadow px-4 py-3 text-center">
+                        <div className="spinner-border text-primary mb-2" aria-hidden="true" />
+                        <div className="fw-semibold">
+                            {fmt(L.creating_order ?? 'Création de la commande (:count lignes)…', { count: selected.size })}
+                        </div>
+                        <div className="small text-muted">{L.creating_order_wait ?? 'Merci de patienter, cela peut prendre quelques instants.'}</div>
+                    </div>
+                </div>
             )}
 
             {/* CAD import dropzone */}

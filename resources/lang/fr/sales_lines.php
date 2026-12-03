@@ -88,6 +88,8 @@ return [
     'convert_drop_help' => 'La commande ne reprend que les lignes article.',
     'convert_note' => 'Dans les deux cas, seuls les articles se livrent et se facturent.',
     'create_order_confirm' => 'Créer la commande',
+    'creating_order' => 'Création de la commande (:count lignes)…',
+    'creating_order_wait' => 'Merci de patienter, cela peut prendre quelques instants.',
     'error_import' => 'Erreur lors de l\'import des lignes',
     'import_title' => 'Importer des lignes d\'un autre devis',
     'import_search' => 'Code, libellé, client ou ligne…',

@@ -88,6 +88,8 @@ return [
     'convert_drop_help' => 'The order only takes the item lines.',
     'convert_note' => 'In both cases, only items are delivered and invoiced.',
     'create_order_confirm' => 'Create the order',
+    'creating_order' => 'Creating the order (:count lines)…',
+    'creating_order_wait' => 'Please wait, this may take a few moments.',
     'error_import' => 'Error while importing lines',
     'import_title' => 'Import lines from another quote',
     'import_search' => 'Code, label, customer or line…',

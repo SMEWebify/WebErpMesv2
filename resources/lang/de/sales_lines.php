@@ -88,6 +88,8 @@ return [
     'convert_drop_help' => 'Der Auftrag übernimmt nur die Artikelpositionen.',
     'convert_note' => 'In beiden Fällen werden nur Artikel geliefert und fakturiert.',
     'create_order_confirm' => 'Auftrag erstellen',
+    'creating_order' => 'Auftrag wird erstellt (:count Positionen)…',
+    'creating_order_wait' => 'Bitte warten, dies kann einen Moment dauern.',
     'error_import' => 'Fehler beim Import der Positionen',
     'import_title' => 'Positionen aus einem anderen Angebot importieren',
     'import_search' => 'Code, Bezeichnung, Kunde oder Position…',

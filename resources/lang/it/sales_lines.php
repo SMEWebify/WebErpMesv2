@@ -88,6 +88,8 @@ return [
     'convert_drop_help' => 'L\'ordine riprende solo le righe articolo.',
     'convert_note' => 'In entrambi i casi, solo gli articoli vengono consegnati e fatturati.',
     'create_order_confirm' => 'Crea l\'ordine',
+    'creating_order' => 'Creazione dell\'ordine (:count righe)…',
+    'creating_order_wait' => 'Attendere, l\'operazione può richiedere qualche istante.',
     'error_import' => 'Errore durante l\'importazione delle righe',
     'import_title' => 'Importa righe da un altro preventivo',
     'import_search' => 'Codice, descrizione, cliente o riga…',
