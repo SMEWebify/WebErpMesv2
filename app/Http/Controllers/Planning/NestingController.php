@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Planning;
 
+use App\Enums\EquipmentKind;
 use App\Http\Controllers\Controller;
 use App\Models\File;
 use App\Models\Methods\MethodsServices;
@@ -37,6 +38,9 @@ class NestingController extends Controller
     {
         return 'nesting:follow-up:'.$jobId;
     }
+
+    /** Postes de débit qui coupent des barres / tubes à longueur (methods_services.equipment_kind). */
+    private const BAR_EQUIPMENT_KINDS = [EquipmentKind::LaserTube->value, EquipmentKind::Saw->value];
 
     /** One colour per order on the NestEngine previews (same palette as NestingPage.jsx). */
     private const ORDER_COLORS = [
@@ -277,6 +281,7 @@ class NestingController extends Controller
                 'tasks.status_id',
                 'methods_services.label as service_label',
                 'methods_services.color as service_color',
+                'methods_services.equipment_kind as service_equipment_kind',
             )
             ->orderBy('tasks.ordre')
             ->get();
@@ -368,7 +373,10 @@ class NestingController extends Controller
 
             $details      = $line->OrderLineDetails;
             $matTask      = $materialTasks[$line->id] ?? null;
-            $nestType     = $matTask?->nest_type ?? 'sheet';
+            // Sans composant matière (tôle ou barre), le poste de débit décide :
+            // un laser tube ou une scie coupe des longueurs, pas des contours.
+            $nestType     = $matTask?->nest_type
+                ?? (in_array($nestingTask->service_equipment_kind, self::BAR_EQUIPMENT_KINDS, true) ? 'bar' : 'sheet');
 
             // Line details override the material task (the "detail-edit" screen
             // is the source of truth for the piece as fabricated).
@@ -394,7 +402,9 @@ class NestingController extends Controller
                 $yProf  = (float) ($details?->y_size ?? $matTask?->mat_y_size ?? 0);
                 $zProf  = (float) ($details?->z_size ?? $matTask?->mat_z_size ?? 0);
 
-                if ($material === '' || $yProf <= 0) {
+                // Profil inconnu admis sans composant matière : la longueur suffit
+                // au débit, seul le rapprochement avec le stock de barres manque.
+                if ($material === '' || ($yProf <= 0 && $matTask !== null)) {
                     $missingMaterial[] = $entry;
                     continue;
                 }

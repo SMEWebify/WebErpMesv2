@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Methods\MethodsServices;
+use App\Models\Planning\Task;
 use App\Models\User;
+use App\Models\Workflow\OrderLineDetails;
 use App\Models\Workflow\OrderLines;
 use App\Models\Workflow\Orders;
 use App\Services\Integrations\NestEngine\NestEngineClient;
@@ -114,6 +117,55 @@ class NestingComputeTest extends TestCase
         $this->postJson(route('nesting.compute'), [
             'delivery_from' => '2026-12-31', 'delivery_to' => '2026-12-01',
         ])->assertStatus(422);
+    }
+
+    /**
+     * Without a material component, a tube laser cuts lengths: the line goes
+     * to the bar packing on its X length (no DXF needed), a sheet laser still
+     * nests it as a sheet.
+     *
+     * @test
+     */
+    public function a_tube_laser_without_material_component_cuts_the_line_length(): void
+    {
+        config([
+            'services.nestengine.enabled' => true,
+            'services.nestengine.url'     => 'http://nestengine.test',
+        ]);
+        Http::fake(['nestengine.test/healthz' => Http::response(['status' => 'ok'])]);
+
+        $order = Orders::factory()->create(['statu' => 2]);
+        $line = function (string $kind, ?float $x, ?float $y) use ($order) {
+            $line = OrderLines::factory()->create(['orders_id' => $order->id, 'qty' => 2]);
+            OrderLineDetails::updateOrCreate(['order_lines_id' => $line->id], [
+                'material' => 'Inox 304L', 'thickness' => 4, 'x_size' => $x, 'y_size' => $y,
+            ]);
+            $service = MethodsServices::factory()->create(['type' => 1, 'is_nesting' => true, 'equipment_kind' => $kind]);
+            Task::factory()->create(['order_lines_id' => $line->id, 'methods_services_id' => $service->id, 'component_id' => null]);
+
+            return $line->id;
+        };
+        $tube      = $line('laser_tube', 4000, 120);
+        $noProfile = $line('laser_tube', 1500, null);
+        $noLength  = $line('laser_tube', null, null);
+        $sheet     = $line('laser_sheet', 400, 300);
+
+        $response = $this->actingAs(User::factory()->create())
+            ->postJson(route('nesting.compute'), [])
+            ->assertOk();
+
+        $groups = collect($response->json('services'))->flatMap(fn ($s) => $s['groups']);
+        $bars = $groups->where('nest_type', 'bar');
+        $pieces = $bars->flatMap(fn ($g) => $g['pieces'])->keyBy('line_id');
+
+        $this->assertEquals(4000, $pieces[$tube]['length']);
+        $this->assertEquals(1500, $pieces[$noProfile]['length']);
+        $this->assertSame([$noLength], collect($response->json('missing_geometry'))->pluck('line_id')->all());
+        $this->assertSame([], $response->json('missing_material'));
+        $this->assertTrue($bars->every(fn ($g) => !isset($g['engine_skipped'])));
+
+        $sheetGroup = $groups->firstWhere('nest_type', 'sheet');
+        $this->assertSame([$sheet], collect($sheetGroup['pieces'])->pluck('line_id')->all());
     }
 
     /**

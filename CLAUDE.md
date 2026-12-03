@@ -2234,7 +2234,11 @@ retirés de `NestingPage.jsx`).
   presse plieuse : `include/commercial-feature-styles.blade.php`, textes
   `commercial.nesting`). `POST /nesting/compute` répond 403.
 - **Barres / tubes** : le débit 1D (`nestBars()`, First-Fit Decreasing) reste
-  calculé dans le navigateur, mais seulement en version commerciale.
+  calculé dans le navigateur, mais seulement en version commerciale. Barre = composant
+  matière de famille `nest_type = bar`, **ou**, sans composant matière, poste de débit dont
+  l'`equipment_kind` est `laser_tube` / `saw` : longueur = `x_size` du détail de ligne, aucun
+  DXF requis, profil (`y_size` / `z_size`) facultatif dans ce cas (« — », pas de rapprochement
+  avec le stock de barres).
 - **NestEngine** (payant, forme exacte) — moteur NFP + algorithme génétique
   déployé localement à côté de Laravel. Actif si :
   ```
