@@ -1830,6 +1830,9 @@ réimprimerait le même numéro chez un autre client. Trait `App\Models\Concerns
 - **Facture émise, suite (#1243)** : référence client (BT-10) et échéance figées aussi
   (`Invoices::issuedTermsChangedBy()`, erreur `customer_reference` / `party_lock.invoice_terms`) ;
   champs affichés sans `name`, donc absents de la requête = inchangés. Libellé, incoterm, commentaire libres.
+- **Statut posé à la main** (`InvoicesController::statusRefusal`, bandeau et bouton « Émettre ») : facture
+  sans ligne non émise ; « Payée » refusée tant que règlements + avoirs ne couvrent pas le TTC (types 1 et 4,
+  pas la proforma). Les règlements posent toujours « Payée » d'eux-mêmes.
 - Non fait : copie de la raison sociale / TVA / adresse à l'émission (mémoire `project_party_snapshot_chantier`).
 - Tests : `tests/Feature/DocumentPartyLockTest.php`.
 

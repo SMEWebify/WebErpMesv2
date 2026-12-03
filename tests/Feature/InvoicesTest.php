@@ -217,12 +217,66 @@ class InvoicesTest extends TestCase
 
     public function test_can_change_invoice_status(): void
     {
-        $invoice = Invoices::factory()->create(['statu' => 1]);
+        $invoice = $this->invoiceWithLine(['statu' => 1]);
 
         $response = $this->postJson(route('invoices.json.statu', ['id' => $invoice->id]), ['statu' => 2]);
 
         $response->assertOk()->assertJson(['ok' => true]);
         $this->assertDatabaseHas('invoices', ['id' => $invoice->id, 'statu' => 2]);
+    }
+
+    public function test_an_invoice_without_lines_is_not_issued(): void
+    {
+        $invoice = Invoices::factory()->create(['statu' => 1]);
+
+        $this->postJson(route('invoices.json.statu', ['id' => $invoice->id]), ['statu' => 2])
+            ->assertStatus(422)->assertJsonStructure(['error']);
+        $this->patchJson(route('invoices.emit', $invoice->id))
+            ->assertStatus(422)->assertJsonStructure(['message']);
+
+        $this->assertDatabaseHas('invoices', ['id' => $invoice->id, 'statu' => 1]);
+    }
+
+    public function test_an_invoice_is_not_marked_paid_while_an_amount_is_due(): void
+    {
+        $invoice = $this->invoiceWithLine(['statu' => 2, 'invoice_type' => 1]); // 100 HT, 120 TTC
+        InvoicePayment::create(['invoice_id' => $invoice->id, 'amount' => 50, 'payment_date' => now()->toDateString(), 'user_id' => auth()->id()]);
+
+        $this->postJson(route('invoices.json.statu', ['id' => $invoice->id]), ['statu' => 5])
+            ->assertStatus(422)
+            ->assertJsonPath('error', fn ($error) => str_contains($error, '70,00'));
+
+        $this->assertDatabaseHas('invoices', ['id' => $invoice->id, 'statu' => 2]);
+    }
+
+    public function test_a_fully_settled_invoice_can_be_marked_paid(): void
+    {
+        $invoice = $this->invoiceWithLine(['statu' => 2, 'invoice_type' => 1]);
+        InvoicePayment::create(['invoice_id' => $invoice->id, 'amount' => 120, 'payment_date' => now()->toDateString(), 'user_id' => auth()->id()]);
+
+        $this->postJson(route('invoices.json.statu', ['id' => $invoice->id]), ['statu' => 5])->assertOk();
+
+        $this->assertDatabaseHas('invoices', ['id' => $invoice->id, 'statu' => 5]);
+    }
+
+    public function test_a_proforma_can_still_be_marked_paid_by_hand(): void
+    {
+        $proforma = $this->invoiceWithLine(['statu' => 2, 'invoice_type' => 3]);
+
+        $this->postJson(route('invoices.json.statu', ['id' => $proforma->id]), ['statu' => 5])->assertOk();
+    }
+
+    /** Facture d'une ligne libre de 100 € HT à 20 %. */
+    private function invoiceWithLine(array $attributes): Invoices
+    {
+        $invoice = Invoices::factory()->create($attributes);
+        InvoiceLines::create([
+            'invoices_id' => $invoice->id, 'ordre' => 10, 'label' => 'Prestation', 'code' => 'P',
+            'qty' => 1, 'unit_price' => 100, 'discount' => 0, 'vat_rate' => 20,
+            'accounting_vats_id' => AccountingVat::factory()->create(['rate' => 20])->id, 'invoice_status' => 1,
+        ]);
+
+        return $invoice->fresh();
     }
 
     public function test_an_issued_invoice_never_goes_back_to_draft(): void

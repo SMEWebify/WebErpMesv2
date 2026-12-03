@@ -11,6 +11,7 @@ use App\Services\SelectDataService;
 use App\Services\DocumentCodeGenerator;
 use App\Models\Workflow\Invoices;
 use App\Models\Workflow\InvoicePayment;
+use App\Services\Receivables\ReceivablesService;
 use App\Models\Accounting\AccountingPaymentMethod;
 use App\Services\AccountingEntryService;
 use App\Traits\NextPreviousTrait;
@@ -732,6 +733,9 @@ class InvoicesController extends Controller
         if ($statu === 1 && (int) $invoice->statu !== 1) {
             return response()->json(['error' => 'Une facture émise ne repasse pas en brouillon : faites un avoir pour la corriger.'], 422);
         }
+        if ($refusal = $this->statusRefusal($invoice, $statu)) {
+            return response()->json(['error' => $refusal], 422);
+        }
 
         $invoice->statu = $statu;
         $invoice->save();
@@ -743,6 +747,31 @@ class InvoicesController extends Controller
         }
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Statut refusé à la main (#1243, point 23) : une facture sans ligne ne s'émet pas, et
+     * « Payée » n'est posée que si les règlements et avoirs couvrent le reste dû (sinon les
+     * relances et l'encours la croient soldée). Proforma non concernée par le second contrôle.
+     */
+    private function statusRefusal(Invoices $invoice, int $statu): ?string
+    {
+        if ((int) $invoice->statu === 1 && $statu >= 2 && ! $invoice->InvoiceLines()->exists()) {
+            return 'Une facture sans ligne ne s\'émet pas.';
+        }
+
+        if ($statu === 5 && (int) $invoice->statu !== 5
+            && in_array((int) $invoice->invoice_type, ReceivablesService::RECEIVABLE_TYPES, true)) {
+            $paid      = (float) InvoicePayment::where('invoice_id', $invoice->id)->sum('amount');
+            $remaining = round($invoice->getTotalPriceAttribute() - $paid - $this->creditedAmount($invoice), 2);
+
+            if ($remaining > 0) {
+                return 'La facture reste due de ' . number_format($remaining, 2, ',', ' ')
+                    . ' : enregistrez le règlement dans l\'onglet Règlements, elle passera seule en « Payée ».';
+            }
+        }
+
+        return null;
     }
 
     public function updateLine(Request $request, int $id, int $lineId): \Illuminate\Http\JsonResponse
@@ -897,6 +926,9 @@ class InvoicesController extends Controller
         abort_unless(auth()->check(), 403);
         $invoice = Invoices::findOrFail($id);
         abort_if($invoice->statu !== 1, 422, 'La facture n\'est pas en brouillon.');
+        if ($refusal = $this->statusRefusal($invoice, 2)) {
+            return response()->json(['message' => $refusal], 422);
+        }
 
         $invoice->statu = 2;
         $invoice->save();
