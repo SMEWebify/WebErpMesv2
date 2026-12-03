@@ -60,7 +60,7 @@
 {{ __('general_content.email_trans_key') }} : {{ $Factory->mail }}
 <br />
 <br />
-{{ __('general_content.date_trans_key') }} : {{ date('Y-m-d') }}
+{{ __('general_content.date_trans_key') }} : {{ $Document->created_at?->format('Y-m-d') ?? date('Y-m-d') }}
                         </pre>
                     </td>
                     <td align="left" style="width: 50%;">
