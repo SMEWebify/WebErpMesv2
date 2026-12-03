@@ -81,6 +81,36 @@ class FacturXPreflightTest extends TestCase
         $this->assertStringContainsString('CrossIndustryInvoice', $this->builder()->buildXml($invoice));
     }
 
+    public function test_a_buyer_country_written_in_full_is_converted_to_its_iso_code(): void
+    {
+        // #1243 : l'Autriche, absente de l'ancienne table, partait en FR.
+        $xml = $this->builder()->buildXml($this->makeInvoice([], country: 'Autriche'));
+
+        $this->assertStringContainsString('<ram:CountryID>AT</ram:CountryID>', $xml);
+    }
+
+    public function test_a_buyer_without_country_stays_in_france(): void
+    {
+        $xml = $this->builder()->buildXml($this->makeInvoice([], country: null));
+
+        $this->assertStringNotContainsString('<ram:CountryID>AT</ram:CountryID>', $xml);
+        $this->assertStringContainsString('<ram:CountryID>FR</ram:CountryID>', $xml);
+    }
+
+    public function test_an_unknown_buyer_country_is_refused_instead_of_becoming_france(): void
+    {
+        $invoice = $this->makeInvoice([], country: 'Atlantide');
+
+        $this->assertRefusedBecause($invoice, '(BT-55)');
+    }
+
+    public function test_an_unknown_seller_country_is_refused(): void
+    {
+        $this->makeFactory(['country' => 'Netherlands Antilles']);
+
+        $this->assertRefusedBecause($this->makeInvoice([], seedFactory: false), '(BT-40)');
+    }
+
     /* ------------------------------------------------------------- Utilitaires */
 
     private function assertRefusedBecause(Invoices $invoice, string $needle): void
@@ -124,7 +154,7 @@ class FacturXPreflightTest extends TestCase
         $this->app->forgetInstance('Factory');
     }
 
-    private function makeInvoice(array $clientAttributes, bool $seedFactory = true): Invoices
+    private function makeInvoice(array $clientAttributes, bool $seedFactory = true, ?string $country = 'FR'): Invoices
     {
         if ($seedFactory) {
             $this->makeFactory();
@@ -145,7 +175,7 @@ class FacturXPreflightTest extends TestCase
             'adress'       => '12 rue de la Gastronomie',
             'zipcode'      => '12100',
             'city'         => 'Millau',
-            'country'      => 'FR',
+            'country'      => $country,
             'default'      => 1,
         ]);
 

@@ -3,6 +3,7 @@
 namespace App\Services\Invoicing;
 
 use App\Models\Workflow\Invoices;
+use App\Support\CountryCodes;
 use App\Services\InvoiceCalculatorService;
 use App\Services\PdfThemeResolver;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
@@ -372,6 +373,9 @@ class FacturXBuilder
         if (blank($factory->address) || blank($factory->zipcode) || blank($factory->city)) {
             $problems[] = 'L\'adresse postale de votre société est incomplète : rue, code postal et ville sont obligatoires (BG-5).';
         }
+        if ($this->countryCode($factory->country) === null) {
+            $problems[] = "Le pays de votre société («\u{00A0}{$factory->country}\u{00A0}») n'est pas reconnu : choisissez-le dans la liste de l'écran Société (BT-40).";
+        }
 
         // Acheteur — fiche société du client.
         if (! $client) {
@@ -381,6 +385,8 @@ class FacturXBuilder
 
             if (! $clientAddress) {
                 $problems[] = "Le client «\u{00A0}{$name}\u{00A0}» n'a aucune adresse postale (BG-8).";
+            } elseif ($this->countryCode($clientAddress->country ?? null) === null) {
+                $problems[] = "Le pays de l'adresse du client «\u{00A0}{$name}\u{00A0}» («\u{00A0}{$clientAddress->country}\u{00A0}») n'est pas reconnu : saisissez-le en toutes lettres ou par son code ISO à deux lettres, par exemple AT (BT-55).";
             }
             if (filled($client->intra_community_vat) && ! $this->looksLikeVatNumber($client->intra_community_vat)) {
                 $problems[] = "Le numéro de TVA du client «\u{00A0}{$name}\u{00A0}» («\u{00A0}{$client->intra_community_vat}\u{00A0}») doit commencer par le code pays, par exemple FR12345678901 (BT-48).";
@@ -496,30 +502,13 @@ class FacturXBuilder
     /**
      * Normalise un pays en code ISO 3166-1 alpha-2 (requis EN 16931, BT-40/BT-55).
      *
-     * Accepte déjà un code à 2 lettres, sinon convertit quelques libellés
-     * courants. Faute de correspondance, retombe sur 'FR' (ERP français).
+     * Vide = FR (ERP français, adresses souvent saisies sans pays). Un pays non
+     * reconnu renvoie null : assertPartiesAreIdentifiable() le signale avant la
+     * construction, au lieu de déclarer l'adresse en France (#1243).
      */
-    public function countryCode(?string $value): string
+    public function countryCode(?string $value): ?string
     {
-        $value = trim((string) $value);
-
-        if ($value === '') {
-            return 'FR';
-        }
-
-        if (preg_match('/^[A-Za-z]{2}$/', $value)) {
-            return strtoupper($value);
-        }
-
-        $map = [
-            'france' => 'FR', 'belgique' => 'BE', 'belgium' => 'BE',
-            'allemagne' => 'DE', 'germany' => 'DE', 'espagne' => 'ES', 'spain' => 'ES',
-            'italie' => 'IT', 'italy' => 'IT', 'suisse' => 'CH', 'switzerland' => 'CH',
-            'luxembourg' => 'LU', 'pays-bas' => 'NL', 'netherlands' => 'NL',
-            'portugal' => 'PT', 'royaume-uni' => 'GB', 'united kingdom' => 'GB',
-        ];
-
-        return $map[mb_strtolower($value)] ?? 'FR';
+        return trim((string) $value) === '' ? 'FR' : CountryCodes::resolve($value);
     }
 
     /**

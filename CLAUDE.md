@@ -2407,8 +2407,10 @@ pièce à confronter, conservée dans `payload`.
 celui déposé sur la plateforme sont le même fichier. Il n'écrit rien sur disque.
 
 `assertPartiesAreIdentifiable()` refuse en amont les documents dont les parties
-ne sont pas identifiables (SIREN, TVA, adresse, acheminement), avec un message
-en français listant tout ce qui manque — sinon l'utilisateur reçoit une règle
+ne sont pas identifiables (SIREN, TVA, adresse, pays, acheminement), avec un message
+en français listant tout ce qui manque. Pays : `App\Support\CountryCodes` (table générée
+`resources/data/country-names.php`, noms EN/FR/DE/ES/IT + liste de l'écran Société, sans intl) ;
+vide = FR, inconnu = refus (avant #1243, tout pays inconnu partait en FR) — sinon l'utilisateur reçoit une règle
 schematron après un aller-retour jusqu'à la plateforme.
 
 `config/invoicing.php` porte le contenu **normatif** : mode de facturation
