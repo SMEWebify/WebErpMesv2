@@ -962,9 +962,16 @@ class InvoicesController extends Controller
         if ($partyLocked && $Invoice->partyChangedBy($request->all())) {
             return redirect()->back()->withInput()->withErrors(['companies_id' => __('party_lock.invoice')]);
         }
+        // Référence de l'acheteur (BT-10) et échéance partent aussi dans le Factur-X (#1243).
+        if ($partyLocked && $Invoice->issuedTermsChangedBy($request->all())) {
+            return redirect()->back()->withInput()->withErrors(['customer_reference' => __('party_lock.invoice_terms')]);
+        }
 
         $Invoice->label                  = $request->label;
-        $Invoice->due_date               = $request->due_date;
+        if (! $partyLocked) {
+            $Invoice->due_date           = $request->due_date;
+            $Invoice->customer_reference = $request->customer_reference;
+        }
         $Invoice->incoterm               = $request->incoterm;
         $Invoice->comment                = $request->comment;
         if (! $partyLocked) {
@@ -972,7 +979,6 @@ class InvoicesController extends Controller
             $Invoice->companies_addresses_id = $request->companies_addresses_id;
             $Invoice->companies_contacts_id  = $request->companies_contacts_id;
         }
-        $Invoice->customer_reference     = $request->customer_reference;
         $Invoice->save();
 
         return redirect()->route('invoices.show', ['id' =>  $Invoice->id])->with('success', 'Successfully updated Invoice');

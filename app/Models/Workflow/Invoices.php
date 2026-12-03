@@ -100,6 +100,22 @@ class Invoices extends Model
         return (int) $this->statu !== 1;
     }
 
+    /**
+     * Vrai si la saisie change la référence de l'acheteur (BT-10) ou l'échéance, figées
+     * avec le client une fois la facture émise (#1243). Champ absent = inchangé.
+     */
+    public function issuedTermsChangedBy(array $input): bool
+    {
+        if (array_key_exists('customer_reference', $input)
+            && trim((string) $input['customer_reference']) !== trim((string) $this->customer_reference)) {
+            return true;
+        }
+
+        $day = fn ($value) => filled($value) ? Carbon::parse($value)->toDateString() : null;
+
+        return array_key_exists('due_date', $input) && $day($input['due_date']) !== $day($this->due_date);
+    }
+
     public function reminders()
     {
         return $this->hasMany(InvoiceReminder::class, 'invoice_id')->latest('reminded_at');

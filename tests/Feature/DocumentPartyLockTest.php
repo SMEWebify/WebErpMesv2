@@ -106,18 +106,61 @@ class DocumentPartyLockTest extends TestCase
 
     public function test_an_issued_invoice_keeps_its_other_fields_editable(): void
     {
-        $invoice = Invoices::factory()->create(['statu' => 2]);
+        $invoice = Invoices::factory()->create(['statu' => 2, 'customer_reference' => 'REF-1', 'due_date' => '2027-01-31']);
 
+        // Le formulaire d'une facture émise n'envoie plus référence ni échéance ;
+        // les renvoyer inchangées (autre client, API) est admis.
         $this->post(route('invoices.update', ['id' => $invoice->id]), [
-            'id' => $invoice->id, 'label' => 'Nouveau libellé', 'customer_reference' => 'REF-9',
-            'due_date' => '2027-01-31', 'comment' => 'Note',
+            'id' => $invoice->id, 'label' => 'Nouveau libellé', 'comment' => 'Note',
+            'customer_reference' => 'REF-1', 'due_date' => '2027-01-31',
         ] + $this->currentParty($invoice))
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('invoices', [
-            'id' => $invoice->id, 'label' => 'Nouveau libellé', 'customer_reference' => 'REF-9', 'comment' => 'Note',
+            'id' => $invoice->id, 'label' => 'Nouveau libellé', 'customer_reference' => 'REF-1', 'comment' => 'Note',
         ] + $this->currentParty($invoice));
+        $this->assertSame('2027-01-31', \Carbon\Carbon::parse($invoice->fresh()->due_date)->toDateString());
+    }
+
+    public function test_an_issued_invoice_keeps_its_reference_and_due_date_when_the_form_omits_them(): void
+    {
+        $invoice = Invoices::factory()->create(['statu' => 2, 'customer_reference' => 'REF-1', 'due_date' => '2027-01-31']);
+
+        $this->post(route('invoices.update', ['id' => $invoice->id]), ['id' => $invoice->id, 'label' => 'X'] + $this->currentParty($invoice))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('REF-1', $invoice->fresh()->customer_reference);
+        $this->assertSame('2027-01-31', \Carbon\Carbon::parse($invoice->fresh()->due_date)->toDateString());
+    }
+
+    public function test_an_issued_invoice_refuses_another_reference_or_due_date(): void
+    {
+        $invoice = Invoices::factory()->create(['statu' => 2, 'label' => 'Avant', 'customer_reference' => 'REF-1', 'due_date' => '2027-01-31']);
+
+        foreach ([['customer_reference' => 'REF-2'], ['due_date' => '2027-02-15']] as $change) {
+            $this->post(route('invoices.update', ['id' => $invoice->id]), ['id' => $invoice->id, 'label' => 'Après'] + $change + $this->currentParty($invoice))
+                ->assertRedirect()
+                ->assertSessionHasErrors('customer_reference');
+        }
+
+        $fresh = $invoice->fresh();
+        $this->assertSame('Avant', $fresh->label);
+        $this->assertSame('REF-1', $fresh->customer_reference);
+        $this->assertSame('2027-01-31', \Carbon\Carbon::parse($fresh->due_date)->toDateString());
+    }
+
+    public function test_a_draft_invoice_can_change_its_reference_and_due_date(): void
+    {
+        $invoice = Invoices::factory()->create(['statu' => 1, 'customer_reference' => 'REF-1']);
+
+        $this->post(route('invoices.update', ['id' => $invoice->id]), [
+            'id' => $invoice->id, 'label' => 'Brouillon', 'customer_reference' => 'REF-2', 'due_date' => '2027-03-31',
+        ] + $this->currentParty($invoice))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('REF-2', $invoice->fresh()->customer_reference);
+        $this->assertSame('2027-03-31', \Carbon\Carbon::parse($invoice->fresh()->due_date)->toDateString());
     }
 
     public function test_a_delivery_not_invoiced_can_change_its_customer(): void
@@ -165,7 +208,10 @@ class DocumentPartyLockTest extends TestCase
         $this->get(route('invoices.show', ['id' => $invoice->id]))
             ->assertOk()
             ->assertDontSee('id="invoice_company_id"', false)
-            ->assertSee(__('party_lock.invoice'));
+            ->assertDontSee('name="due_date"', false)
+            ->assertDontSee('name="customer_reference"', false)
+            ->assertSee(__('party_lock.invoice'))
+            ->assertSee(__('party_lock.invoice_terms'));
 
         $draft = Invoices::factory()->create(['statu' => 1]);
         $this->get(route('invoices.show', ['id' => $draft->id]))

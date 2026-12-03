@@ -1818,6 +1818,9 @@ réimprimerait le même numéro chez un autre client. Trait `App\Models\Concerns
   de contact → retour avec erreur `companies_id` (`party_lock.*`), rien d'écrit ; libellé,
   référence, échéance, commentaire, suivi restent modifiables. Fiche : les trois champs en lecture
   seule + champs cachés.
+- **Facture émise, suite (#1243)** : référence client (BT-10) et échéance figées aussi
+  (`Invoices::issuedTermsChangedBy()`, erreur `customer_reference` / `party_lock.invoice_terms`) ;
+  champs affichés sans `name`, donc absents de la requête = inchangés. Libellé, incoterm, commentaire libres.
 - Non fait : copie de la raison sociale / TVA / adresse à l'émission (mémoire `project_party_snapshot_chantier`).
 - Tests : `tests/Feature/DocumentPartyLockTest.php`.
 

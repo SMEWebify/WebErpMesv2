@@ -72,13 +72,23 @@ $invoiceSteps = [
                   </div>
                   <div class="mb-3 col-md-6">
                     @include('include.form.form-input-label',['label' => __('general_content.label_trans_key'), 'Value' =>  $Invoice->label])
+                    @if($Invoice->partyLocked())
+                    <label class="text-sky">{{ __('general_content.customer_reference_trans_key') }}</label>
+                    <input type="text" class="form-control" value="{{ $Invoice->customer_reference }}" disabled>
+                    @else
                     @include('include.form.form-input-customerInfo',['customerReference' =>  $Invoice->customer_reference])
+                    @endif
                   </div>
                 </div>
                 <div class="row">
                   <div class="mb-3 col-md-6">
                     <label for="label">{{ __('general_content.due_date_trans_key') }}</label>
+                    @if($Invoice->partyLocked())
+                    <input type="date" class="form-control" value="{{ $Invoice->due_date }}" disabled>
+                    <small class="text-body-secondary"><i class="fas fa-lock me-1"></i>{{ __('party_lock.invoice_terms') }}</small>
+                    @else
                     <input type="date" class="form-control" name="due_date"  id="due_date" value="{{  $Invoice->due_date }}">
+                    @endif
                   </div>
                   <div class="mb-3 col-md-6">
                     <label for="incoterm">{{ __('general_content.incoterm_trans_key') }}</label>
