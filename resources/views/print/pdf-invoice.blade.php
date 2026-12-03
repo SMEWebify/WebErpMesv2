@@ -63,7 +63,7 @@
 {{ __('general_content.email_trans_key') }} : {{ $Factory->mail }}
 <br />
 <br />
-{{ __('general_content.date_trans_key') }} : {{ $Document->created_at?->format('Y-m-d') ?? date('Y-m-d') }}
+{{ __('general_content.date_trans_key') }} : {{ $Document->created_at?->format('Y-m-d') ?? date('Y-m-d') }}{{ ($dueDate = \App\Services\Documents\InvoicePrintMentions::dueDate($Document)) ? ' — ' . __('invoice_print.due_date') . ' : ' . $dueDate : '' }}
                         </pre>
                     </td>
                     <td align="left" style="width: 50%;">
@@ -179,6 +179,7 @@
                     </td>
                 </tr>
             </table>
+            @include('print.partials.invoice-mentions')
         </main>
     </body>
 </html>

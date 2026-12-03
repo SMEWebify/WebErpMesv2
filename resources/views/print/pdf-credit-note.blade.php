@@ -177,6 +177,7 @@
                     </td>
                 </tr>
             </table>
+            @include('print.partials.invoice-mentions')
         </main>
     </body>
 </html>

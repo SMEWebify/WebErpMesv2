@@ -1038,6 +1038,15 @@ signature et relances appellent `DocumentPdfService::render($doc)` sans modèle,
   `print/custom` aux textes écrits en dur reste dans sa langue.
 - Tests : `tests/Feature/PdfLayoutTest.php`.
 
+### Mentions du PDF de facture et d'avoir (#1243)
+`print/pdf-invoice` / `pdf-credit-note` (vues standard ; `print/custom` non touchées) : date = celle
+du document (plus `date('Y-m-d')`), échéance dans l'en-tête, et sous les totaux
+`print/partials/invoice-mentions` (`App\Services\Documents\InvoicePrintMentions`) : SIREN / TVA des
+deux parties, `accounting_vats.legal_mention` des codes de TVA des lignes, IBAN / BIC et
+`config('invoicing.legal_notices')` (mêmes textes que le Factur-X ; ni sur une proforma ni sur un
+avoir), facture corrigée et motif sur l'avoir. Rien d'imprimé de ce qui n'est pas renseigné.
+Textes `resources/lang/*/invoice_print.php`. Tests : `tests/Feature/InvoicePdfTest.php`.
+
 ## Liste de colisage (BL)
 
 Modèle `print/layouts/packing-list/pdf-delivery` (`with: ["packages"]`) du menu d'impression
