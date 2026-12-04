@@ -1,0 +1,106 @@
+{
+  "scenario": "corriger-commande",
+  "order": "CDE 031220266",
+  "ids": {
+    "order": 587,
+    "orderCode": "CDE 031220266",
+    "plt": {
+      "id": 2406,
+      "code": "PLT-450",
+      "task_url": "http://127.0.0.1:8008/fr/task/order_lines_id/587/show/2406"
+    },
+    "eqr": {
+      "id": 2407,
+      "code": "EQR-120",
+      "task_url": "http://127.0.0.1:8008/fr/task/order_lines_id/587/show/2407"
+    },
+    "delivery": 53
+  },
+  "finishedAt": "2026-12-03T23:50:28.520Z",
+  "steps": [
+    {
+      "n": 1,
+      "file": "img/01-lignes-livraison-partielle.png",
+      "title": "Onglet « Lignes » : la platine est livrée en partie (4 sur 10)",
+      "url": "http://127.0.0.1:8008/fr/orders/587"
+    },
+    {
+      "n": 2,
+      "file": "img/02-suppression-refusee.png",
+      "title": "Suppression refusée : utiliser « Annuler la ligne »",
+      "url": "http://127.0.0.1:8008/fr/orders/587"
+    },
+    {
+      "n": 3,
+      "file": "img/03-menu-annuler-ligne.png",
+      "title": "Menu de la ligne : « Annuler la ligne »",
+      "url": "http://127.0.0.1:8008/fr/orders/587"
+    },
+    {
+      "n": 4,
+      "file": "img/04-annuler-ligne-motif.png",
+      "title": "Fenêtre « Annuler la ligne de commande » : motif obligatoire",
+      "url": "http://127.0.0.1:8008/fr/orders/587"
+    },
+    {
+      "n": 5,
+      "file": "img/05-ligne-annulee.png",
+      "title": "La ligne reste visible, marquée « Annulée », quantité ramenée au livré",
+      "url": "http://127.0.0.1:8008/fr/orders/587"
+    },
+    {
+      "n": 6,
+      "file": "img/06-total-commande.png",
+      "title": "Le total de la commande ne compte plus que les platines livrées",
+      "url": "http://127.0.0.1:8008/fr/orders/587"
+    },
+    {
+      "n": 7,
+      "file": "img/07-prix-verrouille.png",
+      "title": "Ligne livrée : « Activer prix calculé » grisé, cadenas et raison",
+      "url": "http://127.0.0.1:8008/fr/orders/587"
+    },
+    {
+      "n": 8,
+      "file": "img/08-bl-bouton-annuler.png",
+      "title": "Onglet « Lignes » du BL : bouton ✕ « Annuler cette ligne de BL »",
+      "url": "http://127.0.0.1:8008/fr/deliverys/53"
+    },
+    {
+      "n": 9,
+      "file": "img/09-bl-annuler-motif.png",
+      "title": "Fenêtre « Annuler la ligne de BL » : motif obligatoire",
+      "url": "http://127.0.0.1:8008/fr/deliverys/53"
+    },
+    {
+      "n": 10,
+      "file": "img/10-bl-ligne-annulee.png",
+      "title": "La ligne a disparu du BL",
+      "url": "http://127.0.0.1:8008/fr/deliverys/53"
+    },
+    {
+      "n": 11,
+      "file": "img/11-reste-a-livrer-rendu.png",
+      "title": "Commande : les 50 équerres sont de nouveau à livrer",
+      "url": "http://127.0.0.1:8008/fr/orders/587"
+    },
+    {
+      "n": 12,
+      "file": "img/12-report-motif.png",
+      "title": "Nouvelle date de livraison et « Motif du report »",
+      "url": "http://127.0.0.1:8008/fr/orders/587"
+    },
+    {
+      "n": 13,
+      "file": "img/13-report-promise.png",
+      "title": "La ligne affiche « Promise le » : la date d’origine",
+      "url": "http://127.0.0.1:8008/fr/orders/587"
+    },
+    {
+      "n": 14,
+      "file": "img/14-report-historique.png",
+      "title": "Panneau de la ligne : « Historique des reports »",
+      "url": "http://127.0.0.1:8008/fr/orders/587"
+    }
+  ]
+}

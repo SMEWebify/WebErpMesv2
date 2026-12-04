@@ -1,0 +1,108 @@
+{
+  "scenario": "atelier-postes",
+  "data": {
+    "order": 550,
+    "resource": 11,
+    "service": 37,
+    "material": 905,
+    "bend_running": 906,
+    "bend_next": 907,
+    "sheet": 354,
+    "supplier": 84,
+    "supplier_label": "[FORMATION] Aciers de l'Ouest 10310033",
+    "purchase": "ACH-FORM-ATELIER-1203235042"
+  },
+  "finishedAt": "2026-12-03T23:52:02.322Z",
+  "steps": [
+    {
+      "n": 1,
+      "file": "img/01-accueil-tuiles.png",
+      "title": "Accueil atelier : les tuiles",
+      "url": "http://127.0.0.1:8004/fr/workshop"
+    },
+    {
+      "n": 2,
+      "file": "img/02-poste-choix.png",
+      "title": "Quel est ce poste ? Choix de la machine de la tablette",
+      "url": "http://127.0.0.1:8004/fr/workshop/Station"
+    },
+    {
+      "n": 3,
+      "file": "img/03-poste-file.png",
+      "title": "File du poste : l’opération en cours, puis celles à suivre",
+      "url": "http://127.0.0.1:8004/fr/workshop/Station/11"
+    },
+    {
+      "n": 4,
+      "file": "img/04-reception-fournisseur.png",
+      "title": "Réception : quel fournisseur livre ?",
+      "url": "http://127.0.0.1:8004/fr/workshop/Receipt"
+    },
+    {
+      "n": 5,
+      "file": "img/05-reception-lignes.png",
+      "title": "Cocher ce qui est arrivé, n° et photo du bon de livraison",
+      "url": "http://127.0.0.1:8004/fr/workshop/Receipt?supplier=84"
+    },
+    {
+      "n": 6,
+      "file": "img/06-mise-en-stock.png",
+      "title": "Mise en stock : emplacement, coulée, lot fournisseur, « Ranger »",
+      "url": "http://127.0.0.1:8004/fr/workshop/Receipt/25/Stock"
+    },
+    {
+      "n": 7,
+      "file": "img/07-mise-en-stock-rangee.png",
+      "title": "Article rangé ; les autres lignes attendent, ou « Finir plus tard »",
+      "url": "http://127.0.0.1:8004/fr/workshop/Receipt/25/Stock"
+    },
+    {
+      "n": 8,
+      "file": "img/08-documents.png",
+      "title": "Documents : fiches suiveuses des commandes en cours, bons d’envoi",
+      "url": "http://127.0.0.1:8004/fr/workshop/Documents"
+    },
+    {
+      "n": 9,
+      "file": "img/09-tache-fiche-suiveuse.png",
+      "title": "Écran de l’opération : bouton « Fiche suiveuse »",
+      "url": "http://127.0.0.1:8004/fr/workshop/Task/Statu/Id/906"
+    },
+    {
+      "n": 10,
+      "file": "img/10-tache-nc.png",
+      "title": "Carte Qualité : « Nouvelle non conformité »",
+      "url": "http://127.0.0.1:8004/fr/workshop/Task/Statu/Id/906"
+    },
+    {
+      "n": 11,
+      "file": "img/11-nc-formulaire.png",
+      "title": "Déclarer une non-conformité : pièces, défaut, description, photos",
+      "url": "http://127.0.0.1:8004/fr/workshop/Task/906/NonConformity"
+    },
+    {
+      "n": 12,
+      "file": "img/12-decoupe-source.png",
+      "title": "Déclarer une découpe : programme d’une commande, programme déposé ou saisie",
+      "url": "http://127.0.0.1:8004/fr/workshop/Cut"
+    },
+    {
+      "n": 13,
+      "file": "img/13-decoupe-saisie.png",
+      "title": "Tôle proposée, nombre de tôles, pièces sur la tâche, chute rendue au stock",
+      "url": "http://127.0.0.1:8004/fr/workshop/Cut?task=905"
+    },
+    {
+      "n": 14,
+      "file": "img/14-decoupe-validee.png",
+      "title": "Découpe enregistrée",
+      "url": "http://127.0.0.1:8004/fr/workshop/Cut?task=905"
+    },
+    {
+      "n": 15,
+      "file": "img/15-scan.png",
+      "title": "Écran de scan : mode, champ de scan, derniers scans",
+      "url": "http://127.0.0.1:8004/fr/workshop/Scan"
+    }
+  ]
+}

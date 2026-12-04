@@ -118,7 +118,7 @@ Le contact doit apparaître dans le tableau de gauche.
 Le lead trace l'origine du contact (salon, site web, recommandation…) et son niveau
 d'intérêt.
 
-Menu **Leads**, onglet « Liste des Lead », puis « Nouveau Lead ».
+Menu **Leads**, onglet « Liste des leads », puis « Nouveau Lead ».
 
 ![Liste des leads](img/09-lead-liste.png)
 
@@ -133,7 +133,7 @@ et la **Source**, puis cliquez sur « Soumettre ».
 ## 4. Transformer le lead en opportunité {#transformer-le-lead-en-opportunite}
 
 Quand le prospect exprime un besoin concret, transformez le lead en opportunité : sur la
-fiche du lead, carte « Options », cliquez sur « Nouvelle Oportunité ». Le lead passe
+fiche du lead, carte « Options », cliquez sur « Nouvelle opportunité ». Le lead passe
 à l'état « Converti ».
 
 ![Fiche du lead](img/11-lead-fiche.png)
@@ -179,7 +179,7 @@ ouverts ». Pour le mettre à jour, cliquez sur sa ligne et changez son **Statut
 
 ### 5.1 Créer le devis
 
-Onglet « Oportunité info ». Si votre administrateur a défini des **catégories d'affaire**,
+Onglet « Opportunité info ». Si votre administrateur a défini des **catégories d'affaire**,
 choisissez-en une dans « Catégorie d'affaire », puis cliquez sur « Mettre à jour » en bas
 du formulaire. Elle passera d'elle-même au devis, puis à la commande.
 
@@ -429,5 +429,5 @@ gèrent dans le menu Méthodes › Motifs de perte.
 La ligne de commande n'a pas encore son bon pour fabrication : voyez l'étape 7.1.
 
 <!-- /feature -->
-**Le bouton « Nouvelle Oportunité » a disparu du lead.**
+**Le bouton « Nouvelle opportunité » a disparu du lead.**
 Une opportunité existe déjà pour ce lead : la carte « Options » propose de la consulter.

@@ -106,7 +106,7 @@ await step('4. Écran de suivi', async () => {
 
     await page.locator('button.ts-run__btn--pause').click();
     await settle(page);
-    await shot('suivi-planification', { title: 'Carte de planification : date de fin, ressource', highlight: cardOf('Scheduling') });
+    await shot('suivi-planification', { title: 'Carte de planification : date de fin, ressource', highlight: cardOf('Planification') });
 
     await page.locator('.ts-tab', { hasText: 'Informations' }).first().click();
     await settle(page);

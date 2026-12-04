@@ -7,194 +7,240 @@
     "address": 230
   },
   "order": {
-    "id": 564,
-    "code": "CDE 311020265",
+    "id": 591,
+    "code": "CDE 041220263",
     "condition": "30 jours fin de mois"
   },
   "delivery": {
-    "id": 43,
-    "pdf": "http://127.0.0.1:8008/fr/pdf/delivery/43?layout=packing-list&lang=fr"
+    "id": 57,
+    "pdf": "http://127.0.0.1:8005/fr/pdf/delivery/57?layout=packing-list&lang=fr"
+  },
+  "downPayment": {
+    "id": 77,
+    "code": "FAC0412260016"
   },
   "main": {
-    "id": 53,
+    "id": 78,
     "companies_id": 79,
-    "code": "FAC3110260003",
-    "computedDue": "2026-11-30"
+    "code": "FAC0412260017",
+    "computedDue": "2027-01-31"
   },
   "other": {
-    "id": 54,
+    "id": 79,
     "companies_id": 79,
-    "code": "FAC3110260004"
+    "code": "FAC0412260018"
   },
-  "finishedAt": "2026-10-31T00:47:06.963Z",
+  "finishedAt": "2026-12-04T00:13:07.833Z",
   "steps": [
     {
       "n": 1,
       "file": "img/01-dossier-exiger.png",
       "title": "Lignes cochées : menu « Dossier », « Exiger le dossier »",
-      "url": "http://127.0.0.1:8008/fr/orders/564"
+      "url": "http://127.0.0.1:8005/fr/orders/591"
     },
     {
       "n": 2,
       "file": "img/02-dossier-a-valider.png",
       "title": "Badge « Dossier à valider » sur la ligne",
-      "url": "http://127.0.0.1:8008/fr/orders/564"
+      "url": "http://127.0.0.1:8005/fr/orders/591"
     },
     {
       "n": 3,
       "file": "img/03-dossier-bl-refuse.png",
       "title": "Création du BL refusée : dossier non validé",
-      "url": "http://127.0.0.1:8008/fr/orders/564"
+      "url": "http://127.0.0.1:8005/fr/orders/591"
     },
     {
       "n": 4,
       "file": "img/04-dossier-attente-bl.png",
       "title": "Attente de bons de livraison : badge « Dossier à valider »",
-      "url": "http://127.0.0.1:8008/fr/deliverys/request"
+      "url": "http://127.0.0.1:8005/fr/deliverys/request"
     },
     {
       "n": 5,
       "file": "img/05-dossier-valider.png",
       "title": "Menu « Dossier » : « Valider le dossier »",
-      "url": "http://127.0.0.1:8008/fr/orders/564"
+      "url": "http://127.0.0.1:8005/fr/orders/591"
     },
     {
       "n": 6,
       "file": "img/06-dossier-valide.png",
       "title": "Badge « Dossier validé »",
-      "url": "http://127.0.0.1:8008/fr/orders/564"
+      "url": "http://127.0.0.1:8005/fr/orders/591"
     },
     {
       "n": 7,
       "file": "img/07-colis-contenu.png",
       "title": "Nouveau packaging : poids, dimensions et contenu du colis",
-      "url": "http://127.0.0.1:8008/fr/deliverys/43"
+      "url": "http://127.0.0.1:8005/fr/deliverys/57"
     },
     {
       "n": 8,
       "file": "img/08-colis-liste.png",
       "title": "Onglet Packaging : les colis du BL",
-      "url": "http://127.0.0.1:8008/fr/deliverys/43"
+      "url": "http://127.0.0.1:8005/fr/deliverys/57"
     },
     {
       "n": 9,
       "file": "img/09-colis-impression.png",
       "title": "Menu d’impression du BL : modèle « Liste de colisage »",
-      "url": "http://127.0.0.1:8008/fr/deliverys/43"
+      "url": "http://127.0.0.1:8005/fr/deliverys/57"
     },
     {
       "n": 10,
       "file": "img/10-colis-pdf.png",
       "title": "Liste de colisage imprimée (aperçu)",
-      "url": "http://127.0.0.1:8008/__training/view.html"
+      "url": "http://127.0.0.1:8005/__training/view.html"
     },
     {
       "n": 11,
-      "file": "img/11-demande-facture.png",
-      "title": "Attente de facture : cocher les lignes livrées, « Nouvelle facture »",
-      "url": "http://127.0.0.1:8008/fr/invoices/request"
+      "file": "img/11-acompte-creation.png",
+      "title": "Fiche commande, carte « Acomptes » : 30 %, « Facture d’acompte »",
+      "url": "http://127.0.0.1:8005/fr/orders/591"
     },
     {
       "n": 12,
-      "file": "img/12-brouillon-lignes.png",
-      "title": "Brouillon : lignes encore modifiables",
-      "url": "http://127.0.0.1:8008/fr/invoices/53"
+      "file": "img/12-acompte-facture.png",
+      "title": "Facture d’acompte en brouillon : rappel de la commande",
+      "url": "http://127.0.0.1:8005/fr/invoices/77"
     },
     {
       "n": 13,
-      "file": "img/13-brouillon-ajout-ligne.png",
-      "title": "Ajouter une ligne au brouillon (frais de port)",
-      "url": "http://127.0.0.1:8008/fr/invoices/53"
+      "file": "img/13-demande-facture.png",
+      "title": "Attente de facture : cocher les lignes livrées, « Nouvelle facture »",
+      "url": "http://127.0.0.1:8005/fr/invoices/request"
     },
     {
       "n": 14,
-      "file": "img/14-brouillon-echeance.png",
-      "title": "Onglet « Facture info » : échéance calculée (30 jours fin de mois)",
-      "url": "http://127.0.0.1:8008/fr/invoices/53"
+      "file": "img/14-acompte-non-paye.png",
+      "title": "Facture brouillon : acompte non payé, non déduit",
+      "url": "http://127.0.0.1:8005/fr/invoices/78"
     },
     {
       "n": 15,
-      "file": "img/15-emise.png",
-      "title": "Facture émise : statut « Envoyé », PDF disponible",
-      "url": "http://127.0.0.1:8008/fr/invoices/53"
+      "file": "img/15-acompte-deduit.png",
+      "title": "Après paiement de l’acompte : « Recalculer », la déduction est posée",
+      "url": "http://127.0.0.1:8005/fr/invoices/78"
     },
     {
       "n": 16,
-      "file": "img/16-liste-facturx.png",
-      "title": "Liste des factures : bouton Factur-X",
-      "url": "http://127.0.0.1:8008/fr/invoices"
+      "file": "img/16-acompte-ligne.png",
+      "title": "Lignes de facture : la déduction d’acompte",
+      "url": "http://127.0.0.1:8005/fr/invoices/78"
     },
     {
       "n": 17,
-      "file": "img/17-reglement-saisie.png",
-      "title": "Saisir un règlement partiel",
-      "url": "http://127.0.0.1:8008/fr/invoices/53"
+      "file": "img/17-brouillon-lignes.png",
+      "title": "Brouillon : lignes encore modifiables",
+      "url": "http://127.0.0.1:8005/fr/invoices/78"
     },
     {
       "n": 18,
-      "file": "img/18-reglement-partiel.png",
-      "title": "Règlement enregistré : reste dû affiché",
-      "url": "http://127.0.0.1:8008/fr/invoices/53"
+      "file": "img/18-brouillon-ajout-ligne.png",
+      "title": "Ajouter une ligne au brouillon (frais de port)",
+      "url": "http://127.0.0.1:8005/fr/invoices/78"
     },
     {
       "n": 19,
-      "file": "img/19-relances-liste.png",
-      "title": "Factures à relancer : niveau proposé",
-      "url": "http://127.0.0.1:8008/fr/invoices/reminders"
+      "file": "img/19-brouillon-echeance.png",
+      "title": "Onglet « Facture info » : référence client, échéance calculée (30 jours fin de mois)",
+      "url": "http://127.0.0.1:8005/fr/invoices/78"
     },
     {
       "n": 20,
-      "file": "img/20-relance-appel.png",
-      "title": "Tracer un appel (aucun e-mail envoyé)",
-      "url": "http://127.0.0.1:8008/fr/invoices/reminders"
+      "file": "img/20-emise.png",
+      "title": "Facture émise : statut « Envoyé », PDF disponible",
+      "url": "http://127.0.0.1:8005/fr/invoices/78"
     },
     {
       "n": 21,
-      "file": "img/21-relance-enregistree.png",
-      "title": "Relance enregistrée",
-      "url": "http://127.0.0.1:8008/fr/invoices/reminders"
+      "file": "img/21-emise-figee.png",
+      "title": "Facture émise : client, référence client et échéance figés",
+      "url": "http://127.0.0.1:8005/fr/invoices/78"
     },
     {
       "n": 22,
-      "file": "img/22-soldee.png",
-      "title": "Facture soldée : statut « Payé »",
-      "url": "http://127.0.0.1:8008/fr/invoices/53"
+      "file": "img/22-facture-pdf.png",
+      "title": "PDF de la facture : mentions sous les totaux",
+      "url": "http://127.0.0.1:8005/__training/view.html"
     },
     {
       "n": 23,
-      "file": "img/23-historique-relances.png",
-      "title": "Fiche facture : historique des relances",
-      "url": "http://127.0.0.1:8008/fr/invoices/53"
+      "file": "img/23-liste-facturx.png",
+      "title": "Liste des factures : bouton Factur-X",
+      "url": "http://127.0.0.1:8005/fr/invoices"
     },
     {
       "n": 24,
-      "file": "img/24-avoir-creation.png",
-      "title": "Facture émise : cocher les lignes, « Nouvel avoir »",
-      "url": "http://127.0.0.1:8008/fr/invoices/54"
+      "file": "img/24-reglement-saisie.png",
+      "title": "Saisir un règlement partiel",
+      "url": "http://127.0.0.1:8005/fr/invoices/78"
     },
     {
       "n": 25,
-      "file": "img/25-avoir-fiche.png",
-      "title": "Avoir créé, statut « En attente »",
-      "url": "http://127.0.0.1:8008/fr/credit-notes/4"
+      "file": "img/25-reglement-partiel.png",
+      "title": "Règlement enregistré : reste dû affiché",
+      "url": "http://127.0.0.1:8005/fr/invoices/78"
     },
     {
       "n": 26,
-      "file": "img/26-encours.png",
-      "title": "Fiche société, tableau de bord : encours client",
-      "url": "http://127.0.0.1:8008/fr/companies/79"
+      "file": "img/26-relances-liste.png",
+      "title": "Factures à relancer : niveau proposé",
+      "url": "http://127.0.0.1:8005/fr/invoices/reminders"
     },
     {
       "n": 27,
-      "file": "img/27-export-fec.png",
-      "title": "Export FEC : journaux, période, écritures à exporter",
-      "url": "http://127.0.0.1:8008/fr/admin/imports-exports"
+      "file": "img/27-relance-appel.png",
+      "title": "Tracer un appel (aucun e-mail envoyé)",
+      "url": "http://127.0.0.1:8005/fr/invoices/reminders"
     },
     {
       "n": 28,
-      "file": "img/28-integrations-pdp.png",
+      "file": "img/28-relance-enregistree.png",
+      "title": "Relance enregistrée",
+      "url": "http://127.0.0.1:8005/fr/invoices/reminders"
+    },
+    {
+      "n": 29,
+      "file": "img/29-soldee.png",
+      "title": "Facture soldée : statut « Payé »",
+      "url": "http://127.0.0.1:8005/fr/invoices/78"
+    },
+    {
+      "n": 30,
+      "file": "img/30-historique-relances.png",
+      "title": "Fiche facture : historique des relances",
+      "url": "http://127.0.0.1:8005/fr/invoices/78"
+    },
+    {
+      "n": 31,
+      "file": "img/31-avoir-creation.png",
+      "title": "Carte « Faire un avoir » : geste commercial de 26 € par pièce, quantités non remises à facturer",
+      "url": "http://127.0.0.1:8005/fr/invoices/79"
+    },
+    {
+      "n": 32,
+      "file": "img/32-avoir-fiche.png",
+      "title": "Avoir créé, statut « En attente »",
+      "url": "http://127.0.0.1:8005/fr/credit-notes/8"
+    },
+    {
+      "n": 33,
+      "file": "img/33-encours.png",
+      "title": "Fiche société, tableau de bord : encours client",
+      "url": "http://127.0.0.1:8005/fr/companies/79"
+    },
+    {
+      "n": 34,
+      "file": "img/34-export-fec.png",
+      "title": "Export FEC : journaux, période, écritures à exporter",
+      "url": "http://127.0.0.1:8005/fr/admin/imports-exports"
+    },
+    {
+      "n": 35,
+      "file": "img/35-integrations-pdp.png",
       "title": "Intégrations : facturation électronique (PDP)",
-      "url": "http://127.0.0.1:8008/fr/admin/integrations"
+      "url": "http://127.0.0.1:8005/fr/admin/integrations"
     }
   ]
 }

@@ -1,0 +1,131 @@
+{
+  "scenario": "sous-traitance",
+  "data": {
+    "order": 580,
+    "line": 2416,
+    "supplier": 100,
+    "supplier_label": "[FORMATION] Galva Bretagne",
+    "service": 36,
+    "cut": 911,
+    "sub": 912,
+    "pack": 913
+  },
+  "ids": {
+    "purchase": "60",
+    "purchaseCode": "ACH-64",
+    "shipment": "10",
+    "shipment2": "11",
+    "receipt": "27"
+  },
+  "finishedAt": "2026-12-03T23:56:28.536Z",
+  "steps": [
+    {
+      "n": 1,
+      "file": "img/01-gamme-operation.png",
+      "title": "Gamme de la ligne : opération « Galvanisation à chaud » sur un poste de sous-traitance",
+      "url": "http://127.0.0.1:8003/fr/task/order_lines_id/580/show/2416"
+    },
+    {
+      "n": 2,
+      "file": "img/02-commande-achat-operation.png",
+      "title": "Demande d’achat : cocher l’opération sous-traitée",
+      "url": "http://127.0.0.1:8003/fr/purchases/request"
+    },
+    {
+      "n": 3,
+      "file": "img/03-commande-achat-creation.png",
+      "title": "Demande d’achat : type « Commande achat », sous-traitant, libellé",
+      "url": "http://127.0.0.1:8003/fr/purchases/request"
+    },
+    {
+      "n": 4,
+      "file": "img/04-commande-achat-carte.png",
+      "title": "Fiche commande d’achat : carte « Sous-traitance »",
+      "url": "http://127.0.0.1:8003/fr/purchases/60"
+    },
+    {
+      "n": 5,
+      "file": "img/05-bon-preparation.png",
+      "title": "Bon d’envoi en préparation : opération reprise avec ses 20 pièces et le poids",
+      "url": "http://127.0.0.1:8003/fr/purchases/subcontracting/10"
+    },
+    {
+      "n": 6,
+      "file": "img/06-bon-ligne.png",
+      "title": "Envoyer 12 pièces sur 20 : pièces, poids, précision, puis disquette",
+      "url": "http://127.0.0.1:8003/fr/purchases/subcontracting/10"
+    },
+    {
+      "n": 7,
+      "file": "img/07-bon-entete.png",
+      "title": "En-tête du bon : retour prévu, colis, transporteur, commentaire",
+      "url": "http://127.0.0.1:8003/fr/purchases/subcontracting/10"
+    },
+    {
+      "n": 8,
+      "file": "img/08-bon-pdf-bouton.png",
+      "title": "Bon enregistré : bouton « PDF » pour l’imprimer",
+      "url": "http://127.0.0.1:8003/fr/purchases/subcontracting/10"
+    },
+    {
+      "n": 9,
+      "file": "img/09-bon-pdf.png",
+      "title": "PDF du bon d’envoi : aucune valeur, juste les pièces, la commande d’achat et les signatures",
+      "url": "http://127.0.0.1:8003/__training_pdf/view.html"
+    },
+    {
+      "n": 10,
+      "file": "img/10-bon-envoyer.png",
+      "title": "Bouton « Envoyer » : lignes figées, opérations chez le sous-traitant",
+      "url": "http://127.0.0.1:8003/fr/purchases/subcontracting/10"
+    },
+    {
+      "n": 11,
+      "file": "img/11-bon-envoye.png",
+      "title": "Bon envoyé : bandeau vert, opération passée en « Outsourced »",
+      "url": "http://127.0.0.1:8003/fr/purchases/subcontracting/10"
+    },
+    {
+      "n": 12,
+      "file": "img/12-pieces-chez-sous-traitant.png",
+      "title": "Acheter › Sous-traitance : 12 pièces chez le sous-traitant, retour en retard",
+      "url": "http://127.0.0.1:8003/fr/purchases/subcontracting?companies_id=100"
+    },
+    {
+      "n": 13,
+      "file": "img/13-nouveau-bon.png",
+      "title": "Carte « Nouveau bon d’envoi » : choisir le sous-traitant, « Créer le bon »",
+      "url": "http://127.0.0.1:8003/fr/purchases/subcontracting?companies_id=100"
+    },
+    {
+      "n": 14,
+      "file": "img/14-ajouter-operation.png",
+      "title": "Bon vide : « Ajouter une opération » (reste 8 pièces)",
+      "url": "http://127.0.0.1:8003/fr/purchases/subcontracting/11"
+    },
+    {
+      "n": 15,
+      "file": "img/15-annuler-envoi.png",
+      "title": "Annuler un bon envoyé : motif obligatoire",
+      "url": "http://127.0.0.1:8003/fr/purchases/subcontracting/11"
+    },
+    {
+      "n": 16,
+      "file": "img/16-bon-annule.png",
+      "title": "Bon annulé : date, auteur et motif conservés",
+      "url": "http://127.0.0.1:8003/fr/purchases/subcontracting/11"
+    },
+    {
+      "n": 17,
+      "file": "img/17-reception.png",
+      "title": "« En attente de réception » : le retour se saisit comme toute réception",
+      "url": "http://127.0.0.1:8003/fr/purchases/waiting/receipt"
+    },
+    {
+      "n": 18,
+      "file": "img/18-apres-reception.png",
+      "title": "Après la réception : plus aucune pièce chez le sous-traitant",
+      "url": "http://127.0.0.1:8003/fr/purchases/subcontracting?companies_id=100"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 // Guide « Facturer et encaisser » : dossier de fin de fabrication (exigé, refus du BL, validé),
-// BL et liste de colisage, demande de facture, brouillon → émission → règlement partiel →
-// relance tracée → solde, avoir sur une seconde facture, encours client, export comptable,
-// intégrations.
+// BL et liste de colisage, facture d'acompte (émise, payée, puis déduite), demande de facture,
+// brouillon → émission (client figé, PDF et ses mentions) → règlement partiel → relance tracée →
+// solde, avoir partiel en prix sur une seconde facture, encours client, export comptable, intégrations.
 // Prépare sa propre commande [FORMATION] (3 lignes) sur une société [FORMATION] sans BL ni
 // facture en attente. Ne clique jamais : flèches de statut, e-mail, dépôt PDP, boutons
 // CSV/XLS d'export (tous irréversibles ou sortants).
@@ -42,8 +42,15 @@ let order = null;
 let delivery = null;
 let main = null;
 let other = null;
+let downPayment = null;
 
-const { browser, page, shot, save } = await openSession({ baseUrl: BASE, outDir: OUT });
+const { browser, page, shot: rawShot, save } = await openSession({ baseUrl: BASE, outDir: OUT });
+// Le logo de la société (Votre entreprise) peut être celui d'un tiers sur l'instance locale :
+// jamais sur une capture.
+async function shot(slug, options = {}) {
+    await page.addStyleTag({ content: 'img[src*="images/factory/"]{visibility:hidden!important}' }).catch(() => {});
+    return rawShot(slug, options);
+}
 
 async function step(title, fn) {
     console.log(`▶ ${title}`);
@@ -51,7 +58,7 @@ async function step(title, fn) {
         await fn();
     } catch (e) {
         await page.screenshot({ path: 'storage/logs/training-ERREUR.png', fullPage: true }).catch(() => {});
-        save({ scenario: 'facturation', failedAt: title, error: String(e), company, order, delivery, main, other });
+        save({ scenario: 'facturation', failedAt: title, error: String(e), company, order, delivery, downPayment, main, other });
         console.error(`✖ ${title}\n${e}`);
         await browser.close();
         process.exit(1);
@@ -229,30 +236,33 @@ await step('D. BL et colisage', async () => {
     delivery.pdf = `${await menu.getAttribute('action')}?layout=packing-list&lang=fr`;
 });
 
-await step('D bis. Aperçu de la liste de colisage', async () => {
-    const pdf = await page.request.get(delivery.pdf);
+// Aperçu d'un PDF de l'application, rendu par pdf.js (celui du projet) dans une page servie par
+// Playwright : le navigateur sans interface n'affiche pas les PDF. Sont recouverts : les textes de
+// TRAINING_PRIVATE, les valeurs `secrets` (identifiants de la société lus en base, jamais écrits),
+// et le bloc expéditeur (colonne gauche, sous le nom de la société, au-dessus de la date).
+// `frame` : texte qui ouvre le bloc à encadrer (jusqu'au bas du texte de la page).
+async function pdfShot(url, slug, title, { secrets = [], frame = null, pageNo = 1 } = {}) {
+    const pdf = await page.request.get(url);
     const raw = await pdf.body();
     // Téléchargement servi en text/html par l'application : on vérifie la signature du fichier.
     if (!pdf.ok() || raw.subarray(0, 4).toString() !== '%PDF') throw new Error(`PDF non reçu : ${pdf.status()} ${pdf.headers()['content-type']}`);
     const bytes = raw.toString('base64');
-    // Rendu par pdf.js (celui du projet) dans une page servie par Playwright : le navigateur
-    // sans interface n'affiche pas les PDF. Les textes privés de TRAINING_PRIVATE sont recouverts.
     const lib = path.resolve('node_modules/pdfjs-dist/build');
     const pattern = `${BASE}/__training/**`;
     await page.route(pattern, route => {
         const name = route.request().url().split('/__training/')[1];
         if (name === 'view.html') {
-            return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body style="margin:0;background:#525659"><canvas id="c" style="display:block;margin:0 auto"></canvas></body></html>' });
+            return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body style="margin:0;background:#525659"><div id="w" style="position:relative;width:fit-content;margin:0 auto"><canvas id="c" style="display:block"></canvas></div></body></html>' });
         }
         return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(lib, name)) });
     });
     await page.goto(`${BASE}/__training/view.html`);
-    const info = await page.evaluate(async ([b64, base, privates]) => {
+    const info = await page.evaluate(async ([b64, base, privates, frameText, n]) => {
         const pdfjs = await import(`${base}/__training/pdf.min.mjs`);
         pdfjs.GlobalWorkerOptions.workerSrc = `${base}/__training/pdf.worker.min.mjs`;
         const data = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
         const doc = await pdfjs.getDocument({ data }).promise;
-        const pg = await doc.getPage(1);
+        const pg = await doc.getPage(Math.min(n, doc.numPages));
         const viewport = pg.getViewport({ scale: 1.6 });
         const canvas = document.getElementById('c');
         canvas.width = viewport.width; canvas.height = viewport.height;
@@ -260,33 +270,86 @@ await step('D bis. Aperçu de la liste de colisage', async () => {
         await pg.render({ canvasContext: ctx, viewport }).promise;
         const text = await pg.getTextContent();
         const all = text.items.map(i => i.str).join(' ');
-        // Bloc expéditeur (colonne gauche, entre le nom de la société et la date) : adresse,
-        // téléphone et e-mail de la société, toujours recouverts.
         const ys = it => it.transform[5];
-        const dateItem = text.items.find(it => /^Date\s*:?/.test(it.str.trim()));
+        const dateItem = text.items.find(it => /^Date\s*:/.test(it.str.trim()));
         const midX = pg.view[2] / 2;
         const leftItems = text.items.filter(it => it.str.trim() && it.transform[4] < midX && dateItem && ys(it) > ys(dateItem));
-        const nameY = Math.max(...leftItems.filter(it => it.transform[4] < midX).map(ys).filter(y => y < pg.view[3] - 120));
+        const nameY = Math.max(...leftItems.map(ys).filter(y => y < pg.view[3] - 120));
+        const box = item => {
+            const [x, y] = viewport.convertToViewportPoint(item.transform[4], item.transform[5]);
+            const h = Math.abs(item.transform[3]) * viewport.scale;
+            return { x: x - 2, y: y - h - 2, w: item.width * viewport.scale + 4, h: h + 6 };
+        };
         let masked = 0;
+        // Logo de la société (en-tête, colonne gauche, au-dessus de son nom) : recouvert.
+        const topY = Math.max(...leftItems.map(ys));
+        const nameItem = leftItems.find(it => ys(it) === topY);
+        if (nameItem) {
+            ctx.fillStyle = '#adb5bd';
+            ctx.fillRect(0, 0, viewport.width / 2 - 4, box(nameItem).y - 8);
+        }
         for (const item of text.items) {
             const s = item.str.trim();
             if (!s) continue;
             const sender = leftItems.includes(item) && ys(item) < nameY - 1;
             const hit = sender || privates.some(v => s.includes(v) || (s.length >= 6 && v.includes(s)));
             if (!hit) continue;
-            const [x, y] = viewport.convertToViewportPoint(item.transform[4], item.transform[5]);
-            const h = Math.abs(item.transform[3]) * viewport.scale;
+            const b = box(item);
             ctx.fillStyle = '#adb5bd';
-            ctx.fillRect(x - 2, y - h - 2, item.width * viewport.scale + 4, h + 6);
+            ctx.fillRect(b.x, b.y, b.w, b.h);
             masked += 1;
         }
-        return { pages: doc.numPages, masked, height: canvas.height, width: canvas.width, leak: privates.filter(v => all.includes(v)).length };
-    }, [bytes, BASE, PRIVATE]);
+        if (frameText) {
+            const start = text.items.find(it => it.str.includes(frameText));
+            if (start) {
+                const below = text.items.filter(it => it.str.trim() && ys(it) <= ys(start) + 1).map(box);
+                const x0 = Math.min(...below.map(b => b.x)), x1 = Math.max(...below.map(b => b.x + b.w));
+                const y0 = Math.min(...below.map(b => b.y)), y1 = Math.max(...below.map(b => b.y + b.h));
+                const div = document.createElement('div');
+                div.id = 'frame';
+                Object.assign(div.style, { position: 'absolute', left: `${x0 - 6}px`, top: `${y0 - 6}px`, width: `${x1 - x0 + 12}px`, height: `${y1 - y0 + 12}px` });
+                document.getElementById('w').appendChild(div);
+            }
+        }
+        return { pages: doc.numPages, masked, height: canvas.height, width: canvas.width, leak: privates.filter(v => all.includes(v)).length, framed: !!document.getElementById('frame') };
+    }, [bytes, BASE, [...PRIVATE, ...secrets], frame, pageNo]);
     console.log('  aperçu PDF', info);
     await page.setViewportSize({ width: 1440, height: Math.min(Math.ceil(info.height), 1900) });
-    await shot('colis-pdf', { title: 'Liste de colisage imprimée (aperçu)' });
+    await shot(slug, { title, highlight: info.framed ? page.locator('#frame') : [] });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.unroute(pattern);
+    return info;
+}
+
+await step('D bis. Aperçu de la liste de colisage', async () => {
+    await pdfShot(delivery.pdf, 'colis-pdf', 'Liste de colisage imprimée (aperçu)');
+});
+
+await step('D ter. Facture d’acompte', async () => {
+    // Carte de la colonne de droite : à 1440 px son champ « Montant » est écrasé par la liste et
+    // le bouton (défaut d'affichage signalé) ; écran plus large pour la capture.
+    await page.setViewportSize({ width: 1920, height: 1000 });
+    await page.goto(u(`/orders/${order.id}`));
+    await settle(page);
+    const card = page.locator('.card:has(> .card-header:has-text("Acomptes"))').first();
+    await card.scrollIntoViewIfNeeded();
+    const value = card.locator('input[name="value"]');
+    const mode = card.locator('select[name="mode"]');
+    const create = card.getByRole('button', { name: /Facture d'acompte/ });
+    await value.fill('30');
+    await mode.selectOption('percent');
+    await shot('acompte-creation', { title: 'Fiche commande, carte « Acomptes » : 30 %, « Facture d’acompte »', highlight: [value, mode, create] });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await Promise.all([page.waitForURL(/\/invoices\/\d+/, { timeout: 30000 }), create.click()]);
+    await settle(page);
+    downPayment = { id: Number(page.url().match(/\/invoices\/(\d+)/)[1]) };
+    await shot('acompte-facture', { title: 'Facture d’acompte en brouillon : rappel de la commande', highlight: page.locator('#Invoice .alert-info').first() });
+    // Émise (le client la reçoit), pas encore payée : sa déduction attendra le paiement.
+    await openInvoice(downPayment.id, '#InvoiceLines');
+    await page.getByRole('button', { name: 'Émettre la facture' }).click();
+    await page.waitForLoadState('load');
+    await settle(page);
+    downPayment.code = tinker(`echo json_encode(App\\Models\\Workflow\\Invoices::find(${downPayment.id})->code);`);
 });
 
 await step('E. Demande de facture', async () => {
@@ -326,6 +389,25 @@ await step('E. Demande de facture', async () => {
 });
 
 await step('1. Vérifier le brouillon', async () => {
+    // Acompte émis mais impayé : rien n'est déduit, la facture le signale.
+    await openInvoice(main.id);
+    const unpaid = page.locator('#Invoice .alert', { hasText: 'non payé' }).first();
+    await shot('acompte-non-paye', { title: 'Facture brouillon : acompte non payé, non déduit', highlight: unpaid });
+    // Le client règle l'acompte (sans capture), puis « Recalculer » pose la déduction.
+    const ttc = tinker(`echo json_encode(round(App\\Models\\Workflow\\Invoices::find(${downPayment.id})->getTotalPriceAttribute(), 2));`);
+    const paid = await api('POST', `/invoices/${downPayment.id}/payments`, { amount: ttc, payment_date: new Date().toISOString().slice(0, 10), reference: 'VIR ACOMPTE' });
+    if (paid.status >= 300) throw new Error(`Règlement de l'acompte refusé : ${paid.status} ${JSON.stringify(paid.data)}`);
+    // La facture recalculée en premier prend l’acompte jusqu’à ce qu’elle porte : la principale.
+    for (const inv of [main]) {
+        await openInvoice(inv.id);
+        await Promise.all([page.waitForLoadState('load'), page.getByRole('button', { name: /Recalculer la déduction/ }).click()]);
+        await settle(page);
+    }
+    await openInvoice(main.id);
+    await shot('acompte-deduit', { title: 'Après paiement de l’acompte : « Recalculer », la déduction est posée', highlight: [page.locator('#Invoice .alert-light .badge').first(), page.getByRole('button', { name: /Recalculer la déduction/ })] });
+    await openInvoice(main.id, '#InvoiceLines');
+    await shot('acompte-ligne', { title: 'Lignes de facture : la déduction d’acompte', highlight: page.locator('#InvoiceLines tbody tr', { hasText: 'Déduction acompte' }).first() });
+
     await openInvoice(main.id, '#InvoiceLines');
     const emit = page.getByRole('button', { name: 'Émettre la facture' });
     await shot('brouillon-lignes', { title: 'Brouillon : lignes encore modifiables', highlight: [page.locator('#InvoiceLines .alert-warning').first(), emit] });
@@ -340,11 +422,14 @@ await step('1. Vérifier le brouillon', async () => {
 
     await openInvoice(main.id, '#Invoice');
     const due = page.locator('#due_date');
-    const update = page.locator('#Invoice button[type=submit]').first();
+    // Le bouton du formulaire d'en-tête (le bandeau d'acompte porte aussi un bouton d'envoi).
+    const update = page.locator('#Invoice form:has(#due_date) button[type=submit]').first();
     main.computedDue = await due.inputValue();
-    await shot('brouillon-echeance', { title: `Onglet « Facture info » : échéance calculée (${order.condition})`, highlight: [due, update] });
-    // Échéance passée pour la démonstration des relances (30 jours de retard), sans capture.
-    await due.fill(daysAgo(30));
+    // La facture créée depuis l'attente de facture ne reprend pas la référence de la commande.
+    const ref = page.locator('#Invoice input[name="customer_reference"]');
+    await ref.fill('[FORMATION] CDE-2026-1031');
+    await shot('brouillon-echeance', { title: `Onglet « Facture info » : référence client, échéance calculée (${order.condition})`, highlight: [ref, due] });
+    // Enregistre la référence client.
     await update.click();
     await settle(page);
 });
@@ -357,6 +442,17 @@ await step('2. Émettre', async () => {
     await openInvoice(main.id);
     const pdf = page.locator('a.btn-info', { hasText: 'PDF' }).first();
     await shot('emise', { title: 'Facture émise : statut « Envoyé », PDF disponible', highlight: [page.locator('.doc-header__steps').getByText('Envoyé', { exact: true }).first(), pdf] });
+    const pdfUrl = new URL(await pdf.getAttribute('href'), BASE).href;
+    const locks = page.locator('#Invoice small:has(.fa-lock)');
+    await locks.last().scrollIntoViewIfNeeded();
+    await shot('emise-figee', { title: 'Facture émise : client, référence client et échéance figés', highlight: [locks.first(), locks.last()] });
+
+    // Identifiants de la société (SIREN, TVA, IBAN, BIC) : lus pour être recouverts, jamais écrits.
+    const secrets = tinker(`$f = App\\Models\\Admin\\Factory::first(); echo json_encode(array_values(array_filter([trim((string) $f->siren), trim((string) $f->vat_num), trim((string) $f->iban), trim((string) $f->bic)])));`);
+    await pdfShot(pdfUrl, 'facture-pdf', 'PDF de la facture : mentions sous les totaux', { secrets, frame: 'SIREN' });
+    // Échéance passée pour la démonstration des relances (30 jours de retard), sans capture :
+    // une facture émise ne se modifie plus à l'écran, réglage direct de la donnée [FORMATION].
+    tinker(`App\\Models\\Workflow\\Invoices::whereKey(${main.id})->update(['due_date' => '${daysAgo(30)}']); echo 1;`);
 
     await page.goto(u('/invoices'));
     await settle(page);
@@ -424,12 +520,24 @@ await step('6. Avoir', async () => {
     await page.waitForLoadState('load');
     await settle(page);
     await openInvoice(other.id, '#InvoiceLines');
-    const box = page.locator('input[name="selected_invoice_lines[]"]').first();
+    const form = page.locator('form[action*="credit-notes"]').first();
+    const row = form.locator('tbody tr', { hasText: 'CAP-900' }).first();
+    const box = row.locator('input[name="selected_invoice_lines[]"]');
     await box.check();
-    const create = page.getByRole('button', { name: 'Nouvel avoir' });
-    await shot('avoir-creation', { title: 'Facture émise : cocher les lignes, « Nouvel avoir »', highlight: [box, create] });
+    // Avoir partiel en prix : capots rayés gardés par le client, geste de 10 % (26 € sur 260 €).
+    // Rien ne sera refait : quantités non remises à facturer (et la société reste libre pour
+    // une nouvelle exécution du scénario).
+    const qty = row.locator('input[name^="qty["]');
+    const price = row.locator('input[name^="unit_price["]');
+    await price.fill('26');
+    const restore = form.locator('#cn-restore');
+    await restore.uncheck();
+    const create = form.getByRole('button', { name: "Créer l'avoir" });
+    await form.scrollIntoViewIfNeeded();
+    await shot('avoir-creation', { title: 'Carte « Faire un avoir » : geste commercial de 26 € par pièce, quantités non remises à facturer', highlight: [box, qty, price, restore, create] });
     await Promise.all([page.waitForURL(/\/credit-notes\/\d+/, { timeout: 30000 }), create.click()]);
     await settle(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await shot('avoir-fiche', { title: 'Avoir créé, statut « En attente »', highlight: page.locator('select[name="statu"]') });
 });
 
@@ -462,6 +570,6 @@ await step('9. Intégrations', async () => {
     await shot('integrations-pdp', { title: 'Intégrations : facturation électronique (PDP)', highlight: card, mask: [mail] });
 });
 
-save({ scenario: 'facturation', company, order, delivery, main, other, finishedAt: new Date().toISOString() });
+save({ scenario: 'facturation', company, order, delivery, downPayment, main, other, finishedAt: new Date().toISOString() });
 console.log('✔ Parcours terminé', order, main, other);
 await browser.close();

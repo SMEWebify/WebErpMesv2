@@ -1,0 +1,169 @@
+{
+  "scenario": "soudage-essais",
+  "procedure": "DMOS-135-F12032357",
+  "ids": {
+    "order": 584,
+    "order_code": "OR-FORM-SOUDAGE",
+    "line": 2417,
+    "cut": 914,
+    "welding": 915,
+    "device": 11,
+    "procedure": "6",
+    "qualification": "6",
+    "test1": "6",
+    "test2": "7"
+  },
+  "finishedAt": "2026-12-03T23:58:52.839Z",
+  "steps": [
+    {
+      "n": 1,
+      "file": "img/01-dmos-nouveau.png",
+      "title": "Modes opératoires de soudage : carte « Nouveau mode opératoire »",
+      "url": "http://127.0.0.1:8007/fr/quality/welding/procedures"
+    },
+    {
+      "n": 2,
+      "file": "img/02-dmos-domaine.png",
+      "title": "Fiche du mode opératoire : joint, matériau, épaisseurs et positions",
+      "url": "http://127.0.0.1:8007/fr/quality/welding/procedures/6"
+    },
+    {
+      "n": 3,
+      "file": "img/03-dmos-ged.png",
+      "title": "Joindre le QMOS : rôle « Contrôle qualité » puis dépôt du fichier",
+      "url": "http://127.0.0.1:8007/fr/quality/welding/procedures/6"
+    },
+    {
+      "n": 4,
+      "file": "img/04-dmos-ged-depose.png",
+      "title": "Le QMOS est rangé dans les documents du mode opératoire",
+      "url": "http://127.0.0.1:8007/fr/quality/welding/procedures/6"
+    },
+    {
+      "n": 5,
+      "file": "img/05-qualif-nouvelle.png",
+      "title": "Soudeurs : carte « Nouvelle qualification »",
+      "url": "http://127.0.0.1:8007/fr/quality/welding/welders"
+    },
+    {
+      "n": 6,
+      "file": "img/06-qualif-domaine.png",
+      "title": "Fiche de la qualification : domaine de validité",
+      "url": "http://127.0.0.1:8007/fr/quality/welding/qualifications/6"
+    },
+    {
+      "n": 7,
+      "file": "img/07-qualif-a-confirmer.png",
+      "title": "État « Confirmation à faire » : échéance dans moins de 30 jours",
+      "url": "http://127.0.0.1:8007/fr/quality/welding/qualifications/6"
+    },
+    {
+      "n": 8,
+      "file": "img/08-qualif-confirmer.png",
+      "title": "Confirmer : date et commentaire, puis « Confirmer »",
+      "url": "http://127.0.0.1:8007/fr/quality/welding/qualifications/6"
+    },
+    {
+      "n": 9,
+      "file": "img/09-qualif-valide.png",
+      "title": "Qualification « Valide », confirmation tracée, mode opératoire couvert",
+      "url": "http://127.0.0.1:8007/fr/quality/welding/qualifications/6"
+    },
+    {
+      "n": 10,
+      "file": "img/10-soudeur-poincon.png",
+      "title": "Liste des soudeurs : poinçon, puis la disquette",
+      "url": "http://127.0.0.1:8007/fr/quality/welding/welders"
+    },
+    {
+      "n": 11,
+      "file": "img/11-soudeurs-liste.png",
+      "title": "Une ligne par qualification : prochaine confirmation et état",
+      "url": "http://127.0.0.1:8007/fr/quality/welding/welders"
+    },
+    {
+      "n": 12,
+      "file": "img/12-dmos-soudeurs.png",
+      "title": "Fiche du mode opératoire : soudeurs dont la qualification le couvre",
+      "url": "http://127.0.0.1:8007/fr/quality/welding/procedures/6"
+    },
+    {
+      "n": 13,
+      "file": "img/13-gamme-dmos.png",
+      "title": "Gamme : « Modifier » l’opération de soudage, choisir le mode opératoire",
+      "url": "http://127.0.0.1:8007/fr/task/order_lines_id/584/show/2417"
+    },
+    {
+      "n": 14,
+      "file": "img/14-tache-soudage.png",
+      "title": "Écran de suivi : carte « Soudage » et avertissement (Play reste disponible)",
+      "url": "http://127.0.0.1:8007/fr/production/Task/Statu/Id/915"
+    },
+    {
+      "n": 15,
+      "file": "img/15-tache-fiche-suiveuse.png",
+      "title": "Bouton « Fiche suiveuse » de l’écran de suivi",
+      "url": "http://127.0.0.1:8007/fr/production/Task/Statu/Id/915"
+    },
+    {
+      "n": 16,
+      "file": "img/16-fiche-suiveuse-dmos.png",
+      "title": "Fiche suiveuse : ligne « Mode opératoire de soudage » et case du soudeur",
+      "url": "file:///C:/laragon/www/WebErpMesv2/storage/logs/training-sheet-soudage.html"
+    },
+    {
+      "n": 17,
+      "file": "img/17-essai-nouveau.png",
+      "title": "Essais et CND : carte « Nouvel essai » (ligne de commande et type)",
+      "url": "http://127.0.0.1:8007/fr/quality/tests?search=OR-FORM-SOUDAGE"
+    },
+    {
+      "n": 18,
+      "file": "img/18-essai-objet.png",
+      "title": "Fiche de l’essai : objet (opération, repères, soudeur)",
+      "url": "http://127.0.0.1:8007/fr/quality/tests/6"
+    },
+    {
+      "n": 19,
+      "file": "img/19-essai-resultat.png",
+      "title": "Conditions d’épreuve, intervenant, appareil, date et résultat",
+      "url": "http://127.0.0.1:8007/fr/quality/tests/6"
+    },
+    {
+      "n": 20,
+      "file": "img/20-essai-viser.png",
+      "title": "Carte « Visa » : « Viser l’essai »",
+      "url": "http://127.0.0.1:8007/fr/quality/tests/6"
+    },
+    {
+      "n": 21,
+      "file": "img/21-essai-vise.png",
+      "title": "Essai visé : bandeau, formulaire figé, bouton « PV »",
+      "url": "http://127.0.0.1:8007/fr/quality/tests/6"
+    },
+    {
+      "n": 22,
+      "file": "img/22-essai-pv.png",
+      "title": "Le procès-verbal d’essai (PDF rangé dans la GED de la ligne de commande)",
+      "url": "file:///C:/laragon/www/WebErpMesv2/storage/logs/training-pv-soudage.html"
+    },
+    {
+      "n": 23,
+      "file": "img/23-essai-non-conforme.png",
+      "title": "Radiographie non conforme : avertissement et « Ouvrir une NC »",
+      "url": "http://127.0.0.1:8007/fr/quality/tests/7"
+    },
+    {
+      "n": 24,
+      "file": "img/24-essai-nc.png",
+      "title": "La NC est créée et liée à l’essai",
+      "url": "http://127.0.0.1:8007/fr/quality/tests/7"
+    },
+    {
+      "n": 25,
+      "file": "img/25-essais-liste.png",
+      "title": "Liste des essais : résultat et visa",
+      "url": "http://127.0.0.1:8007/fr/quality/tests?search=OR-FORM-SOUDAGE"
+    }
+  ]
+}

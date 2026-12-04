@@ -1,0 +1,164 @@
+{
+  "scenario": "suivi-commercial",
+  "ids": {
+    "dictation": true,
+    "lead": "26",
+    "company": "106",
+    "prospectLabel": "Paul Lemoine",
+    "opportunity": "38",
+    "quote": "649"
+  },
+  "prospectLabel": "Paul Lemoine",
+  "steps": [
+    {
+      "n": 1,
+      "file": "img/01-leads-boutons.png",
+      "title": "Liste des leads — « Déposer un e-mail » et « Dicter une piste »",
+      "url": "http://127.0.0.1:8006/fr/leads"
+    },
+    {
+      "n": 2,
+      "file": "img/02-depot-email.png",
+      "title": "Fenêtre « Nouvelle demande depuis un e-mail »",
+      "url": "http://127.0.0.1:8006/fr/leads"
+    },
+    {
+      "n": 3,
+      "file": "img/03-piste-creee.png",
+      "title": "Piste créée depuis l’e-mail : objet, date de réception, expéditeur",
+      "url": "http://127.0.0.1:8006/fr/leads/26"
+    },
+    {
+      "n": 4,
+      "file": "img/04-piste-options.png",
+      "title": "Carte « Options » : opportunité, devis d’un clic, e-mail",
+      "url": "http://127.0.0.1:8006/fr/leads/26"
+    },
+    {
+      "n": 5,
+      "file": "img/05-piste-documents.png",
+      "title": "L’e-mail d’origine rangé dans les documents de la piste",
+      "url": "http://127.0.0.1:8006/fr/leads/26"
+    },
+    {
+      "n": 6,
+      "file": "img/06-dictee-piste.png",
+      "title": "Fenêtre « Dicter une piste »",
+      "url": "http://127.0.0.1:8006/fr/leads"
+    },
+    {
+      "n": 7,
+      "file": "img/07-prospect-nom.png",
+      "title": "Le prospect porte le nom de l’expéditeur : le renommer",
+      "url": "http://127.0.0.1:8006/fr/companies/106"
+    },
+    {
+      "n": 8,
+      "file": "img/08-prospect-renomme.png",
+      "title": "Prospect renommé puis « Mettre à jour »",
+      "url": "http://127.0.0.1:8006/fr/companies/106"
+    },
+    {
+      "n": 9,
+      "file": "img/09-sirene-recherche.png",
+      "title": "Recherche par SIRET, SIREN ou nom : résultats du répertoire Sirene",
+      "url": "http://127.0.0.1:8006/fr/companies"
+    },
+    {
+      "n": 10,
+      "file": "img/10-sirene-repris.png",
+      "title": "Fiche préremplie : relire avant « Enregistrer »",
+      "url": "http://127.0.0.1:8006/fr/companies"
+    },
+    {
+      "n": 11,
+      "file": "img/11-societe-nouvelle-opportunite.png",
+      "title": "Fiche société, onglet Détail — « Nouvelle opportunité »",
+      "url": "http://127.0.0.1:8006/fr/companies/106"
+    },
+    {
+      "n": 12,
+      "file": "img/12-opportunite-responsable.png",
+      "title": "Onglet « Opportunité info » : le responsable de l’opportunité",
+      "url": "http://127.0.0.1:8006/fr/opportunities/38"
+    },
+    {
+      "n": 13,
+      "file": "img/13-activite-nouvelle.png",
+      "title": "Onglet « Activités commerciales » — carte « Nouvelle activité »",
+      "url": "http://127.0.0.1:8006/fr/companies/106"
+    },
+    {
+      "n": 14,
+      "file": "img/14-evenement-nouveau.png",
+      "title": "Carte « Nouvel événement » : rendez-vous rattaché à l’opportunité",
+      "url": "http://127.0.0.1:8006/fr/companies/106"
+    },
+    {
+      "n": 15,
+      "file": "img/15-activites-liste.png",
+      "title": "Activités de la société : « Client seul » ou opportunité",
+      "url": "http://127.0.0.1:8006/fr/companies/106"
+    },
+    {
+      "n": 16,
+      "file": "img/16-opportunites-calendrier-bouton.png",
+      "title": "Liste des opportunités — « Calendrier commercial »",
+      "url": "http://127.0.0.1:8006/fr/opportunities"
+    },
+    {
+      "n": 17,
+      "file": "img/17-calendrier-commercial.png",
+      "title": "Calendrier commercial : activités et événements",
+      "url": "http://127.0.0.1:8006/fr/opportunities/calendar"
+    },
+    {
+      "n": 18,
+      "file": "img/18-devis-cree.png",
+      "title": "Devis créé depuis la piste (opportunité créée au passage)",
+      "url": "http://127.0.0.1:8006/fr/quotes/649"
+    },
+    {
+      "n": 19,
+      "file": "img/19-motif-relance.png",
+      "title": "Devis perdu : motif, commentaire et « Relancer le client le »",
+      "url": "http://127.0.0.1:8006/fr/quotes/649"
+    },
+    {
+      "n": 20,
+      "file": "img/20-relance-creee.png",
+      "title": "L’appel de relance apparaît dans les activités de la société",
+      "url": "http://127.0.0.1:8006/fr/companies/106"
+    },
+    {
+      "n": 21,
+      "file": "img/21-signature.png",
+      "title": "Profil, onglet « E-mail » : signature des e-mails",
+      "url": "http://127.0.0.1:8006/fr/users/Profile/1#EmailSignature"
+    },
+    {
+      "n": 22,
+      "file": "img/22-variables.png",
+      "title": "Modèles d’e-mail : variables disponibles",
+      "url": "http://127.0.0.1:8006/fr/admin/emails/templates"
+    },
+    {
+      "n": 23,
+      "file": "img/23-email-piste.png",
+      "title": "Écran d’envoi : objet repris de la piste, signature ajoutée",
+      "url": "http://127.0.0.1:8006/fr/lead/26/email"
+    },
+    {
+      "n": 24,
+      "file": "img/24-emails-attaches.png",
+      "title": "Carte « Email attachés » d’un devis",
+      "url": "http://127.0.0.1:8006/fr/quotes/641"
+    },
+    {
+      "n": 25,
+      "file": "img/25-email-relu.png",
+      "title": "Message envoyé, PDF tel qu’il est parti",
+      "url": "http://127.0.0.1:8006/fr/quotes/641"
+    }
+  ]
+}

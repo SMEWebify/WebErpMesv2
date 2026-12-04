@@ -110,7 +110,7 @@ await step('1. Créer le prospect', async () => {
 await step('2. Créer le lead', async () => {
     await page.goto(u('/leads'));
     await settle(page);
-    await tab(page, 'Liste des Lead');
+    await tab(page, 'Liste des leads');
     const add = page.getByRole('button', { name: /Nouveau Lead/i });
     await shot('lead-liste', { title: 'Liste des leads — bouton « Nouveau Lead »', highlight: add });
     await add.click();
@@ -132,7 +132,7 @@ await step('2. Créer le lead', async () => {
 
 await step('3. Transformer le lead en opportunité', async () => {
     const btn = page.locator('a.btn-success[href*="/leads/store/opportunity/"]');
-    await shot('lead-fiche', { title: 'Fiche du lead — « Nouvelle Oportunité »', highlight: btn });
+    await shot('lead-fiche', { title: 'Fiche du lead — « Nouvelle opportunité »', highlight: btn });
     await Promise.all([page.waitForURL(/\/opportunities\/\d+/), btn.click()]);
     ids.opportunity = idFrom(page.url(), 'opportunities');
     await settle(page);
