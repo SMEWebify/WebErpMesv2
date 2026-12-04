@@ -56,7 +56,7 @@ return [
     'program_format' => 'Program format: :format',
     'sheet_qty'      => 'Number of sheets',
     'name'           => 'Program',
-    'usage_percent'  => 'Utilisation (%)',
+    'usage_percent'  => 'Usage (%)',
     'comment'        => 'Comment',
 
     'parts_title'    => 'Parts cut',

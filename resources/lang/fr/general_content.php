@@ -133,12 +133,12 @@ return [
     'activity_maketing_trans_key'              => 'Activité marketing', 
     'email_send_trans_key'                     => 'Envois d\'e-mail',
     'pre_sakes_aactivity_trans_key'            => 'Avant vente',
-    'sales_activity_trans_key'                 => 'Activité commercial',
+    'sales_activity_trans_key'                 => 'Activité commerciale',
     'sales_telephone_call_trans_key'           => 'Appel téléphonique',
     'no_start_trans_key'                       => 'Non commencé',
     'internal_meeting_trans_key'               => 'Réunion interne',
     'onsite_visite_trans_key'                  => 'Visite sur site',
-    'sales_meeting_trans_key'                  => 'Rendez vous commercial',
+    'sales_meeting_trans_key'                  => 'Rendez-vous commercial',
     'shipped_trans_key'                        => 'Expédié',
     'returned_trans_key'                       => 'Retour',
     'in_stock_trans_key'                       => 'En stock',
@@ -326,12 +326,12 @@ return [
     'recommended_action_trans_key'             => 'Action recommandée',
 
     //GENERAL CONTENT TABLE
-    'no_data_trans_key'                        => 'Aucune données',
+    'no_data_trans_key'                        => 'Aucune donnée',
 
     //TAB
-    'opportunity_info_trans_key'               => 'Oportunité info',
+    'opportunity_info_trans_key'               => 'Opportunité info',
     'activities_trans_key'                     => 'Activités',
-    'events_trans_key'                         => 'Evenements',
+    'events_trans_key'                         => 'Événements',
     'timeline_trans_key'                       => 'TimeLine',
 
     'quote_info_trans_key'                     => 'Information du devis',
@@ -663,7 +663,7 @@ return [
     'auxiliary_account_trans_key'              => 'Compte auxiliaire',
     'general_account_trans_key'                => 'Compte général',
     'client_information_trans_key'             => 'Informations client',
-    'administrative_information_trans_key'     => 'Information Administrative',
+    'administrative_information_trans_key'     => 'Informations administratives',
     'site_link_trans_key'                      => 'Lien sites',
     'web_link_trans_key'                       => 'Site web',
     'reg_number_trans_key'                     => 'CRN',
@@ -847,15 +847,15 @@ return [
     'lead_trans_key'                           => 'Lead',
     'new_leads_trans_key'                      => 'Nouveau Lead',
     'lead_count_trans_key'                     => 'Nombre de leads',
-    'list_leads_trans_key'                     => 'Liste des Lead',
+    'list_leads_trans_key'                     => 'Liste des leads',
 
     //OPPORTUNITIES
-    'opportunities_trans_key'                  => 'Oportunités',
-    'new_opportunities_trans_key'              => 'Nouvelle Oportunité',
-    'name_opportunity_trans_key'               => 'Nom de l\'oportunité',
-    'opportunity_trans_key'                    => 'Oportunité',
+    'opportunities_trans_key'                  => 'Opportunités',
+    'new_opportunities_trans_key'              => 'Nouvelle opportunité',
+    'name_opportunity_trans_key'               => 'Nom de l\'opportunité',
+    'opportunity_trans_key'                    => 'Opportunité',
     'new_activity_trans_key'                   => 'Nouvelle activité',
-    'new_event_trans_key'                      => 'Nouveau événement',
+    'new_event_trans_key'                      => 'Nouvel événement',
     'opportunities_list_trans_key'             => 'Liste des opportunités',
     'opportunities_calendar_trans_key'         => 'Calendrier commercial',
     'assigned_user_trans_key'                  => 'Responsable',
@@ -995,7 +995,7 @@ return [
     
     'info_statu_trans_key'                     => 'Le statut du document ne permet pas d\'ajouter/modifier/supprimer des lignes.',
 
-    'scheduling_trans_key'                     => 'Scheduling',
+    'scheduling_trans_key'                     => 'Planification',
     'order_calendar_trans_key'                 => 'Calendrier des commandes',
     
     //LOAD PLANNING
@@ -1402,10 +1402,10 @@ return [
     'search_results_trans_key'                 => 'Résultats de la recherche',
 
     //WORKSHOP
-    'workshop_interface_trans_key'             => 'Workshop Interface',
+    'workshop_interface_trans_key'             => 'Interface atelier',
     'to_access_trans_key'                      => 'Accéder',
     'production_declaration_trans_key'         => 'Déclaration de Production',
-    'note_1_trans_key'                         => 'Consult and plan the tasks to be carried out.',
+    'note_1_trans_key'                         => 'Consulter et planifier les tâches à réaliser.',
     'note_2_trans_key'                         => 'Faites des déclarations de production',
 
     'energy_consumption_trans_key'             => "Consommation d'énergie",
