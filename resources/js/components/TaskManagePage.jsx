@@ -1231,6 +1231,180 @@ function ContextHeader({ line, isLocked }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Vue arbre (arborescence multi-niveau)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Nœud récursif : chevron, badges, clic = drill-down. Le libellé `has_children`
+ * provient du serveur (une requête, aucun comptage côté client). L'état plié
+ * est local par nœud — Set partagé dans le parent pour la persistance.
+ */
+function SubAssemblyTreeNode({ node, depth, collapsed, toggleNode, openUrlFor, currentId }) {
+    const hasChildren = (node.children?.length ?? 0) > 0;
+    const isAdHoc = !node.child;
+    const code  = node.child?.code  ?? node.code  ?? null;
+    const label = node.child?.label ?? node.label ?? '—';
+    const isCurrent = String(node.id) === String(currentId);
+    const isCollapsed = collapsed.has(node.id);
+    const url = openUrlFor('sub_assembly_id', node.id);
+
+    return (
+        <li style={{ listStyle: 'none', margin: 0 }}>
+            <div
+                style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    padding: '4px 6px',
+                    paddingLeft: 6 + depth * 18,
+                    borderRadius: 3,
+                    background: isCurrent ? 'var(--bs-primary-bg-subtle, #cfe2ff)' : 'transparent',
+                    fontWeight: isCurrent ? 600 : 400,
+                    fontSize: 13,
+                    gap: 6,
+                }}
+            >
+                {/* Chevron : espace réservé même sans enfants pour aligner la colonne */}
+                <button
+                    type="button"
+                    onClick={() => hasChildren && toggleNode(node.id)}
+                    className="btn p-0"
+                    style={{ width: 16, height: 16, visibility: hasChildren ? 'visible' : 'hidden', border: 'none', background: 'none' }}
+                    aria-label={isCollapsed ? 'Déplier' : 'Replier'}
+                >
+                    <i className={`fas fa-chevron-${isCollapsed ? 'right' : 'down'}`} style={{ fontSize: 10, color: 'var(--bs-secondary-color)' }} />
+                </button>
+                <i className={`fas ${hasChildren ? 'fa-cubes' : 'fa-cube'}`} style={{ fontSize: 12, color: 'var(--bs-secondary-color)' }} />
+                {code && <code style={{ fontSize: 11 }}>{code}</code>}
+                <a
+                    href={url || '#'}
+                    style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: 'none', color: 'inherit' }}
+                    title={label}
+                >
+                    {label}
+                </a>
+                {isAdHoc && <span className="badge text-bg-secondary" style={{ fontSize: 9 }}>{L.adhoc ?? 'ad hoc'}</span>}
+                {hasChildren && (
+                    <span className="badge text-bg-light" style={{ fontSize: 9 }}>
+                        {node.children.length}
+                    </span>
+                )}
+                {isCurrent && <span className="badge text-bg-primary" style={{ fontSize: 9 }}>{L.current ?? 'courant'}</span>}
+            </div>
+            {hasChildren && !isCollapsed && (
+                <ul style={{ padding: 0, margin: 0 }}>
+                    {node.children.map(child => (
+                        <SubAssemblyTreeNode
+                            key={child.id}
+                            node={child}
+                            depth={depth + 1}
+                            collapsed={collapsed}
+                            toggleNode={toggleNode}
+                            openUrlFor={openUrlFor}
+                            currentId={currentId}
+                        />
+                    ))}
+                </ul>
+            )}
+        </li>
+    );
+}
+
+/**
+ * Vue arbre sur une racine documentaire. Pliable (fermée par défaut) ;
+ * chargement paresseux la première fois qu'on la déplie, pour ne pas peser
+ * sur les lignes qui n'ont pas d'arborescence multi-niveau.
+ */
+function SubAssemblyTreeCard({ endpoints, context, openUrlFor, currentId }) {
+    const [expanded, setExpanded] = useState(false);
+    const [data, setData]         = useState(null);
+    const [loading, setLoading]   = useState(false);
+    const [error, setError]       = useState(null);
+    // Jeu d'ids repliés : partagé entre tous les nœuds pour la persistance.
+    const [collapsed, setCollapsed] = useState(() => new Set());
+
+    const toggleNode = useCallback((id) => {
+        setCollapsed(prev => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id); else next.add(id);
+            return next;
+        });
+    }, []);
+
+    const load = useCallback(async () => {
+        if (!endpoints.tree) return;
+        setLoading(true); setError(null);
+        try {
+            const res = await apiFetch(endpoints.tree);
+            if (!res.ok) throw new Error('Load failed');
+            setData(await res.json());
+        } catch (e) {
+            setError(e.message);
+        } finally {
+            setLoading(false);
+        }
+    }, [endpoints.tree]);
+
+    const onToggleExpand = () => {
+        const next = !expanded;
+        setExpanded(next);
+        if (next && data === null) load();
+    };
+
+    // Vue arbre refusée côté serveur sur `sub_assembly_id` / `nomenclature_lines_id` /
+    // `generic` : pas de racine documentaire. On n'affiche la carte que là où elle
+    // peut rendre quelque chose.
+    if (!['quote_lines_id', 'order_lines_id', 'products_id'].includes(context.idType)) {
+        return null;
+    }
+    if (!endpoints.tree) return null;
+
+    const hasNodes = (data?.nodes?.length ?? 0) > 0;
+
+    return (
+        <div className="card mb-3">
+            <div
+                className="card-header d-flex align-items-center justify-content-between"
+                style={{ padding: '8px 16px', cursor: 'pointer' }}
+                onClick={onToggleExpand}
+            >
+                <h6 className="mb-0">
+                    <i className={`fas fa-chevron-${expanded ? 'down' : 'right'} me-2`} style={{ fontSize: 11 }} />
+                    <i className="fas fa-sitemap me-2 text-primary" />
+                    {L.tree_title ?? 'Arborescence'}
+                    {hasNodes && <span className="badge text-bg-light ms-2" style={{ fontSize: 10 }}>{data.nodes.length}</span>}
+                </h6>
+                {loading && <i className="fas fa-spinner fa-spin text-secondary" />}
+            </div>
+            {expanded && (
+                <div className="card-body" style={{ padding: '10px 16px' }}>
+                    {error && <div className="alert alert-danger py-2">{error}</div>}
+                    {!loading && !error && data !== null && !hasNodes && (
+                        <div className="text-muted" style={{ fontSize: 13 }}>
+                            {L.tree_empty ?? 'Aucun sous-ensemble rattaché à cette ligne.'}
+                        </div>
+                    )}
+                    {!loading && !error && hasNodes && (
+                        <ul style={{ padding: 0, margin: 0 }}>
+                            {data.nodes.map(node => (
+                                <SubAssemblyTreeNode
+                                    key={node.id}
+                                    node={node}
+                                    depth={0}
+                                    collapsed={collapsed}
+                                    toggleNode={toggleNode}
+                                    openUrlFor={openUrlFor}
+                                    currentId={currentId}
+                                />
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Breadcrumb (drill-down multi-niveau)
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -1496,9 +1670,20 @@ export default function TaskManagePage({ context, endpoints, trans = {} }) {
 
     const currency = context.currency || '€';
 
+    // Nœud courant pour surligner dans l'arbre : seulement en contexte sub_assembly_id,
+    // là où la navigation nous a positionnés sur un nœud précis.
+    const currentId = context.idType === 'sub_assembly_id' ? context.idLine : null;
+
     return (
         <div>
             <MultiLevelBreadcrumb steps={breadcrumb} openUrlFor={openUrlFor} />
+
+            <SubAssemblyTreeCard
+                endpoints={endpoints}
+                context={context}
+                openUrlFor={openUrlFor}
+                currentId={currentId}
+            />
 
             <ContextHeader line={line} isLocked={!canEdit} />
 
