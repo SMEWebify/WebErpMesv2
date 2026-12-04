@@ -16,8 +16,12 @@ class GanttController extends Controller
 {
     public function index(Request $request)
     {
+        // Phase 8 : compte aussi les tâches des sous-ensembles sans date.
         $countTaskNullDate = Task::whereNull('end_date')
-            ->whereNotNull('order_lines_id')
+            ->where(function (Builder $query) {
+                $query->whereNotNull('order_lines_id')
+                      ->orWhereNotNull('sub_assembly_id');
+            })
             ->where(function (Builder $query) {
                 $query->where('tasks.type', 1)->orWhere('tasks.type', 7);
             })
@@ -73,9 +77,17 @@ class GanttController extends Controller
                 'dependencies' => $previousId,
             ];
 
-            // Tasks of this order line (type 1 or 7), ordered by ordre
+            // Tasks of this order line (type 1 or 7), ordered by ordre.
+            // Phase 8 : sous-ensembles multi-niveau inclus via descendantIds.
+            $subAssemblyIds = app(\App\Services\Planning\SubAssemblyTree::class)
+                ->descendantIds('order_lines_id', [$orderLine->id]);
             $tasks = Task::with(['service', 'predecessorLinks'])
-                ->where('order_lines_id', $orderLine->id)
+                ->where(function (Builder $q) use ($orderLine, $subAssemblyIds) {
+                    $q->where('order_lines_id', $orderLine->id);
+                    if (!empty($subAssemblyIds)) {
+                        $q->orWhereIn('sub_assembly_id', $subAssemblyIds);
+                    }
+                })
                 ->where(function (Builder $query) {
                     $query->where('tasks.type', 1)->orWhere('tasks.type', 7);
                 })

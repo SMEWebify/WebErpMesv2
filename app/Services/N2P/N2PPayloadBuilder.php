@@ -39,7 +39,9 @@ class N2PPayloadBuilder
         $priority = $this->clampPriority($order->priority ?? $defaultPriority);
 
         $dueDate = $orderLine->delivery_date ?? $order->validity_date ?? null;
-        $tasks = $orderLine->Task ?? collect();
+        // Phase 8 : inclure aussi les tâches rangées sous un sous-ensemble descendant.
+        // Sans ça, le MES recevait un OF tronqué (plannedStart/End faux, tasks[] partiel).
+        $tasks = $this->allProductiveTasksForOrderLine($orderLine);
         $plannedStartAt = optional(
             $tasks
                 ->filter(fn (Task $task) => (bool) $task->start_date)
@@ -106,12 +108,40 @@ class N2PPayloadBuilder
 
 
         if ($sendTasks) {
-            $tasksPayload = $this->mapTasks($orderLine, $orderLine->Task);
-        
+            $tasksPayload = $this->mapTasks($orderLine, $tasks);
+
             $job['tasks'] = $tasksPayload;
         }
 
         return array_filter($job, fn ($value) => !is_null($value) && $value !== '');
+    }
+
+    /**
+     * Tâches productives (type 1 et 7) d'une ligne de commande, sous-ensembles
+     * multi-niveau inclus. Shortcircuit si la ligne n'a aucun sous-ensemble.
+     * Phase 8 — le MES Nest2Prod a besoin de l'arbre complet pour planifier.
+     */
+    private function allProductiveTasksForOrderLine(OrderLines $orderLine)
+    {
+        $direct = ($orderLine->Task ?? collect())->filter(fn (Task $t) => in_array((int) $t->type, [1, 7], true));
+
+        $hasSA = \App\Models\Planning\SubAssembly::where('order_lines_id', $orderLine->id)->exists();
+        if (! $hasSA) {
+            return $direct;
+        }
+
+        $subAssemblyIds = app(\App\Services\Planning\SubAssemblyTree::class)
+            ->descendantIds('order_lines_id', [$orderLine->id]);
+        if (empty($subAssemblyIds)) {
+            return $direct;
+        }
+
+        $nested = Task::whereIn('sub_assembly_id', $subAssemblyIds)
+            ->whereIn('type', [1, 7])
+            ->with(['service', 'MethodsTools'])
+            ->get();
+
+        return $direct->concat($nested);
     }
 
     private function mapTasks(OrderLines $orderLine, $tasks): array

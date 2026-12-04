@@ -189,9 +189,15 @@ class PlanningController extends Controller
 
     private function getTasks($startDate, $endDate)
     {
+        // Phase 8 : inclure les tâches rangées sous un sous-ensemble (multi-niveau).
+        // Historiquement seules `order_lines_id NOT NULL` étaient prises : la charge
+        // atelier ignorait toutes les opérations des sous-ensembles d'une commande.
         return Task::with(['service', 'OrderLines', 'resources'])
                     ->whereBetween('end_date', [$startDate, $endDate])
-                    ->whereNotNull('order_lines_id')
+                    ->where(function (Builder $query) {
+                        $query->whereNotNull('order_lines_id')
+                              ->orWhereNotNull('sub_assembly_id');
+                    })
                     ->where(function (Builder $query) {
                         return $query->where('tasks.type', 1)
                                     ->orWhere('tasks.type', 7);
@@ -363,16 +369,24 @@ class PlanningController extends Controller
     {
         // Seules les tâches productives doivent apparaître comme « sans ressource » :
         // matière, fournitures et sous-traitance n'en consomment aucune.
+        // Phase 8 : sous-ensembles multi-niveau inclus.
         return Task::productive()
-                    ->whereNotNull('order_lines_id')
+                    ->where(function (Builder $query) {
+                        $query->whereNotNull('order_lines_id')
+                              ->orWhereNotNull('sub_assembly_id');
+                    })
                     ->whereDoesntHave('resources')
                     ->count();
     }
 
     private function countTaskNullDate()
     {
+        // Phase 8 : sous-ensembles multi-niveau inclus.
         return Task::whereNull('end_date')
-                    ->whereNotNull('order_lines_id')
+                    ->where(function (Builder $query) {
+                        $query->whereNotNull('order_lines_id')
+                              ->orWhereNotNull('sub_assembly_id');
+                    })
                     ->where(function (Builder $query) {
                         return $query->where('tasks.type', 1)
                                     ->orWhere('tasks.type', 7);

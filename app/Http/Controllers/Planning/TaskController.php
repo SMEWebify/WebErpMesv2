@@ -51,10 +51,10 @@ class TaskController extends Controller
             'SubAssembly.Child',
             'Component',
         ])->where(function ($query) {
-            $query->where(function ($q) {
-                $q->whereNotNull('sub_assembly_id')
-                  ->whereHas('SubAssembly', fn ($q) => $q->whereNotNull('order_lines_id'));
-            })
+            // Phase 8 : voir aussi les tâches des sous-ensembles profonds (petits-enfants).
+            // L'ancien filtre whereHas('SubAssembly', order_lines_id != null) ne regardait
+            // qu'un seul niveau de parenté et ratait toute tâche à profondeur ≥ 2.
+            $query->whereNotNull('sub_assembly_id')
             ->orWhereNotNull('order_lines_id')
             ->orWhere(function ($q) {
                 $q->whereNull('quote_lines_id')

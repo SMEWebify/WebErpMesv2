@@ -35,11 +35,12 @@ class CalendarController extends Controller
     public function eventsTasks()
     {
         $events = Task::select('id', DB::raw("CONCAT(' #', id, ' - ', label) AS title"), 'end_date AS start', 'status_id AS color', DB::raw("1 as url"))
+            // Phase 8 : voir aussi les tâches des sous-ensembles profonds (petits-enfants).
+            // L'ancien whereHas('SubAssembly', order_lines_id != null) ne voyait qu'un niveau.
             ->where(function ($query) {
                 $query->whereNotNull('sub_assembly_id')
-                      ->whereHas('SubAssembly', fn ($q) => $q->whereNotNull('order_lines_id'));
+                      ->orWhereNotNull('order_lines_id');
             })
-            ->orWhereNotNull('order_lines_id')
             ->get()
             ->map(function ($task) {
                 $task->color = str_replace('2', '#ffc107', $task->color);
