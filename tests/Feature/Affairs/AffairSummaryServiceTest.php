@@ -271,8 +271,11 @@ class AffairSummaryServiceTest extends TestCase
         $large = $count();
 
         $this->assertSame($small, $large);
-        // 9 requêtes historiques + 1 pour le registre des risques + 1 pour les NC (coût, retouches)
-        $this->assertSame(11, $large);
+        // 9 requêtes historiques + 1 registre des risques + 1 NC (coût, retouches)
+        // + 1 CTE récursive pour les sous-ensembles descendants (Phase 7 : loadTasks
+        // doit aussi voir les tâches rangées sous un sous-ensemble ; +1 requête de
+        // chargement SubAssembly seulement si l'affaire en contient — le test n'en a pas).
+        $this->assertSame(12, $large);
     }
 
     // ------------------------------------------------------------------

@@ -11,6 +11,7 @@ use App\Models\Workflow\Opportunities;
 use App\Models\Workflow\OrderLines;
 use App\Models\Workflow\Orders;
 use App\Models\Workflow\Quotes;
+use App\Services\Planning\SubAssemblyTree;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -40,9 +41,26 @@ class AffairScope
     private ?array $taskIds = null;
     private ?array $purchaseLineIds = null;
     private ?array $invoiceIds = null;
+    private ?array $subAssemblyIds = null;
 
     public function __construct(public readonly Opportunities $opportunity)
     {
+    }
+
+    /**
+     * Tous les sous-ensembles descendants des lignes de commande de l'affaire,
+     * à toutes les profondeurs. Résolu via CTE récursive, mémorisé.
+     *
+     * Les tâches (et par cascade les lignes d'achat) rangées sous un
+     * sous-ensemble doivent faire partie du périmètre : sans ça, le bilan
+     * d'affaire et la synthèse ignoreraient tout le travail multi-niveau.
+     *
+     * @return int[]
+     */
+    public function subAssemblyIds(): array
+    {
+        return $this->subAssemblyIds ??= $this->orderLineIds() === [] ? [] :
+            app(SubAssemblyTree::class)->descendantIds('order_lines_id', $this->orderLineIds());
     }
 
     /** @return int[] */
@@ -71,11 +89,28 @@ class AffairScope
             ->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
-    /** @return int[] */
+    /**
+     * Tâches de l'affaire : directement sur une ligne de commande, ou sous
+     * un sous-ensemble descendant (à toutes les profondeurs).
+     *
+     * @return int[]
+     */
     public function taskIds(): array
     {
-        return $this->taskIds ??= $this->orderLineIds() === [] ? [] : Task::query()
-            ->whereIn('order_lines_id', $this->orderLineIds())
+        if ($this->taskIds !== null) {
+            return $this->taskIds;
+        }
+        if ($this->orderLineIds() === []) {
+            return $this->taskIds = [];
+        }
+        $subAssemblyIds = $this->subAssemblyIds();
+        return $this->taskIds = Task::query()
+            ->where(function ($q) use ($subAssemblyIds) {
+                $q->whereIn('order_lines_id', $this->orderLineIds());
+                if (!empty($subAssemblyIds)) {
+                    $q->orWhereIn('sub_assembly_id', $subAssemblyIds);
+                }
+            })
             ->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 

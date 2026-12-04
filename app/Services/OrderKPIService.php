@@ -582,10 +582,26 @@ class OrderKPIService
                 return 0;
             }
 
+            // Phase 7 : inclure aussi les tâches rangées sous un sous-ensemble
+            // descendant (multi-niveau). On résout d'abord les lignes du client
+            // dans la fenêtre, puis tous les sous-ensembles qui en descendent
+            // via la CTE récursive.
+            $orderLineIds = \App\Models\Workflow\OrderLines::query()
+                ->whereHas('order', function ($query) use ($companyId, $start, $end) {
+                    $query->where('companies_id', $companyId)
+                          ->whereBetween('created_at', [$start, $end]);
+                })
+                ->pluck('id')->all();
+            $subAssemblyIds = empty($orderLineIds) ? [] :
+                app(\App\Services\Planning\SubAssemblyTree::class)
+                    ->descendantIds('order_lines_id', $orderLineIds);
+
             $tasks = Task::where('methods_services_id', $serviceId)
-                        ->whereHas('OrderLines.order', function ($query) use ($companyId, $start, $end) {
-                            $query->where('companies_id', $companyId)
-                                  ->whereBetween('created_at', [$start, $end]);
+                        ->where(function ($q) use ($orderLineIds, $subAssemblyIds) {
+                            $q->whereIn('order_lines_id', $orderLineIds);
+                            if (!empty($subAssemblyIds)) {
+                                $q->orWhereIn('sub_assembly_id', $subAssemblyIds);
+                            }
                         })
                         ->get();
 

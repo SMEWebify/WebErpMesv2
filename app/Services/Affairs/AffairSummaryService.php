@@ -349,6 +349,12 @@ class AffairSummaryService
      * Tâches des lignes, avec heures prévues (réglage + temps unitaire × quantité
      * commandée, comme Task::TotalTime()) et heures réelles (pointages appariés
      * comme Task::getTotalLogTime()), en deux requêtes.
+     *
+     * Phase 7 : inclut aussi les tâches rangées sous un sous-ensemble descendant
+     * (à toutes les profondeurs). Chaque tâche de sous-ensemble est normalisée
+     * sur sa ligne racine via `sub_assembly_id` pour que le reste du calcul
+     * (heures planifiées × qty, agrégation par ligne / commande) fonctionne
+     * sans distinction.
      */
     private function loadTasks(Collection $lines): Collection
     {
@@ -357,16 +363,53 @@ class AffairSummaryService
         }
 
         $lineById = $lines->keyBy('id');
+        $lineIds  = $lineById->keys()->all();
+
+        // Descendants multi-niveau + map sa_id → ligne racine.
+        $subAssemblyIds = app(\App\Services\Planning\SubAssemblyTree::class)
+            ->descendantIds('order_lines_id', $lineIds);
+        $rootLineBySaId = [];
+        if (!empty($subAssemblyIds)) {
+            $saById = \App\Models\Planning\SubAssembly::whereIn('id', $subAssemblyIds)
+                ->get(['id', 'sub_assembly_id', 'order_lines_id'])
+                ->keyBy('id');
+            foreach ($saById as $sa) {
+                $current = $sa;
+                $depth = 0;
+                while ($current !== null && $depth++ < 50) {
+                    if ($current->order_lines_id) {
+                        $rootLineBySaId[$sa->id] = (int) $current->order_lines_id;
+                        break;
+                    }
+                    $current = $saById->get($current->sub_assembly_id);
+                }
+            }
+        }
 
         // Poste de charge joint (pas de requête en plus) pour le visa de libération.
         $tasks = Task::query()
             ->leftJoin('statuses', 'statuses.id', '=', 'tasks.status_id')
             ->leftJoin('methods_services', 'methods_services.id', '=', 'tasks.methods_services_id')
-            ->whereIn('tasks.order_lines_id', $lineById->keys()->all())
+            ->where(function ($q) use ($lineIds, $subAssemblyIds) {
+                $q->whereIn('tasks.order_lines_id', $lineIds);
+                if (!empty($subAssemblyIds)) {
+                    $q->orWhereIn('tasks.sub_assembly_id', $subAssemblyIds);
+                }
+            })
             ->toBase()
-            ->get(['tasks.id', 'tasks.label', 'tasks.order_lines_id', 'tasks.seting_time', 'tasks.unit_time', 'tasks.qty', 'statuses.title as status_title',
+            ->get(['tasks.id', 'tasks.label', 'tasks.order_lines_id', 'tasks.sub_assembly_id',
+                'tasks.seting_time', 'tasks.unit_time', 'tasks.qty', 'statuses.title as status_title',
                 'tasks.released_at', 'methods_services.requires_release',
                 'tasks.quality_non_conformity_id', 'methods_services.hourly_rate']);
+
+        // Tâches de sous-ensemble : rattachées à leur ligne racine pour la suite.
+        foreach ($tasks as $task) {
+            if ($task->order_lines_id === null && $task->sub_assembly_id !== null) {
+                $task->order_lines_id = $rootLineBySaId[(int) $task->sub_assembly_id] ?? null;
+            }
+        }
+        // Chaîne cassée (racine introuvable) : écarté plutôt que d'alimenter la mauvaise ligne.
+        $tasks = $tasks->filter(fn ($t) => $t->order_lines_id !== null)->values();
 
         $activities = $tasks->isEmpty() ? collect() : TaskActivities::query()
             ->whereIn('task_id', $tasks->pluck('id')->all())
