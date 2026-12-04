@@ -1086,6 +1086,12 @@ return [
                     'can'  => ['stock-lot-serial-management'],
                 ],
                 [
+                    'text' => 'product_catalog_trans_key',
+                    'url'  => 'products/catalog',
+                    'icon_color' => 'teal',
+                    'can'  => ['products-edit'],
+                ],
+                [
                     'text' => 'cut_declaration_trans_key',
                     'url'  => 'products/cuts',
                     'icon_color' => 'warning',

@@ -1823,6 +1823,20 @@ async function mountCutDeclaration() {
     );
 }
 
+// Catalogues standard (products/catalog) : tôles, tubes, visserie aux codes de Nest4Quote.
+async function mountProductCatalog() {
+    const el = document.querySelector('[data-react="product-catalog"]');
+    if (!el) return;
+    const { default: ProductCatalogApp } = await import('./components/products/ProductCatalogApp.jsx');
+    const parse = (k) => { try { return JSON.parse(el.dataset[k] ?? 'null'); } catch { return null; } };
+    createRoot(el).render(
+        React.createElement(ProductCatalogApp, {
+            endpoints: parse('endpoints') ?? {},
+            trans:     parse('trans')     ?? {},
+        })
+    );
+}
+
 // Onglet « Revue de contrat » de la fiche commande (workflow/orders-show).
 async function mountContractReview() {
     const el = document.querySelector('[data-react="contract-review"]');
@@ -1981,6 +1995,7 @@ mountAffairRisks();
 mountAffairTimeline();
 mountContractReview();
 mountCutDeclaration();
+mountProductCatalog();
 mountArrowSteps();
 mountChatLive();
 mountStockValuationApp();

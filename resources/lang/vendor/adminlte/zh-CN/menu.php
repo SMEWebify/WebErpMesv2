@@ -46,7 +46,10 @@ return [
     'serial_numbers_trans_key'                 => '序列号',
     'product_list_trans_key'                   => '产品列表',
     'batches_trans_key'                        => '批次',
-    'nests_trans_key'                          => '套料记录',
+    'nests_trans_key'                          => '套料记录',
+
+    'product_catalog_trans_key'                => '标准目录',
+
     'cut_declaration_trans_key'                => '申报切割',
     'stock_trans_key'                          => '库存',
     'inventory_trans_key'                      => '盘点',

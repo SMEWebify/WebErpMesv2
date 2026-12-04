@@ -1,0 +1,15 @@
+{
+  "_comment": "Règle des codes article proposés par les catalogues. Fichier identique dans Nest4Quote (src/__tests__/fixtures) et l'ERP (tests/Fixtures) : les deux côtés doivent produire ces codes.",
+  "sheets": [
+    { "material": "S235",  "thickness": 3,    "x": 3000,   "y": 1500, "code": "TOL-S235-3-3000x1500" },
+    { "material": "304L",  "thickness": 1.5,  "x": 1250,   "y": 2500, "code": "TOL-304L-1.5-2500x1250" },
+    { "material": "dc01z", "thickness": 0.8,  "x": 2000.0, "y": 1000, "code": "TOL-DC01Z-0.8-2000x1000" },
+    { "material": "5754",  "thickness": 1.25, "x": 2500,   "y": 1250, "code": "TOL-5754-1.25-2500x1250" },
+    { "material": "AR400", "thickness": 10,   "x": 3000,   "y": 1500, "code": "TOL-AR400-10-3000x1500" }
+  ],
+  "tubes": [
+    { "material": "S235", "ref": "RHS-40x20x2",  "code": "TUB-S235-RHS-40x20x2" },
+    { "material": "s355", "ref": "CHS-21.3x2.6", "code": "TUB-S355-CHS-21.3x2.6" },
+    { "material": "S235", "ref": "IPE-100",      "code": "TUB-S235-IPE-100" }
+  ]
+}

@@ -1,0 +1,4010 @@
+{
+ "version": "4f4db76582e6",
+ "sheet_formats": [
+  {
+   "id": "p1",
+   "w": 2500,
+   "h": 1250
+  },
+  {
+   "id": "p2",
+   "w": 2000,
+   "h": 1000
+  },
+  {
+   "id": "p6",
+   "w": 3000,
+   "h": 1500
+  }
+ ],
+ "materials": [
+  {
+   "id": "s235",
+   "code": "S235",
+   "name": "S235 JR",
+   "family": "Acier construction",
+   "density": 7.85,
+   "default_formats": [
+    "p1",
+    "p2",
+    "p6"
+   ],
+   "thicknesses": [
+    {
+     "t": 1,
+     "price_kg": 1.25
+    },
+    {
+     "t": 1.5,
+     "price_kg": 1.18
+    },
+    {
+     "t": 2,
+     "price_kg": 1.1
+    },
+    {
+     "t": 2.5,
+     "price_kg": 1.05
+    },
+    {
+     "t": 3,
+     "price_kg": 1
+    },
+    {
+     "t": 4,
+     "price_kg": 0.95
+    },
+    {
+     "t": 5,
+     "price_kg": 0.9
+    },
+    {
+     "t": 6,
+     "price_kg": 0.87
+    },
+    {
+     "t": 8,
+     "price_kg": 0.85
+    },
+    {
+     "t": 10,
+     "price_kg": 0.83
+    },
+    {
+     "t": 12,
+     "price_kg": 0.82
+    },
+    {
+     "t": 15,
+     "price_kg": 0.81
+    },
+    {
+     "t": 20,
+     "price_kg": 0.8
+    },
+    {
+     "t": 25,
+     "price_kg": 0.79
+    },
+    {
+     "t": 30,
+     "price_kg": 0.78
+    }
+   ]
+  },
+  {
+   "id": "s355",
+   "code": "S355",
+   "name": "S355 J2",
+   "family": "Acier construction",
+   "density": 7.85,
+   "default_formats": [
+    "p1",
+    "p2",
+    "p6"
+   ],
+   "thicknesses": [
+    {
+     "t": 2,
+     "price_kg": 1.2
+    },
+    {
+     "t": 3,
+     "price_kg": 1.12
+    },
+    {
+     "t": 4,
+     "price_kg": 1.08
+    },
+    {
+     "t": 5,
+     "price_kg": 1.05
+    },
+    {
+     "t": 6,
+     "price_kg": 1.02
+    },
+    {
+     "t": 8,
+     "price_kg": 1
+    },
+    {
+     "t": 10,
+     "price_kg": 0.98
+    },
+    {
+     "t": 12,
+     "price_kg": 0.96
+    },
+    {
+     "t": 15,
+     "price_kg": 0.95
+    },
+    {
+     "t": 20,
+     "price_kg": 0.93
+    },
+    {
+     "t": 25,
+     "price_kg": 0.92
+    },
+    {
+     "t": 30,
+     "price_kg": 0.91
+    }
+   ]
+  },
+  {
+   "id": "inox_304l",
+   "code": "304L",
+   "name": "Inox 304L",
+   "family": "Inox austénitique",
+   "density": 7.93,
+   "default_formats": [
+    "p2",
+    "p1"
+   ],
+   "thicknesses": [
+    {
+     "t": 0.8,
+     "price_kg": 4.8
+    },
+    {
+     "t": 1,
+     "price_kg": 4.5
+    },
+    {
+     "t": 1.5,
+     "price_kg": 4.2
+    },
+    {
+     "t": 2,
+     "price_kg": 4
+    },
+    {
+     "t": 3,
+     "price_kg": 3.8
+    },
+    {
+     "t": 4,
+     "price_kg": 3.7
+    },
+    {
+     "t": 5,
+     "price_kg": 3.6
+    },
+    {
+     "t": 6,
+     "price_kg": 3.55
+    },
+    {
+     "t": 8,
+     "price_kg": 3.5
+    },
+    {
+     "t": 10,
+     "price_kg": 3.45
+    },
+    {
+     "t": 12,
+     "price_kg": 3.4
+    },
+    {
+     "t": 15,
+     "price_kg": 3.38
+    },
+    {
+     "t": 20,
+     "price_kg": 3.35
+    }
+   ]
+  },
+  {
+   "id": "inox_316l",
+   "code": "316L",
+   "name": "Inox 316L",
+   "family": "Inox austénitique",
+   "density": 7.98,
+   "default_formats": [
+    "p2",
+    "p1"
+   ],
+   "thicknesses": [
+    {
+     "t": 1,
+     "price_kg": 5.5
+    },
+    {
+     "t": 1.5,
+     "price_kg": 5.2
+    },
+    {
+     "t": 2,
+     "price_kg": 5
+    },
+    {
+     "t": 3,
+     "price_kg": 4.8
+    },
+    {
+     "t": 4,
+     "price_kg": 4.65
+    },
+    {
+     "t": 5,
+     "price_kg": 4.55
+    },
+    {
+     "t": 6,
+     "price_kg": 4.48
+    },
+    {
+     "t": 8,
+     "price_kg": 4.4
+    },
+    {
+     "t": 10,
+     "price_kg": 4.35
+    },
+    {
+     "t": 12,
+     "price_kg": 4.3
+    },
+    {
+     "t": 15,
+     "price_kg": 4.25
+    }
+   ]
+  },
+  {
+   "id": "alu_5754",
+   "code": "5754",
+   "name": "Alu 5754 H111",
+   "family": "Aluminium",
+   "density": 2.66,
+   "default_formats": [
+    "p1",
+    "p2"
+   ],
+   "thicknesses": [
+    {
+     "t": 1,
+     "price_kg": 4.2
+    },
+    {
+     "t": 1.5,
+     "price_kg": 4
+    },
+    {
+     "t": 2,
+     "price_kg": 3.8
+    },
+    {
+     "t": 2.5,
+     "price_kg": 3.7
+    },
+    {
+     "t": 3,
+     "price_kg": 3.6
+    },
+    {
+     "t": 4,
+     "price_kg": 3.5
+    },
+    {
+     "t": 5,
+     "price_kg": 3.45
+    },
+    {
+     "t": 6,
+     "price_kg": 3.4
+    },
+    {
+     "t": 8,
+     "price_kg": 3.35
+    },
+    {
+     "t": 10,
+     "price_kg": 3.3
+    },
+    {
+     "t": 12,
+     "price_kg": 3.28
+    }
+   ]
+  },
+  {
+   "id": "alu_6061",
+   "code": "6061",
+   "name": "Alu 6061 T6",
+   "family": "Aluminium",
+   "density": 2.7,
+   "default_formats": [
+    "p1",
+    "p2"
+   ],
+   "thicknesses": [
+    {
+     "t": 1,
+     "price_kg": 4.8
+    },
+    {
+     "t": 1.5,
+     "price_kg": 4.6
+    },
+    {
+     "t": 2,
+     "price_kg": 4.4
+    },
+    {
+     "t": 3,
+     "price_kg": 4.2
+    },
+    {
+     "t": 4,
+     "price_kg": 4.1
+    },
+    {
+     "t": 5,
+     "price_kg": 4
+    },
+    {
+     "t": 6,
+     "price_kg": 3.95
+    },
+    {
+     "t": 8,
+     "price_kg": 3.9
+    },
+    {
+     "t": 10,
+     "price_kg": 3.85
+    }
+   ]
+  },
+  {
+   "id": "ar400",
+   "code": "AR400",
+   "name": "AR400",
+   "family": "Acier anti-usure",
+   "density": 7.85,
+   "default_formats": [
+    "p1",
+    "p6"
+   ],
+   "thicknesses": [
+    {
+     "t": 4,
+     "price_kg": 2
+    },
+    {
+     "t": 5,
+     "price_kg": 1.9
+    },
+    {
+     "t": 6,
+     "price_kg": 1.85
+    },
+    {
+     "t": 8,
+     "price_kg": 1.8
+    },
+    {
+     "t": 10,
+     "price_kg": 1.75
+    },
+    {
+     "t": 12,
+     "price_kg": 1.7
+    },
+    {
+     "t": 15,
+     "price_kg": 1.68
+    },
+    {
+     "t": 20,
+     "price_kg": 1.65
+    },
+    {
+     "t": 25,
+     "price_kg": 1.62
+    },
+    {
+     "t": 30,
+     "price_kg": 1.6
+    }
+   ]
+  },
+  {
+   "id": "galva_dc01",
+   "code": "DC01Z",
+   "name": "Galvanisé DC01",
+   "family": "Acier galvanisé",
+   "density": 7.85,
+   "default_formats": [
+    "p1",
+    "p2"
+   ],
+   "thicknesses": [
+    {
+     "t": 0.8,
+     "price_kg": 1.4
+    },
+    {
+     "t": 1,
+     "price_kg": 1.35
+    },
+    {
+     "t": 1.25,
+     "price_kg": 1.3
+    },
+    {
+     "t": 1.5,
+     "price_kg": 1.28
+    },
+    {
+     "t": 2,
+     "price_kg": 1.25
+    },
+    {
+     "t": 2.5,
+     "price_kg": 1.22
+    },
+    {
+     "t": 3,
+     "price_kg": 1.2
+    }
+   ]
+  },
+  {
+   "id": "laiton_cuzn37",
+   "code": "CUZN37",
+   "name": "Laiton CuZn37",
+   "family": "Cuivreux",
+   "density": 8.44,
+   "default_formats": [
+    "p2"
+   ],
+   "thicknesses": [
+    {
+     "t": 1,
+     "price_kg": 9.5
+    },
+    {
+     "t": 1.5,
+     "price_kg": 9.2
+    },
+    {
+     "t": 2,
+     "price_kg": 9
+    },
+    {
+     "t": 3,
+     "price_kg": 8.8
+    },
+    {
+     "t": 4,
+     "price_kg": 8.6
+    },
+    {
+     "t": 5,
+     "price_kg": 8.5
+    }
+   ]
+  },
+  {
+   "id": "cuivre_cu",
+   "code": "CU",
+   "name": "Cuivre CU",
+   "family": "Cuivreux",
+   "density": 8.96,
+   "default_formats": [
+    "p2"
+   ],
+   "thicknesses": [
+    {
+     "t": 1,
+     "price_kg": 11
+    },
+    {
+     "t": 1.5,
+     "price_kg": 10.8
+    },
+    {
+     "t": 2,
+     "price_kg": 10.6
+    },
+    {
+     "t": 3,
+     "price_kg": 10.4
+    },
+    {
+     "t": 4,
+     "price_kg": 10.2
+    },
+    {
+     "t": 5,
+     "price_kg": 10
+    }
+   ]
+  }
+ ],
+ "tube_categories": [
+  {
+   "id": "iso_shs",
+   "name": "Tubes carrés SHS (EN 10219)"
+  },
+  {
+   "id": "iso_rhs",
+   "name": "Tubes rectangulaires RHS (EN 10219)"
+  },
+  {
+   "id": "iso_chs",
+   "name": "Tubes ronds CHS (EN 10220)"
+  },
+  {
+   "id": "iso_l_eq",
+   "name": "Cornières égales (EN 10056-1)"
+  },
+  {
+   "id": "iso_l_uneq",
+   "name": "Cornières inégales (EN 10056-1)"
+  },
+  {
+   "id": "iso_upn",
+   "name": "UPN (DIN 1026-1)"
+  },
+  {
+   "id": "iso_ipe",
+   "name": "IPE (EN 10034)"
+  },
+  {
+   "id": "iso_hea",
+   "name": "HEA (EN 10034)"
+  },
+  {
+   "id": "iso_heb",
+   "name": "HEB (EN 10034)"
+  }
+ ],
+ "tubes": [
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-20x20x2",
+   "name": "SHS 20×20×2",
+   "type": "rhs",
+   "h": 20,
+   "w": 20,
+   "t": 2,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-25x25x2",
+   "name": "SHS 25×25×2",
+   "type": "rhs",
+   "h": 25,
+   "w": 25,
+   "t": 2,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-25x25x2.5",
+   "name": "SHS 25×25×2.5",
+   "type": "rhs",
+   "h": 25,
+   "w": 25,
+   "t": 2.5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-30x30x2",
+   "name": "SHS 30×30×2",
+   "type": "rhs",
+   "h": 30,
+   "w": 30,
+   "t": 2,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-30x30x2.5",
+   "name": "SHS 30×30×2.5",
+   "type": "rhs",
+   "h": 30,
+   "w": 30,
+   "t": 2.5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-30x30x3",
+   "name": "SHS 30×30×3",
+   "type": "rhs",
+   "h": 30,
+   "w": 30,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-35x35x3",
+   "name": "SHS 35×35×3",
+   "type": "rhs",
+   "h": 35,
+   "w": 35,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-40x40x2",
+   "name": "SHS 40×40×2",
+   "type": "rhs",
+   "h": 40,
+   "w": 40,
+   "t": 2,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-40x40x3",
+   "name": "SHS 40×40×3",
+   "type": "rhs",
+   "h": 40,
+   "w": 40,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-40x40x4",
+   "name": "SHS 40×40×4",
+   "type": "rhs",
+   "h": 40,
+   "w": 40,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-50x50x3",
+   "name": "SHS 50×50×3",
+   "type": "rhs",
+   "h": 50,
+   "w": 50,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-50x50x4",
+   "name": "SHS 50×50×4",
+   "type": "rhs",
+   "h": 50,
+   "w": 50,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-50x50x5",
+   "name": "SHS 50×50×5",
+   "type": "rhs",
+   "h": 50,
+   "w": 50,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-60x60x3",
+   "name": "SHS 60×60×3",
+   "type": "rhs",
+   "h": 60,
+   "w": 60,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-60x60x4",
+   "name": "SHS 60×60×4",
+   "type": "rhs",
+   "h": 60,
+   "w": 60,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-60x60x5",
+   "name": "SHS 60×60×5",
+   "type": "rhs",
+   "h": 60,
+   "w": 60,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-70x70x4",
+   "name": "SHS 70×70×4",
+   "type": "rhs",
+   "h": 70,
+   "w": 70,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-70x70x5",
+   "name": "SHS 70×70×5",
+   "type": "rhs",
+   "h": 70,
+   "w": 70,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-80x80x4",
+   "name": "SHS 80×80×4",
+   "type": "rhs",
+   "h": 80,
+   "w": 80,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-80x80x5",
+   "name": "SHS 80×80×5",
+   "type": "rhs",
+   "h": 80,
+   "w": 80,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-80x80x6",
+   "name": "SHS 80×80×6",
+   "type": "rhs",
+   "h": 80,
+   "w": 80,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-90x90x5",
+   "name": "SHS 90×90×5",
+   "type": "rhs",
+   "h": 90,
+   "w": 90,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-100x100x4",
+   "name": "SHS 100×100×4",
+   "type": "rhs",
+   "h": 100,
+   "w": 100,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-100x100x5",
+   "name": "SHS 100×100×5",
+   "type": "rhs",
+   "h": 100,
+   "w": 100,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-100x100x6",
+   "name": "SHS 100×100×6",
+   "type": "rhs",
+   "h": 100,
+   "w": 100,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-100x100x8",
+   "name": "SHS 100×100×8",
+   "type": "rhs",
+   "h": 100,
+   "w": 100,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-120x120x5",
+   "name": "SHS 120×120×5",
+   "type": "rhs",
+   "h": 120,
+   "w": 120,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-120x120x6",
+   "name": "SHS 120×120×6",
+   "type": "rhs",
+   "h": 120,
+   "w": 120,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-120x120x8",
+   "name": "SHS 120×120×8",
+   "type": "rhs",
+   "h": 120,
+   "w": 120,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-140x140x6",
+   "name": "SHS 140×140×6",
+   "type": "rhs",
+   "h": 140,
+   "w": 140,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-140x140x8",
+   "name": "SHS 140×140×8",
+   "type": "rhs",
+   "h": 140,
+   "w": 140,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-150x150x6",
+   "name": "SHS 150×150×6",
+   "type": "rhs",
+   "h": 150,
+   "w": 150,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-150x150x8",
+   "name": "SHS 150×150×8",
+   "type": "rhs",
+   "h": 150,
+   "w": 150,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-150x150x10",
+   "name": "SHS 150×150×10",
+   "type": "rhs",
+   "h": 150,
+   "w": 150,
+   "t": 10,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-160x160x8",
+   "name": "SHS 160×160×8",
+   "type": "rhs",
+   "h": 160,
+   "w": 160,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-180x180x8",
+   "name": "SHS 180×180×8",
+   "type": "rhs",
+   "h": 180,
+   "w": 180,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-200x200x8",
+   "name": "SHS 200×200×8",
+   "type": "rhs",
+   "h": 200,
+   "w": 200,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-200x200x10",
+   "name": "SHS 200×200×10",
+   "type": "rhs",
+   "h": 200,
+   "w": 200,
+   "t": 10,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_shs",
+   "ref": "SHS-200x200x12",
+   "name": "SHS 200×200×12",
+   "type": "rhs",
+   "h": 200,
+   "w": 200,
+   "t": 12,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-40x20x2",
+   "name": "RHS 40×20×2",
+   "type": "rhs",
+   "h": 40,
+   "w": 20,
+   "t": 2,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-40x20x3",
+   "name": "RHS 40×20×3",
+   "type": "rhs",
+   "h": 40,
+   "w": 20,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-50x25x2",
+   "name": "RHS 50×25×2",
+   "type": "rhs",
+   "h": 50,
+   "w": 25,
+   "t": 2,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-50x25x3",
+   "name": "RHS 50×25×3",
+   "type": "rhs",
+   "h": 50,
+   "w": 25,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-50x30x3",
+   "name": "RHS 50×30×3",
+   "type": "rhs",
+   "h": 50,
+   "w": 30,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-60x30x3",
+   "name": "RHS 60×30×3",
+   "type": "rhs",
+   "h": 60,
+   "w": 30,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-60x40x3",
+   "name": "RHS 60×40×3",
+   "type": "rhs",
+   "h": 60,
+   "w": 40,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-60x40x4",
+   "name": "RHS 60×40×4",
+   "type": "rhs",
+   "h": 60,
+   "w": 40,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-80x40x3",
+   "name": "RHS 80×40×3",
+   "type": "rhs",
+   "h": 80,
+   "w": 40,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-80x40x4",
+   "name": "RHS 80×40×4",
+   "type": "rhs",
+   "h": 80,
+   "w": 40,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-80x40x5",
+   "name": "RHS 80×40×5",
+   "type": "rhs",
+   "h": 80,
+   "w": 40,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-80x60x3",
+   "name": "RHS 80×60×3",
+   "type": "rhs",
+   "h": 80,
+   "w": 60,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-80x60x4",
+   "name": "RHS 80×60×4",
+   "type": "rhs",
+   "h": 80,
+   "w": 60,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-80x60x5",
+   "name": "RHS 80×60×5",
+   "type": "rhs",
+   "h": 80,
+   "w": 60,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-100x40x3",
+   "name": "RHS 100×40×3",
+   "type": "rhs",
+   "h": 100,
+   "w": 40,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-100x40x4",
+   "name": "RHS 100×40×4",
+   "type": "rhs",
+   "h": 100,
+   "w": 40,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-100x40x5",
+   "name": "RHS 100×40×5",
+   "type": "rhs",
+   "h": 100,
+   "w": 40,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-100x50x3",
+   "name": "RHS 100×50×3",
+   "type": "rhs",
+   "h": 100,
+   "w": 50,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-100x50x4",
+   "name": "RHS 100×50×4",
+   "type": "rhs",
+   "h": 100,
+   "w": 50,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-100x50x5",
+   "name": "RHS 100×50×5",
+   "type": "rhs",
+   "h": 100,
+   "w": 50,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-100x60x3",
+   "name": "RHS 100×60×3",
+   "type": "rhs",
+   "h": 100,
+   "w": 60,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-100x60x4",
+   "name": "RHS 100×60×4",
+   "type": "rhs",
+   "h": 100,
+   "w": 60,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-100x60x5",
+   "name": "RHS 100×60×5",
+   "type": "rhs",
+   "h": 100,
+   "w": 60,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-100x80x4",
+   "name": "RHS 100×80×4",
+   "type": "rhs",
+   "h": 100,
+   "w": 80,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-100x80x5",
+   "name": "RHS 100×80×5",
+   "type": "rhs",
+   "h": 100,
+   "w": 80,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-100x80x6",
+   "name": "RHS 100×80×6",
+   "type": "rhs",
+   "h": 100,
+   "w": 80,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-120x40x4",
+   "name": "RHS 120×40×4",
+   "type": "rhs",
+   "h": 120,
+   "w": 40,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-120x60x4",
+   "name": "RHS 120×60×4",
+   "type": "rhs",
+   "h": 120,
+   "w": 60,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-120x60x5",
+   "name": "RHS 120×60×5",
+   "type": "rhs",
+   "h": 120,
+   "w": 60,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-120x80x4",
+   "name": "RHS 120×80×4",
+   "type": "rhs",
+   "h": 120,
+   "w": 80,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-120x80x5",
+   "name": "RHS 120×80×5",
+   "type": "rhs",
+   "h": 120,
+   "w": 80,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-120x80x6",
+   "name": "RHS 120×80×6",
+   "type": "rhs",
+   "h": 120,
+   "w": 80,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-140x80x5",
+   "name": "RHS 140×80×5",
+   "type": "rhs",
+   "h": 140,
+   "w": 80,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-140x80x6",
+   "name": "RHS 140×80×6",
+   "type": "rhs",
+   "h": 140,
+   "w": 80,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-150x100x5",
+   "name": "RHS 150×100×5",
+   "type": "rhs",
+   "h": 150,
+   "w": 100,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-150x100x6",
+   "name": "RHS 150×100×6",
+   "type": "rhs",
+   "h": 150,
+   "w": 100,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-150x100x8",
+   "name": "RHS 150×100×8",
+   "type": "rhs",
+   "h": 150,
+   "w": 100,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-160x80x5",
+   "name": "RHS 160×80×5",
+   "type": "rhs",
+   "h": 160,
+   "w": 80,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-160x80x6",
+   "name": "RHS 160×80×6",
+   "type": "rhs",
+   "h": 160,
+   "w": 80,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-160x80x8",
+   "name": "RHS 160×80×8",
+   "type": "rhs",
+   "h": 160,
+   "w": 80,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-180x100x6",
+   "name": "RHS 180×100×6",
+   "type": "rhs",
+   "h": 180,
+   "w": 100,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-180x100x8",
+   "name": "RHS 180×100×8",
+   "type": "rhs",
+   "h": 180,
+   "w": 100,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-200x100x6",
+   "name": "RHS 200×100×6",
+   "type": "rhs",
+   "h": 200,
+   "w": 100,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-200x100x8",
+   "name": "RHS 200×100×8",
+   "type": "rhs",
+   "h": 200,
+   "w": 100,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-200x100x10",
+   "name": "RHS 200×100×10",
+   "type": "rhs",
+   "h": 200,
+   "w": 100,
+   "t": 10,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-200x120x6",
+   "name": "RHS 200×120×6",
+   "type": "rhs",
+   "h": 200,
+   "w": 120,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_rhs",
+   "ref": "RHS-200x120x8",
+   "name": "RHS 200×120×8",
+   "type": "rhs",
+   "h": 200,
+   "w": 120,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-21.3x2",
+   "name": "⌀21.3×2",
+   "type": "chs",
+   "h": 21.3,
+   "w": 21.3,
+   "t": 2,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-21.3x2.6",
+   "name": "⌀21.3×2.6",
+   "type": "chs",
+   "h": 21.3,
+   "w": 21.3,
+   "t": 2.6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-26.9x2",
+   "name": "⌀26.9×2",
+   "type": "chs",
+   "h": 26.9,
+   "w": 26.9,
+   "t": 2,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-26.9x2.6",
+   "name": "⌀26.9×2.6",
+   "type": "chs",
+   "h": 26.9,
+   "w": 26.9,
+   "t": 2.6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-26.9x3.2",
+   "name": "⌀26.9×3.2",
+   "type": "chs",
+   "h": 26.9,
+   "w": 26.9,
+   "t": 3.2,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-33.7x2.6",
+   "name": "⌀33.7×2.6",
+   "type": "chs",
+   "h": 33.7,
+   "w": 33.7,
+   "t": 2.6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-33.7x3.2",
+   "name": "⌀33.7×3.2",
+   "type": "chs",
+   "h": 33.7,
+   "w": 33.7,
+   "t": 3.2,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-33.7x4",
+   "name": "⌀33.7×4",
+   "type": "chs",
+   "h": 33.7,
+   "w": 33.7,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-42.4x2.6",
+   "name": "⌀42.4×2.6",
+   "type": "chs",
+   "h": 42.4,
+   "w": 42.4,
+   "t": 2.6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-42.4x3.2",
+   "name": "⌀42.4×3.2",
+   "type": "chs",
+   "h": 42.4,
+   "w": 42.4,
+   "t": 3.2,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-42.4x4",
+   "name": "⌀42.4×4",
+   "type": "chs",
+   "h": 42.4,
+   "w": 42.4,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-48.3x2.6",
+   "name": "⌀48.3×2.6",
+   "type": "chs",
+   "h": 48.3,
+   "w": 48.3,
+   "t": 2.6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-48.3x3.2",
+   "name": "⌀48.3×3.2",
+   "type": "chs",
+   "h": 48.3,
+   "w": 48.3,
+   "t": 3.2,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-48.3x4",
+   "name": "⌀48.3×4",
+   "type": "chs",
+   "h": 48.3,
+   "w": 48.3,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-48.3x5",
+   "name": "⌀48.3×5",
+   "type": "chs",
+   "h": 48.3,
+   "w": 48.3,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-60.3x2.9",
+   "name": "⌀60.3×2.9",
+   "type": "chs",
+   "h": 60.3,
+   "w": 60.3,
+   "t": 2.9,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-60.3x3.6",
+   "name": "⌀60.3×3.6",
+   "type": "chs",
+   "h": 60.3,
+   "w": 60.3,
+   "t": 3.6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-60.3x4",
+   "name": "⌀60.3×4",
+   "type": "chs",
+   "h": 60.3,
+   "w": 60.3,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-60.3x5",
+   "name": "⌀60.3×5",
+   "type": "chs",
+   "h": 60.3,
+   "w": 60.3,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-76.1x2.9",
+   "name": "⌀76.1×2.9",
+   "type": "chs",
+   "h": 76.1,
+   "w": 76.1,
+   "t": 2.9,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-76.1x3.6",
+   "name": "⌀76.1×3.6",
+   "type": "chs",
+   "h": 76.1,
+   "w": 76.1,
+   "t": 3.6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-76.1x4",
+   "name": "⌀76.1×4",
+   "type": "chs",
+   "h": 76.1,
+   "w": 76.1,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-76.1x5",
+   "name": "⌀76.1×5",
+   "type": "chs",
+   "h": 76.1,
+   "w": 76.1,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-88.9x3.2",
+   "name": "⌀88.9×3.2",
+   "type": "chs",
+   "h": 88.9,
+   "w": 88.9,
+   "t": 3.2,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-88.9x4",
+   "name": "⌀88.9×4",
+   "type": "chs",
+   "h": 88.9,
+   "w": 88.9,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-88.9x5",
+   "name": "⌀88.9×5",
+   "type": "chs",
+   "h": 88.9,
+   "w": 88.9,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-88.9x6.3",
+   "name": "⌀88.9×6.3",
+   "type": "chs",
+   "h": 88.9,
+   "w": 88.9,
+   "t": 6.3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-101.6x3.6",
+   "name": "⌀101.6×3.6",
+   "type": "chs",
+   "h": 101.6,
+   "w": 101.6,
+   "t": 3.6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-101.6x4",
+   "name": "⌀101.6×4",
+   "type": "chs",
+   "h": 101.6,
+   "w": 101.6,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-101.6x5",
+   "name": "⌀101.6×5",
+   "type": "chs",
+   "h": 101.6,
+   "w": 101.6,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-101.6x6.3",
+   "name": "⌀101.6×6.3",
+   "type": "chs",
+   "h": 101.6,
+   "w": 101.6,
+   "t": 6.3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-114.3x3.6",
+   "name": "⌀114.3×3.6",
+   "type": "chs",
+   "h": 114.3,
+   "w": 114.3,
+   "t": 3.6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-114.3x4",
+   "name": "⌀114.3×4",
+   "type": "chs",
+   "h": 114.3,
+   "w": 114.3,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-114.3x5",
+   "name": "⌀114.3×5",
+   "type": "chs",
+   "h": 114.3,
+   "w": 114.3,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-114.3x6.3",
+   "name": "⌀114.3×6.3",
+   "type": "chs",
+   "h": 114.3,
+   "w": 114.3,
+   "t": 6.3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-139.7x4",
+   "name": "⌀139.7×4",
+   "type": "chs",
+   "h": 139.7,
+   "w": 139.7,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-139.7x5",
+   "name": "⌀139.7×5",
+   "type": "chs",
+   "h": 139.7,
+   "w": 139.7,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-139.7x6.3",
+   "name": "⌀139.7×6.3",
+   "type": "chs",
+   "h": 139.7,
+   "w": 139.7,
+   "t": 6.3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-139.7x8",
+   "name": "⌀139.7×8",
+   "type": "chs",
+   "h": 139.7,
+   "w": 139.7,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-168.3x5",
+   "name": "⌀168.3×5",
+   "type": "chs",
+   "h": 168.3,
+   "w": 168.3,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-168.3x6.3",
+   "name": "⌀168.3×6.3",
+   "type": "chs",
+   "h": 168.3,
+   "w": 168.3,
+   "t": 6.3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-168.3x8",
+   "name": "⌀168.3×8",
+   "type": "chs",
+   "h": 168.3,
+   "w": 168.3,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-193.7x6.3",
+   "name": "⌀193.7×6.3",
+   "type": "chs",
+   "h": 193.7,
+   "w": 193.7,
+   "t": 6.3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-193.7x8",
+   "name": "⌀193.7×8",
+   "type": "chs",
+   "h": 193.7,
+   "w": 193.7,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-219.1x6.3",
+   "name": "⌀219.1×6.3",
+   "type": "chs",
+   "h": 219.1,
+   "w": 219.1,
+   "t": 6.3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-219.1x8",
+   "name": "⌀219.1×8",
+   "type": "chs",
+   "h": 219.1,
+   "w": 219.1,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_chs",
+   "ref": "CHS-219.1x10",
+   "name": "⌀219.1×10",
+   "type": "chs",
+   "h": 219.1,
+   "w": 219.1,
+   "t": 10,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-20x20x3",
+   "name": "L 20×20×3",
+   "type": "angle",
+   "h": 20,
+   "w": 20,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-25x25x3",
+   "name": "L 25×25×3",
+   "type": "angle",
+   "h": 25,
+   "w": 25,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-25x25x4",
+   "name": "L 25×25×4",
+   "type": "angle",
+   "h": 25,
+   "w": 25,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-30x30x3",
+   "name": "L 30×30×3",
+   "type": "angle",
+   "h": 30,
+   "w": 30,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-30x30x4",
+   "name": "L 30×30×4",
+   "type": "angle",
+   "h": 30,
+   "w": 30,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-35x35x4",
+   "name": "L 35×35×4",
+   "type": "angle",
+   "h": 35,
+   "w": 35,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-40x40x4",
+   "name": "L 40×40×4",
+   "type": "angle",
+   "h": 40,
+   "w": 40,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-40x40x5",
+   "name": "L 40×40×5",
+   "type": "angle",
+   "h": 40,
+   "w": 40,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-45x45x4.5",
+   "name": "L 45×45×4.5",
+   "type": "angle",
+   "h": 45,
+   "w": 45,
+   "t": 4.5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-45x45x5",
+   "name": "L 45×45×5",
+   "type": "angle",
+   "h": 45,
+   "w": 45,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-50x50x5",
+   "name": "L 50×50×5",
+   "type": "angle",
+   "h": 50,
+   "w": 50,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-50x50x6",
+   "name": "L 50×50×6",
+   "type": "angle",
+   "h": 50,
+   "w": 50,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-60x60x5",
+   "name": "L 60×60×5",
+   "type": "angle",
+   "h": 60,
+   "w": 60,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-60x60x6",
+   "name": "L 60×60×6",
+   "type": "angle",
+   "h": 60,
+   "w": 60,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-60x60x8",
+   "name": "L 60×60×8",
+   "type": "angle",
+   "h": 60,
+   "w": 60,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-70x70x7",
+   "name": "L 70×70×7",
+   "type": "angle",
+   "h": 70,
+   "w": 70,
+   "t": 7,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-75x75x6",
+   "name": "L 75×75×6",
+   "type": "angle",
+   "h": 75,
+   "w": 75,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-75x75x8",
+   "name": "L 75×75×8",
+   "type": "angle",
+   "h": 75,
+   "w": 75,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-80x80x8",
+   "name": "L 80×80×8",
+   "type": "angle",
+   "h": 80,
+   "w": 80,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-80x80x10",
+   "name": "L 80×80×10",
+   "type": "angle",
+   "h": 80,
+   "w": 80,
+   "t": 10,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-90x90x8",
+   "name": "L 90×90×8",
+   "type": "angle",
+   "h": 90,
+   "w": 90,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-90x90x9",
+   "name": "L 90×90×9",
+   "type": "angle",
+   "h": 90,
+   "w": 90,
+   "t": 9,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-100x100x8",
+   "name": "L 100×100×8",
+   "type": "angle",
+   "h": 100,
+   "w": 100,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-100x100x10",
+   "name": "L 100×100×10",
+   "type": "angle",
+   "h": 100,
+   "w": 100,
+   "t": 10,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-100x100x12",
+   "name": "L 100×100×12",
+   "type": "angle",
+   "h": 100,
+   "w": 100,
+   "t": 12,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-120x120x10",
+   "name": "L 120×120×10",
+   "type": "angle",
+   "h": 120,
+   "w": 120,
+   "t": 10,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-120x120x12",
+   "name": "L 120×120×12",
+   "type": "angle",
+   "h": 120,
+   "w": 120,
+   "t": 12,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-150x150x10",
+   "name": "L 150×150×10",
+   "type": "angle",
+   "h": 150,
+   "w": 150,
+   "t": 10,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-150x150x12",
+   "name": "L 150×150×12",
+   "type": "angle",
+   "h": 150,
+   "w": 150,
+   "t": 12,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_eq",
+   "ref": "L-150x150x15",
+   "name": "L 150×150×15",
+   "type": "angle",
+   "h": 150,
+   "w": 150,
+   "t": 15,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-30x20x3",
+   "name": "L 30×20×3",
+   "type": "angle",
+   "h": 30,
+   "w": 20,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-40x20x3",
+   "name": "L 40×20×3",
+   "type": "angle",
+   "h": 40,
+   "w": 20,
+   "t": 3,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-40x25x4",
+   "name": "L 40×25×4",
+   "type": "angle",
+   "h": 40,
+   "w": 25,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-45x30x4",
+   "name": "L 45×30×4",
+   "type": "angle",
+   "h": 45,
+   "w": 30,
+   "t": 4,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-50x30x5",
+   "name": "L 50×30×5",
+   "type": "angle",
+   "h": 50,
+   "w": 30,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-60x30x5",
+   "name": "L 60×30×5",
+   "type": "angle",
+   "h": 60,
+   "w": 30,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-60x40x5",
+   "name": "L 60×40×5",
+   "type": "angle",
+   "h": 60,
+   "w": 40,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-60x40x6",
+   "name": "L 60×40×6",
+   "type": "angle",
+   "h": 60,
+   "w": 40,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-65x50x5",
+   "name": "L 65×50×5",
+   "type": "angle",
+   "h": 65,
+   "w": 50,
+   "t": 5,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-75x50x6",
+   "name": "L 75×50×6",
+   "type": "angle",
+   "h": 75,
+   "w": 50,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-75x50x8",
+   "name": "L 75×50×8",
+   "type": "angle",
+   "h": 75,
+   "w": 50,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-80x40x6",
+   "name": "L 80×40×6",
+   "type": "angle",
+   "h": 80,
+   "w": 40,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-80x40x8",
+   "name": "L 80×40×8",
+   "type": "angle",
+   "h": 80,
+   "w": 40,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-80x60x7",
+   "name": "L 80×60×7",
+   "type": "angle",
+   "h": 80,
+   "w": 60,
+   "t": 7,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-100x50x6",
+   "name": "L 100×50×6",
+   "type": "angle",
+   "h": 100,
+   "w": 50,
+   "t": 6,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-100x50x8",
+   "name": "L 100×50×8",
+   "type": "angle",
+   "h": 100,
+   "w": 50,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-100x65x7",
+   "name": "L 100×65×7",
+   "type": "angle",
+   "h": 100,
+   "w": 65,
+   "t": 7,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-100x65x8",
+   "name": "L 100×65×8",
+   "type": "angle",
+   "h": 100,
+   "w": 65,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-100x75x8",
+   "name": "L 100×75×8",
+   "type": "angle",
+   "h": 100,
+   "w": 75,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-100x75x10",
+   "name": "L 100×75×10",
+   "type": "angle",
+   "h": 100,
+   "w": 75,
+   "t": 10,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-120x80x8",
+   "name": "L 120×80×8",
+   "type": "angle",
+   "h": 120,
+   "w": 80,
+   "t": 8,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-120x80x10",
+   "name": "L 120×80×10",
+   "type": "angle",
+   "h": 120,
+   "w": 80,
+   "t": 10,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-120x80x12",
+   "name": "L 120×80×12",
+   "type": "angle",
+   "h": 120,
+   "w": 80,
+   "t": 12,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-150x75x9",
+   "name": "L 150×75×9",
+   "type": "angle",
+   "h": 150,
+   "w": 75,
+   "t": 9,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-150x75x10",
+   "name": "L 150×75×10",
+   "type": "angle",
+   "h": 150,
+   "w": 75,
+   "t": 10,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-150x100x10",
+   "name": "L 150×100×10",
+   "type": "angle",
+   "h": 150,
+   "w": 100,
+   "t": 10,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-150x100x12",
+   "name": "L 150×100×12",
+   "type": "angle",
+   "h": 150,
+   "w": 100,
+   "t": 12,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-200x100x10",
+   "name": "L 200×100×10",
+   "type": "angle",
+   "h": 200,
+   "w": 100,
+   "t": 10,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_l_uneq",
+   "ref": "L-200x100x12",
+   "name": "L 200×100×12",
+   "type": "angle",
+   "h": 200,
+   "w": 100,
+   "t": 12,
+   "kg_per_m": null
+  },
+  {
+   "cat": "iso_upn",
+   "ref": "UPN-50",
+   "name": "UPN 50",
+   "type": "ipe",
+   "h": 50,
+   "w": 38,
+   "t": 7,
+   "kg_per_m": 5.59
+  },
+  {
+   "cat": "iso_upn",
+   "ref": "UPN-65",
+   "name": "UPN 65",
+   "type": "ipe",
+   "h": 65,
+   "w": 42,
+   "t": 7.5,
+   "kg_per_m": 7.09
+  },
+  {
+   "cat": "iso_upn",
+   "ref": "UPN-80",
+   "name": "UPN 80",
+   "type": "ipe",
+   "h": 80,
+   "w": 45,
+   "t": 8,
+   "kg_per_m": 8.64
+  },
+  {
+   "cat": "iso_upn",
+   "ref": "UPN-100",
+   "name": "UPN 100",
+   "type": "ipe",
+   "h": 100,
+   "w": 50,
+   "t": 8.5,
+   "kg_per_m": 10.6
+  },
+  {
+   "cat": "iso_upn",
+   "ref": "UPN-120",
+   "name": "UPN 120",
+   "type": "ipe",
+   "h": 120,
+   "w": 55,
+   "t": 9,
+   "kg_per_m": 13.4
+  },
+  {
+   "cat": "iso_upn",
+   "ref": "UPN-140",
+   "name": "UPN 140",
+   "type": "ipe",
+   "h": 140,
+   "w": 60,
+   "t": 10,
+   "kg_per_m": 16
+  },
+  {
+   "cat": "iso_upn",
+   "ref": "UPN-160",
+   "name": "UPN 160",
+   "type": "ipe",
+   "h": 160,
+   "w": 65,
+   "t": 10.5,
+   "kg_per_m": 18.8
+  },
+  {
+   "cat": "iso_upn",
+   "ref": "UPN-180",
+   "name": "UPN 180",
+   "type": "ipe",
+   "h": 180,
+   "w": 70,
+   "t": 11,
+   "kg_per_m": 22
+  },
+  {
+   "cat": "iso_upn",
+   "ref": "UPN-200",
+   "name": "UPN 200",
+   "type": "ipe",
+   "h": 200,
+   "w": 75,
+   "t": 11.5,
+   "kg_per_m": 25.3
+  },
+  {
+   "cat": "iso_upn",
+   "ref": "UPN-220",
+   "name": "UPN 220",
+   "type": "ipe",
+   "h": 220,
+   "w": 80,
+   "t": 12.5,
+   "kg_per_m": 29.4
+  },
+  {
+   "cat": "iso_upn",
+   "ref": "UPN-240",
+   "name": "UPN 240",
+   "type": "ipe",
+   "h": 240,
+   "w": 85,
+   "t": 13,
+   "kg_per_m": 33.2
+  },
+  {
+   "cat": "iso_upn",
+   "ref": "UPN-260",
+   "name": "UPN 260",
+   "type": "ipe",
+   "h": 260,
+   "w": 90,
+   "t": 14,
+   "kg_per_m": 37.9
+  },
+  {
+   "cat": "iso_upn",
+   "ref": "UPN-280",
+   "name": "UPN 280",
+   "type": "ipe",
+   "h": 280,
+   "w": 95,
+   "t": 15,
+   "kg_per_m": 41.8
+  },
+  {
+   "cat": "iso_upn",
+   "ref": "UPN-300",
+   "name": "UPN 300",
+   "type": "ipe",
+   "h": 300,
+   "w": 100,
+   "t": 16,
+   "kg_per_m": 46.2
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-80",
+   "name": "IPE 80",
+   "type": "ipe",
+   "h": 80,
+   "w": 46,
+   "t": 5.2,
+   "kg_per_m": 6
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-100",
+   "name": "IPE 100",
+   "type": "ipe",
+   "h": 100,
+   "w": 55,
+   "t": 5.7,
+   "kg_per_m": 8.1
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-120",
+   "name": "IPE 120",
+   "type": "ipe",
+   "h": 120,
+   "w": 64,
+   "t": 6.3,
+   "kg_per_m": 10.4
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-140",
+   "name": "IPE 140",
+   "type": "ipe",
+   "h": 140,
+   "w": 73,
+   "t": 6.9,
+   "kg_per_m": 12.9
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-160",
+   "name": "IPE 160",
+   "type": "ipe",
+   "h": 160,
+   "w": 82,
+   "t": 7.4,
+   "kg_per_m": 15.8
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-180",
+   "name": "IPE 180",
+   "type": "ipe",
+   "h": 180,
+   "w": 91,
+   "t": 8,
+   "kg_per_m": 18.8
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-200",
+   "name": "IPE 200",
+   "type": "ipe",
+   "h": 200,
+   "w": 100,
+   "t": 8.5,
+   "kg_per_m": 22.4
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-220",
+   "name": "IPE 220",
+   "type": "ipe",
+   "h": 220,
+   "w": 110,
+   "t": 9.2,
+   "kg_per_m": 26.2
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-240",
+   "name": "IPE 240",
+   "type": "ipe",
+   "h": 240,
+   "w": 120,
+   "t": 9.8,
+   "kg_per_m": 30.7
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-270",
+   "name": "IPE 270",
+   "type": "ipe",
+   "h": 270,
+   "w": 135,
+   "t": 10.2,
+   "kg_per_m": 36.1
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-300",
+   "name": "IPE 300",
+   "type": "ipe",
+   "h": 300,
+   "w": 150,
+   "t": 10.7,
+   "kg_per_m": 42.2
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-330",
+   "name": "IPE 330",
+   "type": "ipe",
+   "h": 330,
+   "w": 160,
+   "t": 11.5,
+   "kg_per_m": 49.1
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-360",
+   "name": "IPE 360",
+   "type": "ipe",
+   "h": 360,
+   "w": 170,
+   "t": 12.7,
+   "kg_per_m": 57.1
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-400",
+   "name": "IPE 400",
+   "type": "ipe",
+   "h": 400,
+   "w": 180,
+   "t": 13.5,
+   "kg_per_m": 66.3
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-450",
+   "name": "IPE 450",
+   "type": "ipe",
+   "h": 450,
+   "w": 190,
+   "t": 14.6,
+   "kg_per_m": 77.6
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-500",
+   "name": "IPE 500",
+   "type": "ipe",
+   "h": 500,
+   "w": 200,
+   "t": 16,
+   "kg_per_m": 90.7
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-550",
+   "name": "IPE 550",
+   "type": "ipe",
+   "h": 550,
+   "w": 210,
+   "t": 17.2,
+   "kg_per_m": 106
+  },
+  {
+   "cat": "iso_ipe",
+   "ref": "IPE-600",
+   "name": "IPE 600",
+   "type": "ipe",
+   "h": 600,
+   "w": 220,
+   "t": 19,
+   "kg_per_m": 122
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-100",
+   "name": "HEA 100",
+   "type": "ipe",
+   "h": 96,
+   "w": 100,
+   "t": 8,
+   "kg_per_m": 16.7
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-120",
+   "name": "HEA 120",
+   "type": "ipe",
+   "h": 114,
+   "w": 120,
+   "t": 8,
+   "kg_per_m": 19.9
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-140",
+   "name": "HEA 140",
+   "type": "ipe",
+   "h": 133,
+   "w": 140,
+   "t": 8.5,
+   "kg_per_m": 24.7
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-160",
+   "name": "HEA 160",
+   "type": "ipe",
+   "h": 152,
+   "w": 160,
+   "t": 9,
+   "kg_per_m": 30.4
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-180",
+   "name": "HEA 180",
+   "type": "ipe",
+   "h": 171,
+   "w": 180,
+   "t": 9.5,
+   "kg_per_m": 35.5
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-200",
+   "name": "HEA 200",
+   "type": "ipe",
+   "h": 190,
+   "w": 200,
+   "t": 10,
+   "kg_per_m": 42.3
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-220",
+   "name": "HEA 220",
+   "type": "ipe",
+   "h": 210,
+   "w": 220,
+   "t": 11,
+   "kg_per_m": 50.5
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-240",
+   "name": "HEA 240",
+   "type": "ipe",
+   "h": 230,
+   "w": 240,
+   "t": 12,
+   "kg_per_m": 60.3
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-260",
+   "name": "HEA 260",
+   "type": "ipe",
+   "h": 250,
+   "w": 260,
+   "t": 12.5,
+   "kg_per_m": 68.2
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-280",
+   "name": "HEA 280",
+   "type": "ipe",
+   "h": 270,
+   "w": 280,
+   "t": 13,
+   "kg_per_m": 76.4
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-300",
+   "name": "HEA 300",
+   "type": "ipe",
+   "h": 290,
+   "w": 300,
+   "t": 14,
+   "kg_per_m": 88.3
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-320",
+   "name": "HEA 320",
+   "type": "ipe",
+   "h": 310,
+   "w": 300,
+   "t": 15.5,
+   "kg_per_m": 97.6
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-340",
+   "name": "HEA 340",
+   "type": "ipe",
+   "h": 330,
+   "w": 300,
+   "t": 16.5,
+   "kg_per_m": 105
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-360",
+   "name": "HEA 360",
+   "type": "ipe",
+   "h": 350,
+   "w": 300,
+   "t": 17.5,
+   "kg_per_m": 112
+  },
+  {
+   "cat": "iso_hea",
+   "ref": "HEA-400",
+   "name": "HEA 400",
+   "type": "ipe",
+   "h": 390,
+   "w": 300,
+   "t": 19,
+   "kg_per_m": 125
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-100",
+   "name": "HEB 100",
+   "type": "ipe",
+   "h": 100,
+   "w": 100,
+   "t": 10,
+   "kg_per_m": 20.4
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-120",
+   "name": "HEB 120",
+   "type": "ipe",
+   "h": 120,
+   "w": 120,
+   "t": 11,
+   "kg_per_m": 26.7
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-140",
+   "name": "HEB 140",
+   "type": "ipe",
+   "h": 140,
+   "w": 140,
+   "t": 12,
+   "kg_per_m": 33.7
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-160",
+   "name": "HEB 160",
+   "type": "ipe",
+   "h": 160,
+   "w": 160,
+   "t": 13,
+   "kg_per_m": 42.6
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-180",
+   "name": "HEB 180",
+   "type": "ipe",
+   "h": 180,
+   "w": 180,
+   "t": 14,
+   "kg_per_m": 51.2
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-200",
+   "name": "HEB 200",
+   "type": "ipe",
+   "h": 200,
+   "w": 200,
+   "t": 15,
+   "kg_per_m": 61.3
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-220",
+   "name": "HEB 220",
+   "type": "ipe",
+   "h": 220,
+   "w": 220,
+   "t": 16,
+   "kg_per_m": 71.5
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-240",
+   "name": "HEB 240",
+   "type": "ipe",
+   "h": 240,
+   "w": 240,
+   "t": 17,
+   "kg_per_m": 83.2
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-260",
+   "name": "HEB 260",
+   "type": "ipe",
+   "h": 260,
+   "w": 260,
+   "t": 17.5,
+   "kg_per_m": 93
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-280",
+   "name": "HEB 280",
+   "type": "ipe",
+   "h": 280,
+   "w": 280,
+   "t": 18,
+   "kg_per_m": 103
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-300",
+   "name": "HEB 300",
+   "type": "ipe",
+   "h": 300,
+   "w": 300,
+   "t": 19,
+   "kg_per_m": 117
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-320",
+   "name": "HEB 320",
+   "type": "ipe",
+   "h": 320,
+   "w": 300,
+   "t": 20.5,
+   "kg_per_m": 127
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-340",
+   "name": "HEB 340",
+   "type": "ipe",
+   "h": 340,
+   "w": 300,
+   "t": 21.5,
+   "kg_per_m": 134
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-360",
+   "name": "HEB 360",
+   "type": "ipe",
+   "h": 360,
+   "w": 300,
+   "t": 22.5,
+   "kg_per_m": 142
+  },
+  {
+   "cat": "iso_heb",
+   "ref": "HEB-400",
+   "name": "HEB 400",
+   "type": "ipe",
+   "h": 400,
+   "w": 300,
+   "t": 24,
+   "kg_per_m": 155
+  }
+ ],
+ "article_categories": [
+  {
+   "id": "std_chc",
+   "name": "Vis CHC (DIN 912 / ISO 4762)"
+  },
+  {
+   "id": "std_fhc",
+   "name": "Vis FHC (DIN 7991 / ISO 10642)"
+  },
+  {
+   "id": "std_tf",
+   "name": "Vis TF (DIN 7985 / ISO 7045)"
+  },
+  {
+   "id": "std_ecrou",
+   "name": "Écrous HU (DIN 934 / ISO 4032)"
+  },
+  {
+   "id": "std_frein",
+   "name": "Écrous frein (DIN 985 / ISO 7042)"
+  },
+  {
+   "id": "std_rdp",
+   "name": "Rondelles plates (DIN 125 / ISO 7089)"
+  },
+  {
+   "id": "std_rdg",
+   "name": "Rondelles Grover (DIN 127)"
+  },
+  {
+   "id": "std_rivet",
+   "name": "Rivets pop (ISO 14589)"
+  },
+  {
+   "id": "std_insert",
+   "name": "Inserts sertis"
+  },
+  {
+   "id": "std_parker",
+   "name": "Vis autotar. parker (DIN 7981)"
+  }
+ ],
+ "articles": [
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M3x6-A2",
+   "name": "Vis CHC M3×6",
+   "price": 0.05
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M3x10-A2",
+   "name": "Vis CHC M3×10",
+   "price": 0.06
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M3x16-A2",
+   "name": "Vis CHC M3×16",
+   "price": 0.07
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M3x20-A2",
+   "name": "Vis CHC M3×20",
+   "price": 0.08
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M4x8-A2",
+   "name": "Vis CHC M4×8",
+   "price": 0.07
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M4x12-A2",
+   "name": "Vis CHC M4×12",
+   "price": 0.08
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M4x16-A2",
+   "name": "Vis CHC M4×16",
+   "price": 0.09
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M4x20-A2",
+   "name": "Vis CHC M4×20",
+   "price": 0.1
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M4x25-A2",
+   "name": "Vis CHC M4×25",
+   "price": 0.12
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M5x10-A2",
+   "name": "Vis CHC M5×10",
+   "price": 0.1
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M5x16-A2",
+   "name": "Vis CHC M5×16",
+   "price": 0.11
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M5x20-A2",
+   "name": "Vis CHC M5×20",
+   "price": 0.12
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M5x25-A2",
+   "name": "Vis CHC M5×25",
+   "price": 0.14
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M5x30-A2",
+   "name": "Vis CHC M5×30",
+   "price": 0.15
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M6x12-A2",
+   "name": "Vis CHC M6×12",
+   "price": 0.12
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M6x16-A2",
+   "name": "Vis CHC M6×16",
+   "price": 0.13
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M6x20-A2",
+   "name": "Vis CHC M6×20",
+   "price": 0.15
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M6x25-A2",
+   "name": "Vis CHC M6×25",
+   "price": 0.17
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M6x30-A2",
+   "name": "Vis CHC M6×30",
+   "price": 0.18
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M6x40-A2",
+   "name": "Vis CHC M6×40",
+   "price": 0.22
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M6x50-A2",
+   "name": "Vis CHC M6×50",
+   "price": 0.26
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M8x16-A2",
+   "name": "Vis CHC M8×16",
+   "price": 0.22
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M8x20-A2",
+   "name": "Vis CHC M8×20",
+   "price": 0.25
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M8x25-A2",
+   "name": "Vis CHC M8×25",
+   "price": 0.28
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M8x30-A2",
+   "name": "Vis CHC M8×30",
+   "price": 0.32
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M8x40-A2",
+   "name": "Vis CHC M8×40",
+   "price": 0.38
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M8x50-A2",
+   "name": "Vis CHC M8×50",
+   "price": 0.45
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M10x20-A2",
+   "name": "Vis CHC M10×20",
+   "price": 0.4
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M10x25-A2",
+   "name": "Vis CHC M10×25",
+   "price": 0.45
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M10x30-A2",
+   "name": "Vis CHC M10×30",
+   "price": 0.5
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M10x40-A2",
+   "name": "Vis CHC M10×40",
+   "price": 0.58
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M10x50-A2",
+   "name": "Vis CHC M10×50",
+   "price": 0.68
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M12x25-A2",
+   "name": "Vis CHC M12×25",
+   "price": 0.65
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M12x30-A2",
+   "name": "Vis CHC M12×30",
+   "price": 0.72
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M12x40-A2",
+   "name": "Vis CHC M12×40",
+   "price": 0.85
+  },
+  {
+   "cat": "std_chc",
+   "ref": "DIN912-M12x50-A2",
+   "name": "Vis CHC M12×50",
+   "price": 0.95
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M3x6-A2",
+   "name": "Vis FHC M3×6",
+   "price": 0.06
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M3x10-A2",
+   "name": "Vis FHC M3×10",
+   "price": 0.07
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M4x8-A2",
+   "name": "Vis FHC M4×8",
+   "price": 0.08
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M4x12-A2",
+   "name": "Vis FHC M4×12",
+   "price": 0.09
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M4x16-A2",
+   "name": "Vis FHC M4×16",
+   "price": 0.1
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M4x20-A2",
+   "name": "Vis FHC M4×20",
+   "price": 0.12
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M5x10-A2",
+   "name": "Vis FHC M5×10",
+   "price": 0.11
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M5x16-A2",
+   "name": "Vis FHC M5×16",
+   "price": 0.13
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M5x20-A2",
+   "name": "Vis FHC M5×20",
+   "price": 0.14
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M5x25-A2",
+   "name": "Vis FHC M5×25",
+   "price": 0.16
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M6x12-A2",
+   "name": "Vis FHC M6×12",
+   "price": 0.14
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M6x16-A2",
+   "name": "Vis FHC M6×16",
+   "price": 0.16
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M6x20-A2",
+   "name": "Vis FHC M6×20",
+   "price": 0.18
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M6x30-A2",
+   "name": "Vis FHC M6×30",
+   "price": 0.22
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M8x16-A2",
+   "name": "Vis FHC M8×16",
+   "price": 0.26
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M8x20-A2",
+   "name": "Vis FHC M8×20",
+   "price": 0.3
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M8x25-A2",
+   "name": "Vis FHC M8×25",
+   "price": 0.35
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M8x30-A2",
+   "name": "Vis FHC M8×30",
+   "price": 0.4
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M10x20-A2",
+   "name": "Vis FHC M10×20",
+   "price": 0.45
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M10x25-A2",
+   "name": "Vis FHC M10×25",
+   "price": 0.5
+  },
+  {
+   "cat": "std_fhc",
+   "ref": "DIN7991-M10x30-A2",
+   "name": "Vis FHC M10×30",
+   "price": 0.6
+  },
+  {
+   "cat": "std_tf",
+   "ref": "DIN7985-M3x6-A2",
+   "name": "Vis TF M3×6",
+   "price": 0.05
+  },
+  {
+   "cat": "std_tf",
+   "ref": "DIN7985-M3x10-A2",
+   "name": "Vis TF M3×10",
+   "price": 0.06
+  },
+  {
+   "cat": "std_tf",
+   "ref": "DIN7985-M3x16-A2",
+   "name": "Vis TF M3×16",
+   "price": 0.07
+  },
+  {
+   "cat": "std_tf",
+   "ref": "DIN7985-M4x8-A2",
+   "name": "Vis TF M4×8",
+   "price": 0.07
+  },
+  {
+   "cat": "std_tf",
+   "ref": "DIN7985-M4x12-A2",
+   "name": "Vis TF M4×12",
+   "price": 0.08
+  },
+  {
+   "cat": "std_tf",
+   "ref": "DIN7985-M4x16-A2",
+   "name": "Vis TF M4×16",
+   "price": 0.09
+  },
+  {
+   "cat": "std_tf",
+   "ref": "DIN7985-M4x20-A2",
+   "name": "Vis TF M4×20",
+   "price": 0.1
+  },
+  {
+   "cat": "std_tf",
+   "ref": "DIN7985-M5x10-A2",
+   "name": "Vis TF M5×10",
+   "price": 0.1
+  },
+  {
+   "cat": "std_tf",
+   "ref": "DIN7985-M5x16-A2",
+   "name": "Vis TF M5×16",
+   "price": 0.11
+  },
+  {
+   "cat": "std_tf",
+   "ref": "DIN7985-M5x20-A2",
+   "name": "Vis TF M5×20",
+   "price": 0.13
+  },
+  {
+   "cat": "std_tf",
+   "ref": "DIN7985-M6x12-A2",
+   "name": "Vis TF M6×12",
+   "price": 0.12
+  },
+  {
+   "cat": "std_tf",
+   "ref": "DIN7985-M6x16-A2",
+   "name": "Vis TF M6×16",
+   "price": 0.14
+  },
+  {
+   "cat": "std_tf",
+   "ref": "DIN7985-M6x20-A2",
+   "name": "Vis TF M6×20",
+   "price": 0.16
+  },
+  {
+   "cat": "std_ecrou",
+   "ref": "DIN934-M3-A2",
+   "name": "Écrou HU M3",
+   "price": 0.06
+  },
+  {
+   "cat": "std_ecrou",
+   "ref": "DIN934-M4-A2",
+   "name": "Écrou HU M4",
+   "price": 0.07
+  },
+  {
+   "cat": "std_ecrou",
+   "ref": "DIN934-M5-A2",
+   "name": "Écrou HU M5",
+   "price": 0.09
+  },
+  {
+   "cat": "std_ecrou",
+   "ref": "DIN934-M6-A2",
+   "name": "Écrou HU M6",
+   "price": 0.11
+  },
+  {
+   "cat": "std_ecrou",
+   "ref": "DIN934-M8-A2",
+   "name": "Écrou HU M8",
+   "price": 0.18
+  },
+  {
+   "cat": "std_ecrou",
+   "ref": "DIN934-M10-A2",
+   "name": "Écrou HU M10",
+   "price": 0.3
+  },
+  {
+   "cat": "std_ecrou",
+   "ref": "DIN934-M12-A2",
+   "name": "Écrou HU M12",
+   "price": 0.45
+  },
+  {
+   "cat": "std_ecrou",
+   "ref": "DIN934-M16-A2",
+   "name": "Écrou HU M16",
+   "price": 0.8
+  },
+  {
+   "cat": "std_frein",
+   "ref": "DIN985-M3-A2",
+   "name": "Écrou frein M3",
+   "price": 0.08
+  },
+  {
+   "cat": "std_frein",
+   "ref": "DIN985-M4-A2",
+   "name": "Écrou frein M4",
+   "price": 0.1
+  },
+  {
+   "cat": "std_frein",
+   "ref": "DIN985-M5-A2",
+   "name": "Écrou frein M5",
+   "price": 0.12
+  },
+  {
+   "cat": "std_frein",
+   "ref": "DIN985-M6-A2",
+   "name": "Écrou frein M6",
+   "price": 0.15
+  },
+  {
+   "cat": "std_frein",
+   "ref": "DIN985-M8-A2",
+   "name": "Écrou frein M8",
+   "price": 0.22
+  },
+  {
+   "cat": "std_frein",
+   "ref": "DIN985-M10-A2",
+   "name": "Écrou frein M10",
+   "price": 0.35
+  },
+  {
+   "cat": "std_frein",
+   "ref": "DIN985-M12-A2",
+   "name": "Écrou frein M12",
+   "price": 0.55
+  },
+  {
+   "cat": "std_rdp",
+   "ref": "DIN125-M3-A2",
+   "name": "Rondelle plate M3",
+   "price": 0.04
+  },
+  {
+   "cat": "std_rdp",
+   "ref": "DIN125-M4-A2",
+   "name": "Rondelle plate M4",
+   "price": 0.05
+  },
+  {
+   "cat": "std_rdp",
+   "ref": "DIN125-M5-A2",
+   "name": "Rondelle plate M5",
+   "price": 0.06
+  },
+  {
+   "cat": "std_rdp",
+   "ref": "DIN125-M6-A2",
+   "name": "Rondelle plate M6",
+   "price": 0.07
+  },
+  {
+   "cat": "std_rdp",
+   "ref": "DIN125-M8-A2",
+   "name": "Rondelle plate M8",
+   "price": 0.1
+  },
+  {
+   "cat": "std_rdp",
+   "ref": "DIN125-M10-A2",
+   "name": "Rondelle plate M10",
+   "price": 0.15
+  },
+  {
+   "cat": "std_rdp",
+   "ref": "DIN125-M12-A2",
+   "name": "Rondelle plate M12",
+   "price": 0.2
+  },
+  {
+   "cat": "std_rdp",
+   "ref": "DIN125-M16-A2",
+   "name": "Rondelle plate M16",
+   "price": 0.3
+  },
+  {
+   "cat": "std_rdg",
+   "ref": "DIN127-M3-A2",
+   "name": "Rondelle Grover M3",
+   "price": 0.05
+  },
+  {
+   "cat": "std_rdg",
+   "ref": "DIN127-M4-A2",
+   "name": "Rondelle Grover M4",
+   "price": 0.06
+  },
+  {
+   "cat": "std_rdg",
+   "ref": "DIN127-M5-A2",
+   "name": "Rondelle Grover M5",
+   "price": 0.07
+  },
+  {
+   "cat": "std_rdg",
+   "ref": "DIN127-M6-A2",
+   "name": "Rondelle Grover M6",
+   "price": 0.09
+  },
+  {
+   "cat": "std_rdg",
+   "ref": "DIN127-M8-A2",
+   "name": "Rondelle Grover M8",
+   "price": 0.13
+  },
+  {
+   "cat": "std_rdg",
+   "ref": "DIN127-M10-A2",
+   "name": "Rondelle Grover M10",
+   "price": 0.18
+  },
+  {
+   "cat": "std_rdg",
+   "ref": "DIN127-M12-A2",
+   "name": "Rondelle Grover M12",
+   "price": 0.25
+  },
+  {
+   "cat": "std_rivet",
+   "ref": "RIVET-ALU-3.2x6",
+   "name": "Rivet pop Ø3.2×6",
+   "price": 0.04
+  },
+  {
+   "cat": "std_rivet",
+   "ref": "RIVET-ALU-3.2x8",
+   "name": "Rivet pop Ø3.2×8",
+   "price": 0.04
+  },
+  {
+   "cat": "std_rivet",
+   "ref": "RIVET-ALU-3.2x10",
+   "name": "Rivet pop Ø3.2×10",
+   "price": 0.05
+  },
+  {
+   "cat": "std_rivet",
+   "ref": "RIVET-ALU-3.2x12",
+   "name": "Rivet pop Ø3.2×12",
+   "price": 0.05
+  },
+  {
+   "cat": "std_rivet",
+   "ref": "RIVET-ALU-4.0x8",
+   "name": "Rivet pop Ø4.0×8",
+   "price": 0.06
+  },
+  {
+   "cat": "std_rivet",
+   "ref": "RIVET-ALU-4.0x10",
+   "name": "Rivet pop Ø4.0×10",
+   "price": 0.06
+  },
+  {
+   "cat": "std_rivet",
+   "ref": "RIVET-ALU-4.0x12",
+   "name": "Rivet pop Ø4.0×12",
+   "price": 0.07
+  },
+  {
+   "cat": "std_rivet",
+   "ref": "RIVET-ALU-4.0x16",
+   "name": "Rivet pop Ø4.0×16",
+   "price": 0.08
+  },
+  {
+   "cat": "std_rivet",
+   "ref": "RIVET-ALU-4.8x10",
+   "name": "Rivet pop Ø4.8×10",
+   "price": 0.08
+  },
+  {
+   "cat": "std_rivet",
+   "ref": "RIVET-ALU-4.8x12",
+   "name": "Rivet pop Ø4.8×12",
+   "price": 0.09
+  },
+  {
+   "cat": "std_rivet",
+   "ref": "RIVET-ALU-4.8x16",
+   "name": "Rivet pop Ø4.8×16",
+   "price": 0.1
+  },
+  {
+   "cat": "std_rivet",
+   "ref": "RIVET-ALU-4.8x20",
+   "name": "Rivet pop Ø4.8×20",
+   "price": 0.12
+  },
+  {
+   "cat": "std_rivet",
+   "ref": "RIVET-ACO-4.0x10",
+   "name": "Rivet pop acier Ø4.0×10",
+   "price": 0.08
+  },
+  {
+   "cat": "std_rivet",
+   "ref": "RIVET-ACO-4.8x12",
+   "name": "Rivet pop acier Ø4.8×12",
+   "price": 0.1
+  },
+  {
+   "cat": "std_insert",
+   "ref": "INS-SERTI-M3-1.5",
+   "name": "Insert serti M3 (e=1.5)",
+   "price": 0.18
+  },
+  {
+   "cat": "std_insert",
+   "ref": "INS-SERTI-M3-2.0",
+   "name": "Insert serti M3 (e=2.0)",
+   "price": 0.18
+  },
+  {
+   "cat": "std_insert",
+   "ref": "INS-SERTI-M4-1.5",
+   "name": "Insert serti M4 (e=1.5)",
+   "price": 0.22
+  },
+  {
+   "cat": "std_insert",
+   "ref": "INS-SERTI-M4-2.0",
+   "name": "Insert serti M4 (e=2.0)",
+   "price": 0.22
+  },
+  {
+   "cat": "std_insert",
+   "ref": "INS-SERTI-M5-1.5",
+   "name": "Insert serti M5 (e=1.5)",
+   "price": 0.28
+  },
+  {
+   "cat": "std_insert",
+   "ref": "INS-SERTI-M5-2.0",
+   "name": "Insert serti M5 (e=2.0)",
+   "price": 0.28
+  },
+  {
+   "cat": "std_insert",
+   "ref": "INS-SERTI-M6-2.0",
+   "name": "Insert serti M6 (e=2.0)",
+   "price": 0.35
+  },
+  {
+   "cat": "std_insert",
+   "ref": "INS-SERTI-M6-2.5",
+   "name": "Insert serti M6 (e=2.5)",
+   "price": 0.35
+  },
+  {
+   "cat": "std_insert",
+   "ref": "INS-SERTI-M8-2.5",
+   "name": "Insert serti M8 (e=2.5)",
+   "price": 0.55
+  },
+  {
+   "cat": "std_insert",
+   "ref": "INS-SERTI-M10-3.0",
+   "name": "Insert serti M10 (e=3.0)",
+   "price": 0.8
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST2.9x9.5",
+   "name": "Vis parker ST2.9×9.5",
+   "price": 0.04
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST2.9x13",
+   "name": "Vis parker ST2.9×13",
+   "price": 0.04
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST3.5x9.5",
+   "name": "Vis parker ST3.5×9.5",
+   "price": 0.05
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST3.5x13",
+   "name": "Vis parker ST3.5×13",
+   "price": 0.05
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST3.5x19",
+   "name": "Vis parker ST3.5×19",
+   "price": 0.06
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST4.2x9.5",
+   "name": "Vis parker ST4.2×9.5",
+   "price": 0.05
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST4.2x13",
+   "name": "Vis parker ST4.2×13",
+   "price": 0.06
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST4.2x19",
+   "name": "Vis parker ST4.2×19",
+   "price": 0.07
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST4.2x25",
+   "name": "Vis parker ST4.2×25",
+   "price": 0.08
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST4.8x13",
+   "name": "Vis parker ST4.8×13",
+   "price": 0.07
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST4.8x19",
+   "name": "Vis parker ST4.8×19",
+   "price": 0.08
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST4.8x25",
+   "name": "Vis parker ST4.8×25",
+   "price": 0.09
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST4.8x38",
+   "name": "Vis parker ST4.8×38",
+   "price": 0.11
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST6.3x19",
+   "name": "Vis parker ST6.3×19",
+   "price": 0.12
+  },
+  {
+   "cat": "std_parker",
+   "ref": "DIN7981-ST6.3x25",
+   "name": "Vis parker ST6.3×25",
+   "price": 0.14
+  }
+ ]
+}

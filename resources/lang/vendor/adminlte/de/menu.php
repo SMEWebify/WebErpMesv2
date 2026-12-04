@@ -62,7 +62,10 @@ return [
     'serial_numbers_trans_key'                 => 'Seriennummern',
     'product_list_trans_key'                   => 'Artikelliste',
     'batches_trans_key'                        => 'Chargen',
-    'nests_trans_key'                          => 'Ausgeführte Verschachtelungen',
+    'nests_trans_key'                          => 'Ausgeführte Verschachtelungen',
+
+    'product_catalog_trans_key'                => 'Standardkataloge',
+
     'cut_declaration_trans_key'                => 'Zuschnitt melden',
     'stock_trans_key'                          => 'Lager',
     'stock_shortages_trans_key'                => 'Bestandsstatus',

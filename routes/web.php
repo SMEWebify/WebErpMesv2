@@ -993,6 +993,15 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
             Route::get('/{batch}', 'App\Http\Controllers\Products\BatchesController@show')->whereNumber('batch')->middleware('audit.access:batch,batch')->name('products.batches.show');
         });
 
+        // Catalogues standard (tôles, tubes, visserie) : propose des articles aux
+        // codes de Nest4Quote, création par l'utilisateur.
+        Route::group(['prefix' => 'catalog', 'middleware' => ['permission:products-edit']], function () {
+            Route::get('/', 'App\Http\Controllers\Products\ProductCatalogController@index')->name('products.catalog');
+            Route::get('/json/reference', 'App\Http\Controllers\Products\ProductCatalogController@reference')->name('products.catalog.json.reference');
+            Route::post('/json/preview', 'App\Http\Controllers\Products\ProductCatalogController@preview')->name('products.catalog.json.preview');
+            Route::post('/json/store', 'App\Http\Controllers\Products\ProductCatalogController@store')->name('products.catalog.json.store');
+        });
+
         // Déclarer une découpe (bureau ; l'atelier a sa page, mêmes appels JSON)
         Route::group(['prefix' => 'cuts', 'middleware' => ['permission:stock-cut-declare']], function () {
             Route::get('/', 'App\Http\Controllers\Products\CutDeclarationController@index')->name('products.cuts');

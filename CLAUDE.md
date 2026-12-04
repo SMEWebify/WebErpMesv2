@@ -558,6 +558,26 @@ utilisateurs qui avaient `products-menu` (rien ne change pour l'existant).
 - Fiche en lecture : bandeau `products.read_only`, formulaire en `fieldset disabled`, gamme
   `data-statu="0"`, GED `fileManagerCanEdit = false`. Tests : `tests/Feature/Products/ProductEditPermissionTest.php`.
 
+## Catalogues standard (tôles, tubes, visserie)
+
+Écran Articles → Catalogues standard (`/products/catalog`, `products-edit`, React
+`components/products/ProductCatalogApp.jsx`). **Le catalogue propose, l'utilisateur crée** : aperçu
+sans écriture (`products.catalog.json.preview`), puis création des codes cochés (`.store`).
+- **Même référence et mêmes codes que Nest4Quote, sans synchronisation** : `resources/data/catalog/reference.json`
+  (10 matières avec code court, 254 profilés ISO, 139 articles de visserie), copie régénérée par
+  `node tools/catalog/build-reference.mjs [chemin de Nest4Quote]` (recopie aussi `tests/Fixtures/catalog-codes.json`).
+  Règle `App\Services\Products\CatalogCodes` : `TOL-{matière}-{ép}-{grand}x{petit}`, `TUB-{matière}-{réf. ISO}`,
+  visserie = sa référence normalisée. La fixture fait foi des deux côtés (PHP, JS et Python de Nest4Quote) :
+  **ne jamais changer la règle d'un seul côté.**
+- **Jamais touché** : un code existant (sauté, même coché) ; un article de même matière, épaisseur et géométrie
+  sous un autre code (codes du client) est signalé « semblable » et décoché par défaut. Clients existants :
+  leurs codes restent, le catalogue sert aux articles suivants.
+- Tôle → famille `nest_type = sheet`, tube → `bar` (sinon 422 : nesting, chutes et devis ne les verraient pas) ;
+  poste = celui de la famille. Tôle : matière = nom du catalogue (« S235 JR », celui qu'envoie Nest4Quote),
+  X × Y, poids. Tube : X = longueur de barre, profil Y × Z, tube rond = diamètre. Prix d'achat indicatif
+  (€/kg du catalogue) seulement sur demande, sinon 0.
+- Tests : `tests/Feature/Products/ProductCatalogTest.php`, `resources/js/tests/lib/productCatalog.test.js`.
+
 ## Guides utilisateur (menu « Guides »)
 
 `/guides` liste les pas à pas illustrés, `/guides/{slug}` en affiche un. **Un guide = un dossier**

@@ -62,7 +62,10 @@ return [
     'serial_numbers_trans_key'                 => 'Numeri di serie',
     'product_list_trans_key'                   => 'Elenco articoli',
     'batches_trans_key'                        => 'Lotti',
-    'nests_trans_key'                          => 'Nesting eseguiti',
+    'nests_trans_key'                          => 'Nesting eseguiti',
+
+    'product_catalog_trans_key'                => 'Cataloghi standard',
+
     'cut_declaration_trans_key'                => 'Dichiara un taglio',
     'stock_trans_key'                          => 'Magazzino',
     'stock_shortages_trans_key'                => 'Stato del magazzino',
