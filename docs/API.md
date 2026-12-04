@@ -296,6 +296,7 @@ fourni, fait refuser l'appel (`422` sur `companies_contacts_id` ou `companies_ad
 | `use_calculated_price` | booléen | non | Prix relu sur la gamme |
 | `detail` | objet | non | Détail technique, voir ci-dessous |
 | `tasks` | tableau | non | Opérations de gamme, voir ci-dessous |
+| `sub_assemblies` | tableau | non | Sous-ensembles de la ligne (nomenclature multi-niveau), voir ci-dessous. Récursif |
 
 #### Détail technique (`lines[].detail`)
 
@@ -356,6 +357,41 @@ par leur `ordre` dans la même ligne ; seules les opérations de type 1 ou 7 peu
 Un rang inconnu, une opération liée à elle-même, un décalage en pièces sur un `FS`, un lien
 sur une opération qui n'est pas de type 1 ou 7, ou une boucle entre opérations renvoient `422`
 (clé `predecessors`) et **rien n'est enregistré**.
+
+#### Sous-ensembles (`lines[].sub_assemblies[]`)
+
+Nomenclature multi-niveau : chaque nœud peut porter à son tour des opérations (`tasks[]`) et
+d'autres sous-ensembles (`sub_assemblies[]`), jusqu'à **5 niveaux**. Au-delà, le niveau est
+ignoré et journalisé — pas d'erreur.
+
+Deux modes de saisie sans exclusion :
+- **article catalogue** : donner `child_id` (ou `child_code` que l'ERP résout sur le code du
+  catalogue) ; le sous-ensemble est rattaché à cet article ;
+- **ad hoc** : donner `code` / `label` ; le sous-ensemble n'est rattaché à aucun article, utile
+  pour un assemblage propre à la commande ou un composant d'import que l'appelant ne retrouve
+  pas dans la base article.
+
+Un nœud sans `child_id`, sans `child_code` connu et sans `code` ni `label` est **ignoré** avec
+un message dans `warnings`.
+
+| Champ | Type | Obligatoire | Règles et notes |
+|---|---|---|---|
+| `id` | entier | non | Identifiant d'un sous-ensemble **existant du devis** à mettre à jour ; absent = nouveau |
+| `ordre` | entier | non | Rang ; absent = rang précédent + 1 |
+| `child_id` | entier | non | Article de rattachement (catalogue de l'ERP) |
+| `child_code` | texte | non | Code d'article du catalogue : résolu par l'ERP. Inconnu = ligne ad hoc, le code est gardé dans `code` pour un rattachement a posteriori |
+| `code` | texte | non | Code propre du sous-ensemble (import), 50 car. max |
+| `label` | texte | non | Libellé, 255 car. max |
+| `qty` | nombre | non | ≥ 0, défaut 1 |
+| `unit_cost`, `unit_price` | nombre | non | Coût et prix unitaires, ≥ 0 |
+| `origin` | texte | non | Code d'origine, 2 car. max. Défaut `8` (Nest4Quote) |
+| `tasks` | tableau | non | Nomenclature matières de ce sous-ensemble, même format que `lines[].tasks[]` |
+| `sub_assemblies` | tableau | non | Sous-sous-ensembles, récursif |
+
+Les sous-ensembles d'un devis **absents** d'un nouvel envoi complet sont soft-deletés (même
+règle que les lignes), uniquement au niveau racine. Dans la chaîne en-dessous, un payload
+partiel n'efface rien : prévoir de renvoyer la sous-arborescence complète si une suppression
+est voulue au-delà du premier niveau.
 
 #### Exemple
 

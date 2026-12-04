@@ -6963,6 +6963,104 @@
                                             }
                                         }
                                     }
+                                },
+                                "sub_assemblies": {
+                                    "type": [
+                                        "array",
+                                        "null"
+                                    ],
+                                    "description": "Sous-ensembles multi-niveau (Phase 5 : import Nest4Quote / Radquote).\nR\u00e8gles stricte au niveau 1, accept\u00e9es comme array au-del\u00e0 : la r\u00e9cursion\n(profondeur \u2264 SubAssemblyTree::MAX_DEPTH) applique les m\u00eames contraintes\ndans le service, et un niveau trop profond est logu\u00e9 puis ignor\u00e9.",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "ordre": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "child_id": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "child_code": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "description": "Code de l'article dans le catalogue de l'appelant : rattache au Product\nde m\u00eame code, sinon ligne ad hoc avec `code` conserv\u00e9 pour matching\nult\u00e9rieur (\u00e9cran de r\u00e9solution post-import \u00e0 venir).",
+                                                "maxLength": 255
+                                            },
+                                            "code": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 50
+                                            },
+                                            "label": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 255
+                                            },
+                                            "qty": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": 0
+                                            },
+                                            "unit_cost": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": 0
+                                            },
+                                            "unit_price": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": 0
+                                            },
+                                            "origin": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 2
+                                            },
+                                            "tasks": {
+                                                "type": [
+                                                    "array",
+                                                    "null"
+                                                ],
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "sub_assemblies": {
+                                                "type": [
+                                                    "array",
+                                                    "null"
+                                                ],
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
