@@ -100,6 +100,27 @@ class ProductionSheetRenderingTest extends TestCase
         $this->assertNull($gedImage(collect()));
     }
 
+    public function test_a_large_photo_is_shrunk_before_being_embedded(): void
+    {
+        // Une photo pleine résolution par ligne faisait dépasser la mémoire à DomPDF.
+        $image = imagecreatetruecolor(2400, 1200);
+        ob_start();
+        imagejpeg($image);
+        $jpeg = (string) ob_get_clean();
+
+        $builder = app(ProductionSheetBuilder::class);
+        $dataUri = (new \ReflectionMethod($builder, 'dataUri'))->getClosure($builder);
+
+        $uri = $dataUri($jpeg, 'JPG');
+        $this->assertStringStartsWith('data:image/jpeg;base64,', $uri);
+        $size = getimagesizefromstring(base64_decode(substr($uri, strlen('data:image/jpeg;base64,'))));
+        $this->assertSame([600, 300], [$size[0], $size[1]]);
+
+        // Petite image : octets inchangés.
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+        $this->assertSame('data:image/png;base64,' . base64_encode($png), $dataUri($png, 'png'));
+    }
+
     public function test_a_cad_svg_is_resized_on_its_viewbox_with_origin_at_zero(): void
     {
         // Export CAO réel : width="100%", origine négative, Y retourné.

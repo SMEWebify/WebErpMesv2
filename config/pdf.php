@@ -49,6 +49,19 @@ return [
     */
     'custom_client' => env('PDF_CUSTOM_CLIENT'),
 
+    /*
+    | Fiche suiveuse : DomPDF garde toute la mise en page en mémoire (≈ 2 Mo par
+    | ligne article), une grosse commande dépassait le memory_limit de PHP (256 Mo).
+    | Limites relevées pour cette seule impression, jamais abaissées.
+    */
+    'production_sheet' => [
+        'memory_limit' => env('PDF_PRODUCTION_SHEET_MEMORY', '1024M'),
+        'time_limit' => (int) env('PDF_PRODUCTION_SHEET_TIME_LIMIT', 300),
+        // Photos de la pièce réduites à ce côté (px) avant d'être embarquées
+        // (affichées en 150 × 120 px sur la fiche).
+        'image_max_px' => 600,
+    ],
+
     // Langues proposées à l'impression, indépendamment de celle de l'utilisateur.
     'languages' => [
         'fr' => 'Français',

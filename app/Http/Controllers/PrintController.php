@@ -97,6 +97,7 @@ class PrintController extends Controller
     {
         // Vue client (print/custom/{client}/production-sheet) si elle existe, sinon la fiche standard.
         $view = app(PdfThemeResolver::class)->customView('print/production-sheet') ?? 'print/production-sheet';
+        $this->raiseLimitsForLargeDocument(config('pdf.production_sheet', []));
         $pdf = PDF::loadView($view, $builder->build($Document));
 
         return $pdf->stream(sprintf(
@@ -341,5 +342,38 @@ class PrintController extends Controller
     private function normalizePdfCurrency($value): string
     {
         return str_replace(["\u{00A0}", "\u{202F}"], ' ', (string) $value);
+    }
+
+    /**
+     * Relève memory_limit et la durée d'exécution pour un PDF de grande taille
+     * (config pdf.production_sheet). Une limite déjà plus haute, ou illimitée
+     * (-1), est gardée.
+     */
+    private function raiseLimitsForLargeDocument(array $limits): void
+    {
+        $wanted = (string) ($limits['memory_limit'] ?? '');
+        $current = (string) ini_get('memory_limit');
+
+        if ($wanted !== '' && $current !== '-1'
+            && ($wanted === '-1' || $this->iniBytes($wanted) > $this->iniBytes($current))) {
+            @ini_set('memory_limit', $wanted);
+        }
+
+        if (($seconds = (int) ($limits['time_limit'] ?? 0)) > 0) {
+            @set_time_limit($seconds);
+        }
+    }
+
+    private function iniBytes(string $value): int
+    {
+        $value = trim($value);
+        $number = (int) $value;
+
+        return match (strtolower(substr($value, -1))) {
+            'g' => $number * 1024 ** 3,
+            'm' => $number * 1024 ** 2,
+            'k' => $number * 1024,
+            default => $number,
+        };
     }
 }

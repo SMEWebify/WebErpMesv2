@@ -28,6 +28,9 @@ class ProductionSheetBuilder
 {
     private const RASTER = ['png', 'jpg', 'jpeg', 'gif'];
 
+    /** @var array<int, ?string> data URI par id de fichier de la GED */
+    private array $gedImages = [];
+
     public function __construct(private FileStorageService $files, private DxfToSvg $dxfToSvg)
     {
     }
@@ -256,14 +259,64 @@ class ProductionSheetBuilder
             ->sortBy(fn (File $file) => [$rank($file), $file->pivot?->is_primary ? 0 : 1]);
 
         foreach ($candidates as $file) {
-            $located = $this->files->locate($file);
+            // Un même article revient sur beaucoup de lignes : fichier lu et
+            // converti une fois, chaîne partagée par toutes ses fiches.
+            if (! array_key_exists($file->id, $this->gedImages)) {
+                $located = $this->files->locate($file);
+                $this->gedImages[$file->id] = $located
+                    ? $this->dataUri((string) Storage::disk($located[0])->get($located[1]), $file->extension)
+                    : null;
+            }
 
-            if ($located && ($uri = $this->dataUri((string) Storage::disk($located[0])->get($located[1]), $file->extension))) {
-                return $uri;
+            if ($this->gedImages[$file->id] !== null) {
+                return $this->gedImages[$file->id];
             }
         }
 
         return null;
+    }
+
+    /**
+     * Photo réduite à pdf.production_sheet.image_max_px de côté : elle s'affiche
+     * en 150 × 120 px, mais DomPDF décode l'original (une photo de 12 Mpx occupe
+     * ~50 Mo en mémoire). Une image déjà petite, ou illisible par GD, est gardée.
+     *
+     * @return array{0: string, 1: string} contenu et extension
+     */
+    private function shrinkRaster(string $contents, string $extension): array
+    {
+        $max = (int) config('pdf.production_sheet.image_max_px', 600);
+        $size = @getimagesizefromstring($contents);
+
+        if ($max <= 0 || ! $size || max($size[0], $size[1]) <= $max || ! function_exists('imagecreatefromstring')) {
+            return [$contents, $extension];
+        }
+
+        $image = @imagecreatefromstring($contents);
+        if ($image === false) {
+            return [$contents, $extension];
+        }
+
+        $ratio = $max / max($size[0], $size[1]);
+        $scaled = imagescale($image, max(1, (int) round($size[0] * $ratio)), max(1, (int) round($size[1] * $ratio)));
+        imagedestroy($image);
+
+        if ($scaled === false) {
+            return [$contents, $extension];
+        }
+
+        // JPEG reste JPEG ; PNG / GIF passent en PNG (transparence gardée).
+        $jpeg = in_array($extension, ['jpg', 'jpeg'], true);
+        if (! $jpeg) {
+            imagesavealpha($scaled, true);
+        }
+
+        ob_start();
+        $jpeg ? imagejpeg($scaled, null, 85) : imagepng($scaled, null, 9);
+        $out = (string) ob_get_clean();
+        imagedestroy($scaled);
+
+        return $out !== '' ? [$out, $jpeg ? 'jpg' : 'png'] : [$contents, $extension];
     }
 
     /**
@@ -372,6 +425,10 @@ class ProductionSheetBuilder
 
         if ($extension === 'svg') {
             $contents = $this->fitSvg($contents);
+        }
+
+        if (in_array($extension, self::RASTER, true)) {
+            [$contents, $extension] = $this->shrinkRaster($contents, $extension);
         }
 
         $mime = match ($extension) {
