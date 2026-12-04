@@ -76,6 +76,23 @@ class QuoteApiComponentTest extends TestCase
         ]);
     }
 
+    /** Ligne d'article du catalogue de l'appelant (pièce bibliothèque), sans gamme. */
+    private function sendLine(array $line): \Illuminate\Testing\TestResponse
+    {
+        return $this->postJson(route('api.quote.store'), [
+            'label'        => 'Visserie',
+            'companies_id' => $this->company->id,
+            'accounting_payment_conditions_id' => \App\Models\Accounting\AccountingPaymentConditions::value('id'),
+            'accounting_payment_methods_id'    => \App\Models\Accounting\AccountingPaymentMethod::value('id'),
+            'accounting_deliveries_id'         => \App\Models\Accounting\AccountingDelivery::value('id'),
+            'lines'        => [array_replace([
+                'ordre' => 1, 'code' => 'ISO4017-M8x20', 'label' => 'Vis H M8x20', 'qty' => 50, 'selling_price' => 0.12,
+                'accounting_vats_id' => \App\Models\Accounting\AccountingVat::value('id'),
+                'methods_units_id'   => \App\Models\Methods\MethodsUnits::value('id'),
+            ], $line)],
+        ]);
+    }
+
     private function materialTask(): Task
     {
         return Task::where('code', 'MAT-TOLE')->sole();
@@ -150,6 +167,35 @@ class QuoteApiComponentTest extends TestCase
 
         $task = new Task(['qty' => 0.3, 'planned_qty' => 10]);
         $this->assertSame(3, $task->purchaseQty(), '3,0000000001 ne devient pas 4');
+    }
+
+    public function test_a_line_product_code_links_the_article(): void
+    {
+        $screw = Products::factory()->create(['code' => 'ISO4017-M8x20']);
+
+        $this->sendLine(['product_code' => 'ISO4017-M8x20'])->assertCreated()->assertJsonMissingPath('warnings');
+
+        $this->assertSame($screw->id, (int) Quotes::firstOrFail()->QuoteLines()->firstOrFail()->product_id);
+    }
+
+    public function test_an_unknown_line_product_code_is_never_blocking(): void
+    {
+        $response = $this->sendLine(['product_code' => 'INCONNU-42'])->assertCreated();
+
+        $this->assertNull(Quotes::firstOrFail()->QuoteLines()->firstOrFail()->product_id);
+        $this->assertCount(1, $response->json('warnings'));
+        $this->assertStringContainsString('INCONNU-42', $response->json('warnings.0'));
+    }
+
+    public function test_a_line_code_alone_never_links_an_article(): void
+    {
+        // Le code de ligne reste un simple texte (pièces P-…, codes du CSV) : sans
+        // product_code, rien n'est cherché, même si un article porte ce code.
+        Products::factory()->create(['code' => 'ISO4017-M8x20']);
+
+        $this->sendLine([])->assertCreated()->assertJsonMissingPath('warnings');
+
+        $this->assertNull(Quotes::firstOrFail()->QuoteLines()->firstOrFail()->product_id);
     }
 
     public function test_the_margin_counts_the_sheet_share(): void

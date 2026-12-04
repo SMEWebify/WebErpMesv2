@@ -47,6 +47,9 @@ class UpsertQuoteRequest extends FormRequest
             'lines.*.ordre'                      => 'required_with:lines|integer',
             'lines.*.code'                       => 'nullable|string|max:255',
             'lines.*.product_id'                 => 'nullable|exists:products,id',
+            // Code article de l'ERP (catalogue de l'appelant) : rattache la ligne
+            // à cet article ; inconnu = ligne gardée sans article + `warnings`.
+            'lines.*.product_code'               => 'nullable|string|max:255',
             'lines.*.label'                      => 'required_with:lines|string|max:255',
             'lines.*.qty'                        => 'required_with:lines|numeric|min:0',
             'lines.*.methods_units_id'           => 'nullable|exists:methods_units,id',

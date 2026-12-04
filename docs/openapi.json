@@ -6418,6 +6418,14 @@
                                         "null"
                                     ]
                                 },
+                                "product_code": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "Code article de l'ERP (catalogue de l'appelant) : rattache la ligne\n\u00e0 cet article ; inconnu = ligne gard\u00e9e sans article + `warnings`.",
+                                    "maxLength": 255
+                                },
                                 "label": {
                                     "type": "string",
                                     "maxLength": 255

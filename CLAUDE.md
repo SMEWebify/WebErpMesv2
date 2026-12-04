@@ -477,6 +477,9 @@ listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remp
     `2026_12_02_000200` (cast `float`). Achat : `Task::purchaseQty()` arrondit **au-dessus** (lignes d'achat
     et de demande de prix créées depuis une tâche). Nest4Quote : option « fraction de tôle » de son panneau ERP.
     Tests : `tests/Feature/Api/QuoteApiComponentTest.php`.
+  - **Article d'une ligne** : `lines.*.product_code` (code article de l'ERP, ex. réf. d'un article
+    bibliothèque Nest4Quote) → `product_id` ; inconnu = ligne sans article + `warnings`. Le `code` de
+    la ligne n'est **jamais** rapproché d'un article (codes de pièce générés, codes CSV). Même test.
 - **Lectures par jeton** (2026-12-02) : `companies`, `product`, `quote`, `order`, `exports/sales-orders`,
   `tasks`, `deliveries`, `invoices`, `stock`, `energy-consumptions` (paginé aussi), une capacité chacune (permission
   toujours vérifiée ; `clients:read` / `stock:read` en `,strict`). Trait `Api\Concerns\ListsForApi` :

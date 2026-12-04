@@ -12,6 +12,7 @@ return [
     'idempotency_busy'   => 'Une requête avec cette clé Idempotency-Key est déjà en cours : réessayer dans un instant.',
     // Article matière d'une ligne de nomenclature (jamais bloquant : ligne gardée sans article).
     'component_code_unknown' => '« :label » : article :code inconnu, ligne enregistrée sans article.',
+    'product_code_unknown'   => '« :label » : article :code inconnu, ligne de devis enregistrée sans article.',
     'component_not_found'    => '« :label » : aucun article tôle :material ép. :thickness au format :format, ligne enregistrée sans article.',
     'component_ambiguous'    => '« :label » : plusieurs articles tôle :material ép. :thickness au format :format (:codes), ligne enregistrée sans article.',
 ];

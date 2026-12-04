@@ -286,6 +286,7 @@ fourni, fait refuser l'appel (`422` sur `companies_contacts_id` ou `companies_ad
 | `code` | texte | non | Référence de la pièce, 255 car. max |
 | `ind` | texte | non | Indice du plan, 50 car. max |
 | `product_id` | entier | non | Article existant |
+| `product_code` | texte | non | Code d'un article existant (catalogue de l'appelant : pièce bibliothèque, visserie…). Rattache la ligne à cet article ; code inconnu = ligne enregistrée sans article et message dans `warnings`, jamais bloquant. Ignoré si `product_id` est donné. Le `code` de la ligne reste un simple texte, jamais rapproché d'un article |
 | `methods_units_id` | entier | non | Unité ; absent = unité par défaut |
 | `selling_price` | nombre | non | Prix unitaire HT, ≥ 0 |
 | `discount` | nombre | non | Remise en %, de 0 à 100 |

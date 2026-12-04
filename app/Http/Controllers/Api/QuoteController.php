@@ -14,6 +14,7 @@ use App\Models\Accounting\AccountingDelivery;
 use App\Models\Accounting\AccountingVat;
 use App\Models\Methods\MethodsUnits;
 use App\Models\Methods\MethodsServices;
+use App\Models\Products\Products;
 use App\Models\Workflow\QuoteLines;
 use App\Models\Workflow\QuoteLineDetails;
 use App\Models\Planning\Task;
@@ -392,6 +393,19 @@ class QuoteController extends Controller
                 'methods_units_id', 'selling_price', 'discount',
                 'accounting_vats_id', 'delivery_date', 'statu', 'use_calculated_price',
             ])->all();
+
+            // Article désigné par son code (catalogue de l'appelant) : jamais bloquant.
+            if (empty($linePayload['product_id']) && ! empty($lineData['product_code'])) {
+                $productId = Products::where('code', $lineData['product_code'])->value('id');
+                if ($productId) {
+                    $linePayload['product_id'] = $productId;
+                } else {
+                    $this->componentWarnings[] = __('api_quotes.product_code_unknown', [
+                        'code'  => $lineData['product_code'],
+                        'label' => $lineData['label'] ?? '',
+                    ]);
+                }
+            }
 
             $linePayload['quotes_id']        = $quote->id;
             $linePayload['methods_units_id'] = $linePayload['methods_units_id'] ?? $defaultUnitId;
