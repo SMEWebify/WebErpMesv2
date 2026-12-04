@@ -25,6 +25,10 @@
 $endpoints = [
     'initial_data'          => route('task.manage.json.initial',      [$id_type, $id_page, $id_line]),
     'select_data'           => route('task.manage.json.select-data',  [$id_type, $id_page, $id_line]),
+    'tree'                  => route('task.manage.json.tree',         [$id_type, $id_page, $id_line]),
+    // Modèle d'URL pour naviguer (drill-down, breadcrumb, vue arbre) : le front
+    // remplace __TYPE__ et __LINE__. L'id_page est constant sur toute la session.
+    'task_manage_url'       => route('task.manage', ['__TYPE__', $id_page, '__LINE__']),
     'task_store'            => route('task.manage.json.task.store',   [$id_type, $id_page, $id_line]),
     'task_update'           => route('task.manage.json.task.update',  [$id_type, $id_page, '__ID__']),
     'task_destroy'          => route('task.manage.json.task.destroy', [$id_type, $id_page, '__ID__']),

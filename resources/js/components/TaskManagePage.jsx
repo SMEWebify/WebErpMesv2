@@ -23,10 +23,10 @@ const EMPTY_TECHCUT = {
 };
 const EMPTY_BOM = {
     ordre: 10, label: '', methods_services_id: '', type: 2,
-    component_id: '', qty: 1, unit_cost: 0, unit_price: 0,
+    component_id: '', component_code: '', qty: 1, unit_cost: 0, unit_price: 0,
     methods_units_id: '',
 };
-const EMPTY_SUBASSEMBLY = { ordre: 10, child_id: '', qty: 1, unit_price: 0 };
+const EMPTY_SUBASSEMBLY = { ordre: 10, child_id: '', code: '', label: '', qty: 1, unit_cost: 0, unit_price: 0 };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HTTP helper
@@ -393,6 +393,9 @@ function BOMForm({ editingItem, selectData, endpoints, context, lineQty, onSaved
     const [form, setForm]     = useState(EMPTY_BOM);
     const [errors, setErrors] = useState({});
     const [saving, setSaving] = useState(false);
+    // Composant catalogue (`component_id`) ou code externe (`component_code`). Le
+    // label du composant reste obligatoire dans les deux cas — c'est une info de ligne BOM.
+    const [componentMode, setComponentMode] = useState('catalog');
 
     const selectedService = selectData.services_bom?.find(s => s.id === parseInt(form.methods_services_id));
     const selectedProduct = selectData.products_bom?.find(p => p.id === parseInt(form.component_id));
@@ -405,13 +408,16 @@ function BOMForm({ editingItem, selectData, endpoints, context, lineQty, onSaved
                 methods_services_id: editingItem.methods_services_id ?? '',
                 type: editingItem.type ?? 2,
                 component_id: editingItem.component_id ?? '',
+                component_code: editingItem.component_code ?? '',
                 qty: editingItem.qty ?? 1,
                 unit_cost: editingItem.unit_cost ?? 0,
                 unit_price: editingItem.unit_price ?? 0,
                 methods_units_id: editingItem.methods_units_id ?? '',
             });
+            setComponentMode(editingItem.component_id ? 'catalog' : (editingItem.component_code ? 'adhoc' : 'catalog'));
         } else {
             setForm({ ...EMPTY_BOM });
+            setComponentMode('catalog');
         }
         setErrors({});
     }, [editingItem]);
@@ -445,7 +451,10 @@ function BOMForm({ editingItem, selectData, endpoints, context, lineQty, onSaved
             ...form,
             type: selectedService?.type ?? form.type ?? 2,
             methods_services_id: form.methods_services_id ? parseInt(form.methods_services_id) : null,
-            component_id: form.component_id ? parseInt(form.component_id) : null,
+            // Un seul des deux champs part : évite qu'un reste d'ancienne saisie
+            // n'arrive en même temps que l'autre identifiant côté serveur.
+            component_id:   componentMode === 'catalog' && form.component_id ? parseInt(form.component_id) : null,
+            component_code: componentMode === 'adhoc'   ? (form.component_code || null) : null,
             methods_units_id: form.methods_units_id ? parseInt(form.methods_units_id) : null,
         };
 
@@ -492,20 +501,45 @@ function BOMForm({ editingItem, selectData, endpoints, context, lineQty, onSaved
                        onChange={e => set('label', e.target.value)} placeholder={L.component_label ?? 'Libellé du composant'} />
             </Field>
 
-            <Field label={L.component_ref ?? 'Composant (référence article)'} error={errors.component_id?.[0]}>
-                <Select value={form.component_id} error={errors.component_id?.[0]}
-                        onChange={e => handleComponentChange(e.target.value)}>
-                    <option value="">{L.select_item ?? '— Sélectionner un article —'}</option>
-                    {selectData.products_bom?.map(p => (
-                        <option key={p.id} value={p.id}>{p.code} — {p.label}</option>
-                    ))}
-                </Select>
-                {selectedProduct && (
+            <div className="btn-group btn-group-sm mb-2" role="group" aria-label={L.component_mode ?? 'Type de composant'}>
+                <input type="radio" className="btn-check" id="bom-mode-catalog" name="bom-mode"
+                       checked={componentMode === 'catalog'} onChange={() => setComponentMode('catalog')} />
+                <label className="btn btn-outline-secondary" htmlFor="bom-mode-catalog">
+                    <i className="fas fa-cubes me-1" />{L.catalog_item ?? 'Article catalogue'}
+                </label>
+                <input type="radio" className="btn-check" id="bom-mode-adhoc" name="bom-mode"
+                       checked={componentMode === 'adhoc'} onChange={() => setComponentMode('adhoc')} />
+                <label className="btn btn-outline-secondary" htmlFor="bom-mode-adhoc">
+                    <i className="fas fa-pencil-alt me-1" />{L.external_code ?? 'Code externe'}
+                </label>
+            </div>
+
+            {componentMode === 'catalog' ? (
+                <Field label={L.component_ref ?? 'Composant (référence article)'} error={errors.component_id?.[0]}>
+                    <Select value={form.component_id} error={errors.component_id?.[0]}
+                            onChange={e => handleComponentChange(e.target.value)}>
+                        <option value="">{L.select_item ?? '— Sélectionner un article —'}</option>
+                        {selectData.products_bom?.map(p => (
+                            <option key={p.id} value={p.id}>{p.code} — {p.label}</option>
+                        ))}
+                    </Select>
+                    {selectedProduct && (
+                        <small style={{ color: 'var(--bs-secondary-color)', fontSize: 11 }}>
+                            {L.purchase_price_colon ?? 'Prix d\'achat:'} {selectedProduct.purchased_price?.toFixed(2)} {context.currency}
+                        </small>
+                    )}
+                </Field>
+            ) : (
+                <Field label={L.component_code ?? 'Code externe du composant'} error={errors.component_code?.[0]}>
+                    <Input type="text" value={form.component_code} error={errors.component_code?.[0]}
+                           maxLength={50}
+                           placeholder={L.component_code_hint ?? 'ex. EXT-COMP-0042'}
+                           onChange={e => set('component_code', e.target.value)} />
                     <small style={{ color: 'var(--bs-secondary-color)', fontSize: 11 }}>
-                        {L.purchase_price_colon ?? 'Prix d\'achat:'} {selectedProduct.purchased_price?.toFixed(2)} {context.currency}
+                        {L.component_code_help ?? 'Composant sans article catalogue (import, référence fournisseur…). À rattacher plus tard à un article si besoin.'}
                     </small>
-                )}
-            </Field>
+                </Field>
+            )}
 
             <div className="row gx-2">
                 <div className="col-4">
@@ -549,17 +583,26 @@ function SubAssemblyForm({ editingItem, selectData, endpoints, context, onSaved,
     const [form, setForm]     = useState(EMPTY_SUBASSEMBLY);
     const [errors, setErrors] = useState({});
     const [saving, setSaving] = useState(false);
+    // Mode « catalog » = sélection d'un article existant (comportement historique).
+    // Mode « adhoc » = saisie libre (code + label obligatoire) : utile pour un
+    // sous-ensemble propre à la commande ou importé sans article de référence.
+    const [mode, setMode] = useState('catalog');
 
     useEffect(() => {
         if (editingItem) {
             setForm({
                 ordre: editingItem.ordre,
                 child_id: editingItem.child_id ?? '',
+                code: editingItem.code ?? '',
+                label: editingItem.label ?? '',
                 qty: editingItem.qty ?? 1,
+                unit_cost: editingItem.unit_cost ?? 0,
                 unit_price: editingItem.unit_price ?? 0,
             });
+            setMode(editingItem.child_id ? 'catalog' : 'adhoc');
         } else {
             setForm({ ...EMPTY_SUBASSEMBLY });
+            setMode('catalog');
         }
         setErrors({});
     }, [editingItem]);
@@ -581,7 +624,11 @@ function SubAssemblyForm({ editingItem, selectData, endpoints, context, onSaved,
         e.preventDefault();
         setSaving(true); setErrors({});
 
-        const payload = { ...form, child_id: form.child_id ? parseInt(form.child_id) : null };
+        // Un seul des deux modes est pris en compte à l'envoi : évite qu'un reste
+        // d'ancienne saisie (passage catalogue → ad hoc) ne parte avec le payload.
+        const payload = mode === 'catalog'
+            ? { ...form, child_id: form.child_id ? parseInt(form.child_id) : null, code: null, label: null }
+            : { ...form, child_id: null };
 
         const isEdit = !!editingItem;
         const url = isEdit
@@ -594,7 +641,7 @@ function SubAssemblyForm({ editingItem, selectData, endpoints, context, onSaved,
         setSaving(false);
         if (!res.ok) { setErrors(data.errors ?? { _global: data.message ?? (L.error ?? 'Erreur') }); return; }
         onSaved(data.sub_assembly, isEdit);
-        if (isEdit) { onClose(); } else { setForm(f => ({ ...EMPTY_SUBASSEMBLY, ordre: f.ordre + 10 })); }
+        if (isEdit) { onClose(); } else { setForm(f => ({ ...EMPTY_SUBASSEMBLY, ordre: f.ordre + 10 })); setMode('catalog'); }
     };
 
     return (
@@ -610,29 +657,73 @@ function SubAssemblyForm({ editingItem, selectData, endpoints, context, onSaved,
                 </div>
             </div>
 
-            <Field label={L.sub_assembly_item ?? 'Sous-ensemble (article de type assemblage)'} error={errors.child_id?.[0]}>
-                <Select value={form.child_id} error={errors.child_id?.[0]}
-                        onChange={e => handleChildChange(e.target.value)}>
-                    <option value="">{L.select_placeholder ?? '— Sélectionner —'}</option>
-                    {selectData.products_subassembly?.map(p => (
-                        <option key={p.id} value={p.id}>{p.code} — {p.label}</option>
-                    ))}
-                </Select>
-                {selectedChild && (
-                    <small style={{ color: 'var(--bs-secondary-color)', fontSize: 11 }}>
-                        {L.label_colon ?? 'Label:'} {selectedChild.label}
-                    </small>
-                )}
-            </Field>
+            {/* Choix du mode : article catalogue (comportement historique) ou
+                saisie ad hoc (sous-ensemble propre à la commande ou importé). */}
+            <div className="btn-group btn-group-sm mb-3" role="group" aria-label={L.mode ?? 'Mode'}>
+                <input type="radio" className="btn-check" id="sa-mode-catalog" name="sa-mode"
+                       checked={mode === 'catalog'} onChange={() => setMode('catalog')} />
+                <label className="btn btn-outline-secondary" htmlFor="sa-mode-catalog">
+                    <i className="fas fa-cubes me-1" />{L.catalog_item ?? 'Article catalogue'}
+                </label>
+                <input type="radio" className="btn-check" id="sa-mode-adhoc" name="sa-mode"
+                       checked={mode === 'adhoc'} onChange={() => setMode('adhoc')} />
+                <label className="btn btn-outline-secondary" htmlFor="sa-mode-adhoc">
+                    <i className="fas fa-pencil-alt me-1" />{L.adhoc_item ?? 'Ad hoc'}
+                </label>
+            </div>
+
+            {mode === 'catalog' ? (
+                <Field label={L.sub_assembly_item ?? 'Sous-ensemble (article de type assemblage)'} error={errors.child_id?.[0]}>
+                    <Select value={form.child_id} error={errors.child_id?.[0]}
+                            onChange={e => handleChildChange(e.target.value)}>
+                        <option value="">{L.select_placeholder ?? '— Sélectionner —'}</option>
+                        {selectData.products_subassembly?.map(p => (
+                            <option key={p.id} value={p.id}>{p.code} — {p.label}</option>
+                        ))}
+                    </Select>
+                    {selectedChild && (
+                        <small style={{ color: 'var(--bs-secondary-color)', fontSize: 11 }}>
+                            {L.label_colon ?? 'Label:'} {selectedChild.label}
+                        </small>
+                    )}
+                </Field>
+            ) : (
+                <>
+                    <div className="row gx-2">
+                        <div className="col-4">
+                            <Field label={L.code ?? 'Code'} error={errors.code?.[0]}>
+                                <Input type="text" value={form.code} error={errors.code?.[0]}
+                                       maxLength={50}
+                                       placeholder={L.code_hint ?? 'ex. ASM-0001'}
+                                       onChange={e => set('code', e.target.value)} />
+                            </Field>
+                        </div>
+                        <div className="col-8">
+                            <Field label={L.label ?? 'Libellé'} error={errors.label?.[0]}>
+                                <Input type="text" value={form.label} error={errors.label?.[0]}
+                                       maxLength={255}
+                                       placeholder={L.label_hint ?? 'Nom du sous-ensemble'}
+                                       onChange={e => set('label', e.target.value)} />
+                            </Field>
+                        </div>
+                    </div>
+                </>
+            )}
 
             <div className="row gx-2">
-                <div className="col-6">
+                <div className="col-4">
                     <Field label={L.quantity ?? 'Quantité'} error={errors.qty?.[0]}>
                         <Input type="number" step="0.001" min="0" value={form.qty} error={errors.qty?.[0]}
                                onChange={e => set('qty', e.target.value)} />
                     </Field>
                 </div>
-                <div className="col-6">
+                <div className="col-4">
+                    <Field label={fmt(L.unit_cost_cur ?? 'Coût unitaire (:currency)', { currency: context.currency })} error={errors.unit_cost?.[0]}>
+                        <Input type="number" step="0.01" min="0" value={form.unit_cost} error={errors.unit_cost?.[0]}
+                               onChange={e => set('unit_cost', e.target.value)} />
+                    </Field>
+                </div>
+                <div className="col-4">
                     <Field label={fmt(L.unit_price_cur ?? 'Prix unitaire (:currency)', { currency: context.currency })} error={errors.unit_price?.[0]}>
                         <Input type="number" step="0.01" min="0" value={form.unit_price} error={errors.unit_price?.[0]}
                                onChange={e => set('unit_price', e.target.value)} />
@@ -867,15 +958,28 @@ function TaskRow({ task, canEdit, onEdit, onDelete, onDuplicate, currency, isBOM
 // SubAssembly row
 // ─────────────────────────────────────────────────────────────────────────────
 
-function SubAssemblyRow({ sa, canEdit, onEdit, onDelete, onDuplicate, currency }) {
+function SubAssemblyRow({ sa, canEdit, onEdit, onDelete, onDuplicate, currency, openUrl }) {
     const [menuOpen, setMenuOpen] = useState(false);
+    // Ad hoc = sous-ensemble sans article catalogue ; les cellules code/label
+    // basculent sur sa.code / sa.label plutôt que sur l'article attaché.
+    const isAdHoc = !sa.child;
+    const displayCode  = sa.child?.code  ?? sa.code  ?? null;
+    const displayLabel = sa.child?.label ?? sa.label ?? null;
+
     return (
         <tr>
             <td style={{ color: 'var(--bs-secondary-color)', fontSize: 12 }}>{sa.ordre}</td>
-            <td>{sa.child ? <code style={{ fontSize: 11 }}>{sa.child.code}</code> : '—'}</td>
+            <td>
+                {displayCode ? <code style={{ fontSize: 11 }}>{displayCode}</code> : '—'}
+                {isAdHoc && (
+                    <span className="badge text-bg-secondary ms-1" style={{ fontSize: 9 }} title={L.adhoc_hint ?? 'Sous-ensemble sans article catalogue'}>
+                        {L.adhoc ?? 'ad hoc'}
+                    </span>
+                )}
+            </td>
             <td style={{ maxWidth: 150 }}>
-                <span title={sa.child?.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
-                    {sa.child?.label ?? '—'}
+                <span title={displayLabel ?? ''} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
+                    {displayLabel ?? '—'}
                 </span>
             </td>
             <td style={{ textAlign: 'right' }}>{formatQty(sa.qty)}</td>
@@ -883,9 +987,19 @@ function SubAssemblyRow({ sa, canEdit, onEdit, onDelete, onDuplicate, currency }
             <td style={{ textAlign: 'right', fontSize: 12, fontWeight: 500 }}>
                 {((sa.qty ?? 0) * (sa.unit_price ?? 0)).toFixed(2)} {currency}
             </td>
-            {canEdit && (
-                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <div className="dropdown" style={{ display: 'inline-block', position: 'relative' }}>
+            <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                {/* Drill-down : ouvrir ce sous-ensemble comme contexte courant (multi-niveau) */}
+                {openUrl && (
+                    <a href={openUrl}
+                       className="btn btn-sm btn-outline-secondary"
+                       style={{ padding: '1px 6px' }}
+                       title={L.open_sub_assembly ?? 'Ouvrir ce sous-ensemble'}>
+                        <i className="fas fa-sitemap" />
+                        {sa.has_children && <span className="badge text-bg-secondary ms-1" style={{ fontSize: 9 }}>{L.inside ?? 'contient'}</span>}
+                    </a>
+                )}
+                {canEdit && (
+                    <div className="dropdown ms-1" style={{ display: 'inline-block', position: 'relative' }}>
                         <button className="btn btn-sm btn-outline-secondary" onClick={() => setMenuOpen(o => !o)}
                                 style={{ padding: '1px 6px' }}>
                             <i className="fas fa-ellipsis-v" />
@@ -908,8 +1022,8 @@ function SubAssemblyRow({ sa, canEdit, onEdit, onDelete, onDuplicate, currency }
                             </>
                         )}
                     </div>
-                </td>
-            )}
+                )}
+            </td>
         </tr>
     );
 }
@@ -1117,6 +1231,41 @@ function ContextHeader({ line, isLocked }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Breadcrumb (drill-down multi-niveau)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Affiche le fil d'ariane racine → sous-ensemble courant uniquement si la
+ * navigation a descendu la hiérarchie (`steps.length > 1`). Chaque étape ouvre
+ * `task.manage` dans le bon contexte — même URL que celle que le drill-down pose
+ * sur `SubAssemblyRow`.
+ */
+function MultiLevelBreadcrumb({ steps, openUrlFor }) {
+    if (!steps || steps.length < 2) return null;
+    return (
+        <nav aria-label="breadcrumb" style={{ fontSize: 13 }}>
+            <ol className="breadcrumb mb-3" style={{ padding: '6px 12px', background: 'var(--bs-tertiary-bg)', borderRadius: 4 }}>
+                {steps.map((step, i) => {
+                    const label = step.code ? `${step.code} — ${step.label}` : step.label;
+                    if (step.is_current) {
+                        return (
+                            <li key={i} className="breadcrumb-item active" aria-current="page">
+                                {label}
+                            </li>
+                        );
+                    }
+                    return (
+                        <li key={i} className="breadcrumb-item">
+                            <a href={openUrlFor(step.type, step.line_id)}>{label}</a>
+                        </li>
+                    );
+                })}
+            </ol>
+        </nav>
+    );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Root component
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -1127,9 +1276,19 @@ export default function TaskManagePage({ context, endpoints, trans = {} }) {
     const [techCutTasks, setTechCutTasks] = useState([]);
     const [bomTasks, setBomTasks]         = useState([]);
     const [subAssemblies, setSubAssemblies] = useState([]);
+    const [breadcrumb, setBreadcrumb]   = useState([]);
     const [selectData, setSelectData]     = useState({});
     const [loading, setLoading]           = useState(true);
     const [error, setError]               = useState(null);
+
+    // Construit l'URL d'un écran `task.manage` en remplaçant les placeholders
+    // du modèle fourni par le Blade. L'id_page est constant sur toute la session
+    // (racine documentaire) — même devis / commande / article.
+    const openUrlFor = useCallback((type, lineId) => (
+        endpoints.task_manage_url
+            ? endpoints.task_manage_url.replace('__TYPE__', type).replace('__LINE__', String(lineId))
+            : null
+    ), [endpoints.task_manage_url]);
 
     const [drawerOpen, setDrawerOpen]   = useState(false);
     const [drawerType, setDrawerType]   = useState(null);
@@ -1171,6 +1330,7 @@ export default function TaskManagePage({ context, endpoints, trans = {} }) {
                 setTechCutTasks(data.tasks.technical_cut ?? []);
                 setBomTasks(data.tasks.bom ?? []);
                 setSubAssemblies(data.sub_assemblies ?? []);
+                setBreadcrumb(data.breadcrumb ?? []);
                 setLinks(data.dependencies ?? {});
                 setSelectData(selects);
             } catch (e) {
@@ -1338,6 +1498,8 @@ export default function TaskManagePage({ context, endpoints, trans = {} }) {
 
     return (
         <div>
+            <MultiLevelBreadcrumb steps={breadcrumb} openUrlFor={openUrlFor} />
+
             <ContextHeader line={line} isLocked={!canEdit} />
 
             <DrawerTabs
@@ -1478,12 +1640,15 @@ export default function TaskManagePage({ context, endpoints, trans = {} }) {
                                         <th style={{ width: 60, textAlign: 'right' }}>{L.qty ?? 'Qté'}</th>
                                         <th style={{ width: 80, textAlign: 'right' }}>P.U.</th>
                                         <th style={{ width: 80, textAlign: 'right' }}>{L.total ?? 'Total'}</th>
-                                        {canEdit && <th style={{ width: 40 }} />}
+                                        {/* Colonne actions : toujours présente — porte le bouton
+                                            « Ouvrir » (drill-down) même en lecture seule. */}
+                                        <th style={{ width: 80 }} />
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {subAssemblies.map(sa => (
                                         <SubAssemblyRow key={sa.id} sa={sa} canEdit={canEdit} currency={currency}
+                                                        openUrl={openUrlFor('sub_assembly_id', sa.id)}
                                                         onEdit={s => openEdit(DRAWER.SUBASSEMBLY, s)}
                                                         onDelete={handleSubAssemblyDelete}
                                                         onDuplicate={handleSubAssemblyDuplicate} />

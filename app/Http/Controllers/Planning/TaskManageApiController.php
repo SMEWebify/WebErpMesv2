@@ -321,6 +321,7 @@ class TaskManageApiController extends Controller
             ],
             'sub_assemblies' => $subAssembliesData,
             'dependencies'   => $dependencies,
+            'breadcrumb'     => $this->buildBreadcrumb($idType, $idLine),
         ]);
     }
 
@@ -1249,5 +1250,65 @@ class TaskManageApiController extends Controller
         };
 
         abort_if($statu != 1, 403, 'Document is locked.');
+    }
+
+    /**
+     * Fil d'ariane pour le drill-down multi-niveau.
+     *
+     * Vide pour tout contexte racine (quote_lines_id / order_lines_id / products_id /
+     * nomenclature_lines_id / generic) : la ligne courante est déjà nommée par le
+     * titre, afficher un breadcrumb d'un seul élément ferait du bruit visuel.
+     *
+     * Renvoie une liste ordonnée racine → courant seulement en contexte
+     * `sub_assembly_id`, où la navigation a descendu la hiérarchie. `page_id`
+     * est omis : constant pour toute la page, remplacé côté React par
+     * `context.idPage` lors de la construction de l'URL.
+     */
+    private function buildBreadcrumb(string $idType, string|int $idLine): array
+    {
+        if ($idType !== 'sub_assembly_id') {
+            return [];
+        }
+
+        // Remontée descendant → racine documentaire (voir ProductCatalogAccess).
+        $chain = [];
+        $current = SubAssembly::find($idLine);
+        $depth = 0;
+
+        while ($current !== null && $depth++ < SubAssemblyTree::MAX_DEPTH + 1) {
+            $chain[] = [
+                'type'       => 'sub_assembly_id',
+                'line_id'    => (int) $current->id,
+                'label'      => $current->label ?? $current->Child?->label ?? ('#' . $current->id),
+                'code'       => $current->code ?? $current->Child?->code,
+                'is_current' => (int) $current->id === (int) $idLine,
+            ];
+
+            if ($current->quote_lines_id || $current->order_lines_id || $current->products_id) {
+                $rootType = $current->quote_lines_id !== null ? 'quote_lines_id'
+                    : ($current->order_lines_id !== null ? 'order_lines_id' : 'products_id');
+                $rootLineId = (int) ($current->quote_lines_id ?? $current->order_lines_id ?? $current->products_id);
+
+                $rootModel = match ($rootType) {
+                    'quote_lines_id' => QuoteLines::find($rootLineId),
+                    'order_lines_id' => OrderLines::find($rootLineId),
+                    'products_id'    => Products::find($rootLineId),
+                };
+                $rootLabel = $rootModel?->label ?? $rootModel?->code ?? ('#' . $rootLineId);
+
+                $chain[] = [
+                    'type'       => $rootType,
+                    'line_id'    => $rootLineId,
+                    'label'      => $rootLabel,
+                    'code'       => $rootModel?->code ?? null,
+                    'is_current' => false,
+                ];
+                break;
+            }
+
+            $current = $current->sub_assembly_id ? SubAssembly::find($current->sub_assembly_id) : null;
+        }
+
+        return array_reverse($chain);
     }
 }
