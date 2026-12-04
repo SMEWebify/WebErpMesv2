@@ -610,9 +610,10 @@ class QuoteController extends Controller
                         $taskPayload['type'] ??= $servicesMap[$lookupCode]['type'];
                     } else {
                         $logger->warning('operation_code non trouvé dans methods_services — methods_services_id laissé vide', [
-                            'lookup_code'    => $lookupCode,
-                            'task_label'     => $taskData['label'] ?? null,
-                            'quote_lines_id' => $line->id,
+                            'lookup_code' => $lookupCode,
+                            'task_label'  => $taskData['label'] ?? null,
+                            'parent_type' => $parent::class,
+                            'parent_id'   => $parent->id,
                         ]);
                     }
                 }

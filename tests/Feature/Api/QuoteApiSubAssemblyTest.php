@@ -163,6 +163,31 @@ class QuoteApiSubAssemblyTest extends TestCase
         $this->assertSame(['A', 'C'], $saLabels);
     }
 
+    public function test_a_task_inside_a_sub_assembly_survives_an_unknown_operation_code(): void
+    {
+        // Régression Nest4Quote : avant correction, le log de syncTasks référait
+        // encore $line->id (devenu $parent), ce qui transformait toute tâche avec
+        // un operation_code inconnu en erreur 500 au lieu d'un warning silencieux.
+        $this->send([
+            [
+                'ordre' => 10, 'label' => 'Assemblage', 'qty' => 1, 'unit_price' => 100,
+                'tasks' => [
+                    [
+                        'label'          => 'Opération au code inconnu',
+                        'operation_code' => 'POSTE-INEXISTANT',
+                        'unit_cost'      => 10,
+                        'unit_price'     => 15,
+                    ],
+                ],
+            ],
+        ])->assertCreated();
+
+        $sa = SubAssembly::whereNotNull('quote_lines_id')->firstOrFail();
+        $task = \App\Models\Planning\Task::where('sub_assembly_id', $sa->id)->firstOrFail();
+        $this->assertNull($task->methods_services_id);
+        $this->assertSame('Opération au code inconnu', $task->label);
+    }
+
     public function test_renewed_payload_soft_deletes_orphan_root_sub_assemblies(): void
     {
         // Création initiale avec 2 sous-ensembles racines.
