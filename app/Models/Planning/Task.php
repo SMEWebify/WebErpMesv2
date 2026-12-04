@@ -44,6 +44,7 @@ class Task extends Model
                             'sub_assembly_id',
                             'methods_services_id',  
                             'component_id',
+                            'component_code',
                             'seting_time', 
                             'unit_time', 
                             'remaining_time', 

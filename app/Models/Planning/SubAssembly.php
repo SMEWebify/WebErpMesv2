@@ -22,8 +22,12 @@ class SubAssembly extends Model
                             'products_id',
                             'sub_assembly_id',
                             'child_id',
+                            'code',
+                            'label',
                             'qty',
-                            'unit_price'];
+                            'unit_cost',
+                            'unit_price',
+                            'origin'];
 
     public function QuoteLines()
     {
