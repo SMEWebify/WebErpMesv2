@@ -2253,7 +2253,9 @@ retirés de `NestingPage.jsx`).
   matière de famille `nest_type = bar`, **ou**, sans composant matière, poste de débit dont
   l'`equipment_kind` est `laser_tube` / `saw` : longueur = `x_size` du détail de ligne, aucun
   DXF requis, profil (`y_size` / `z_size`) facultatif dans ce cas (« — », pas de rapprochement
-  avec le stock de barres).
+  avec le stock de barres). Pièce ou article rond (« Spécifications circulaires », `diameter`
+  renseigné) : le diamètre fait le profil Y, sans Z (« Ø 50 »), détail de ligne puis composant
+  matière, et de même pour les barres du stock (`NestingController::barProfile()`).
 - **NestEngine** (payant, forme exacte) — moteur NFP + algorithme génétique
   déployé localement à côté de Laravel. Actif si :
   ```

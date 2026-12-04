@@ -147,22 +147,46 @@ class NestingController extends Controller
                 'products.x_size',
                 'products.y_size',
                 'products.z_size',
+                'products.diameter',
             )
             ->orderBy('products.material')
             ->orderBy('products.y_size')
             ->orderBy('products.z_size')
             ->get();
 
-        return response()->json($this->augmentWithStock($products, fn ($p) => [
-            'id'        => $p->id,
-            'code'      => $p->code,
-            'label'     => $p->label,
-            'material'  => trim((string) $p->material),
-            'thickness' => (float) $p->thickness,
-            'x_size'    => (float) $p->x_size,   // bar standard length
-            'y_size'    => (float) $p->y_size,   // profile width / diameter
-            'z_size'    => (float) $p->z_size,   // profile height (0 for round)
-        ]));
+        return response()->json($this->augmentWithStock($products, function ($p) {
+            [$y, $z] = self::barProfile($p->diameter, $p->y_size, $p->z_size);
+
+            return [
+                'id'        => $p->id,
+                'code'      => $p->code,
+                'label'     => $p->label,
+                'material'  => trim((string) $p->material),
+                'thickness' => (float) $p->thickness,
+                'x_size'    => (float) $p->x_size,   // bar standard length
+                'y_size'    => $y,                   // profile width / diameter
+                'z_size'    => $z,                   // profile height (0 for round)
+            ];
+        }));
+    }
+
+    /**
+     * Profil d'une barre / d'un tube : [y, z]. Une pièce ronde (« Spécifications
+     * circulaires » renseignées) a pour profil son diamètre, sans z (Ø à l'écran).
+     * Détail de ligne d'abord, puis composant matière ; sans diamètre, lecture d'avant.
+     *
+     * @return array{0: float, 1: float}
+     */
+    private static function barProfile($diameter, $y, $z, $fallbackDiameter = null, $fallbackY = null, $fallbackZ = null): array
+    {
+        if ((float) $diameter > 0) {
+            return [(float) $diameter, 0.0];
+        }
+        if ((float) $y <= 0 && (float) $fallbackDiameter > 0) {
+            return [(float) $fallbackDiameter, 0.0];
+        }
+
+        return [(float) ($y ?? $fallbackY ?? 0), (float) ($z ?? $fallbackZ ?? 0)];
     }
 
     /**
@@ -306,6 +330,7 @@ class NestingController extends Controller
                 'products.thickness as mat_thickness',
                 'products.y_size as mat_y_size',
                 'products.z_size as mat_z_size',
+                'products.diameter as mat_diameter',
             )
             ->get()
             ->groupBy('order_lines_id')
@@ -399,8 +424,10 @@ class NestingController extends Controller
                 // Bar / tube — 1D packing. Length to cut = x_size on the details;
                 // profile section (y/z) identifies which raw stock to consume.
                 $length = (float) ($details?->x_size ?? 0);
-                $yProf  = (float) ($details?->y_size ?? $matTask?->mat_y_size ?? 0);
-                $zProf  = (float) ($details?->z_size ?? $matTask?->mat_z_size ?? 0);
+                [$yProf, $zProf] = self::barProfile(
+                    $details?->diameter, $details?->y_size, $details?->z_size,
+                    $matTask?->mat_diameter, $matTask?->mat_y_size, $matTask?->mat_z_size,
+                );
 
                 // Profil inconnu admis sans composant matière : la longueur suffit
                 // au débit, seul le rapprochement avec le stock de barres manque.
@@ -1111,8 +1138,12 @@ class NestingController extends Controller
         $availableBars = \App\Models\Products\Products::join('methods_families', 'methods_families.id', '=', 'products.methods_families_id')
             ->where('methods_families.nest_type', 'bar')
             ->where('products.x_size', '>', 0)
-            ->get(['products.id', 'products.label', 'products.x_size', 'products.y_size', 'products.z_size', 'products.thickness', 'products.material'])
-            ->map(fn($p) => ['id' => $p->id, 'label' => $p->label, 'x' => (float)$p->x_size, 'y' => (float)$p->y_size, 'z' => (float)$p->z_size, 'thickness' => (float)$p->thickness, 'material' => trim($p->material ?? '')]);
+            ->get(['products.id', 'products.label', 'products.x_size', 'products.y_size', 'products.z_size', 'products.diameter', 'products.thickness', 'products.material'])
+            ->map(function ($p) {
+                [$y, $z] = self::barProfile($p->diameter, $p->y_size, $p->z_size);
+
+                return ['id' => $p->id, 'label' => $p->label, 'x' => (float)$p->x_size, 'y' => $y, 'z' => $z, 'thickness' => (float)$p->thickness, 'material' => trim($p->material ?? '')];
+            });
 
         $groups = [];
 
@@ -1173,6 +1204,11 @@ class NestingController extends Controller
                 }
             } else {
                 $z   = (float) ($task->z_size ?? $details?->z_size ?? 0);
+                // Pièce ronde : le diamètre (tâche, détail, puis composant) fait le profil.
+                $diameter = (float) ($task->diameter ?: $details?->diameter ?: $matTask?->Component?->diameter ?: 0);
+                if ($diameter > 0) {
+                    [$y, $z] = [$diameter, 0.0];
+                }
                 $key = 'bar|' . $material . '|' . $y . '|' . $z;
                 if (!isset($groups[$key])) {
                     $groups[$key] = [

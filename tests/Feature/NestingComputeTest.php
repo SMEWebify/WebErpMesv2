@@ -169,6 +169,42 @@ class NestingComputeTest extends TestCase
     }
 
     /**
+     * A round bar or tube (circular specifications filled) is identified by its
+     * diameter: it becomes the profile Y, without Z, even when Y is empty.
+     *
+     * @test
+     */
+    public function the_diameter_is_the_profile_of_a_round_bar(): void
+    {
+        config([
+            'services.nestengine.enabled' => true,
+            'services.nestengine.url'     => 'http://nestengine.test',
+        ]);
+        Http::fake(['nestengine.test/healthz' => Http::response(['status' => 'ok'])]);
+
+        $order = Orders::factory()->create(['statu' => 2]);
+        $service = MethodsServices::factory()->create(['type' => 1, 'is_nesting' => true, 'equipment_kind' => 'saw']);
+        $line = function (array $detail) use ($order, $service) {
+            $line = OrderLines::factory()->create(['orders_id' => $order->id, 'qty' => 1]);
+            OrderLineDetails::updateOrCreate(['order_lines_id' => $line->id], ['material' => 'S235', 'x_size' => 800] + $detail);
+            Task::factory()->create(['order_lines_id' => $line->id, 'methods_services_id' => $service->id, 'component_id' => null]);
+
+            return $line->id;
+        };
+        $round = $line(['diameter' => 50]);
+        $square = $line(['y_size' => 40, 'z_size' => 40]);
+
+        $groups = collect($this->actingAs(User::factory()->create())
+            ->postJson(route('nesting.compute'), [])
+            ->assertOk()
+            ->json('services'))->flatMap(fn ($s) => $s['groups'])->where('nest_type', 'bar');
+
+        $groupOf = fn (int $lineId) => $groups->first(fn ($g) => collect($g['pieces'])->contains('line_id', $lineId));
+        $this->assertEquals([50, 0], [$groupOf($round)['y_size'], $groupOf($round)['z_size']]);
+        $this->assertEquals([40, 40], [$groupOf($square)['y_size'], $groupOf($square)['z_size']]);
+    }
+
+    /**
      * An SVG goes to the engine only if /version lists it: an older engine
      * ignores `svgFile` and would reject the whole group's job.
      *
