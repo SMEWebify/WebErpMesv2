@@ -26,7 +26,16 @@ const EMPTY_BOM = {
     component_id: '', component_code: '', qty: 1, unit_cost: 0, unit_price: 0,
     methods_units_id: '',
 };
-const EMPTY_SUBASSEMBLY = { ordre: 10, child_id: '', code: '', label: '', qty: 1, unit_cost: 0, unit_price: 0 };
+const EMPTY_SUBASSEMBLY_DETAIL = {
+    x_size: '', y_size: '', z_size: '', diameter: '',
+    material: '', thickness: '', finishing: '', weight: '', bend_count: '',
+    internal_comment: '', external_comment: '',
+};
+const EMPTY_SUBASSEMBLY = {
+    ordre: 10, child_id: '', code: '', label: '', ind: '',
+    qty: 1, unit_cost: 0, unit_price: 0,
+    detail: { ...EMPTY_SUBASSEMBLY_DETAIL },
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HTTP helper
@@ -587,27 +596,45 @@ function SubAssemblyForm({ editingItem, selectData, endpoints, context, onSaved,
     // Mode « adhoc » = saisie libre (code + label obligatoire) : utile pour un
     // sous-ensemble propre à la commande ou importé sans article de référence.
     const [mode, setMode] = useState('catalog');
+    // Sous-tiroir « Détails de fabrication » replié par défaut : saisie optionnelle
+    // des cotes/matière/plans. Auto-déplié si un détail existe déjà en édition.
+    const [showDetail, setShowDetail] = useState(false);
 
     useEffect(() => {
         if (editingItem) {
+            const d = editingItem.detail ?? null;
             setForm({
                 ordre: editingItem.ordre,
                 child_id: editingItem.child_id ?? '',
                 code: editingItem.code ?? '',
                 label: editingItem.label ?? '',
+                ind: editingItem.ind ?? '',
                 qty: editingItem.qty ?? 1,
                 unit_cost: editingItem.unit_cost ?? 0,
                 unit_price: editingItem.unit_price ?? 0,
+                detail: {
+                    x_size: d?.x_size ?? '', y_size: d?.y_size ?? '', z_size: d?.z_size ?? '',
+                    diameter: d?.diameter ?? '',
+                    material: d?.material ?? '', thickness: d?.thickness ?? '',
+                    finishing: d?.finishing ?? '', weight: d?.weight ?? '',
+                    bend_count: d?.bend_count ?? '',
+                    internal_comment: d?.internal_comment ?? '',
+                    external_comment: d?.external_comment ?? '',
+                },
             });
             setMode(editingItem.child_id ? 'catalog' : 'adhoc');
+            // Si quelque chose est renseigné dans le détail, on l'affiche d'emblée.
+            setShowDetail(d !== null && Object.values(d ?? {}).some(v => v !== null && v !== ''));
         } else {
-            setForm({ ...EMPTY_SUBASSEMBLY });
+            setForm({ ...EMPTY_SUBASSEMBLY, detail: { ...EMPTY_SUBASSEMBLY_DETAIL } });
             setMode('catalog');
+            setShowDetail(false);
         }
         setErrors({});
     }, [editingItem]);
 
     const set = (field, value) => setForm(f => ({ ...f, [field]: value }));
+    const setDetail = (field, value) => setForm(f => ({ ...f, detail: { ...f.detail, [field]: value } }));
 
     const handleChildChange = (productId) => {
         const product = selectData.products_subassembly?.find(p => p.id === parseInt(productId));
@@ -624,11 +651,21 @@ function SubAssemblyForm({ editingItem, selectData, endpoints, context, onSaved,
         e.preventDefault();
         setSaving(true); setErrors({});
 
+        // Détail : chaînes vides → null (updateOrCreate laisse la ligne vide
+        // au lieu de persister des "" sur des colonnes numériques).
+        const detailPayload = Object.fromEntries(
+            Object.entries(form.detail ?? {}).map(([k, v]) => [k, v === '' || v === null ? null : v])
+        );
+        // On n'envoie `detail` que si au moins un champ est renseigné : évite
+        // de créer une ligne sub_assembly_details vide pour rien.
+        const hasAnyDetail = Object.values(detailPayload).some(v => v !== null);
+
         // Un seul des deux modes est pris en compte à l'envoi : évite qu'un reste
         // d'ancienne saisie (passage catalogue → ad hoc) ne parte avec le payload.
-        const payload = mode === 'catalog'
+        const base = mode === 'catalog'
             ? { ...form, child_id: form.child_id ? parseInt(form.child_id) : null, code: null, label: null }
             : { ...form, child_id: null };
+        const payload = { ...base, detail: hasAnyDetail ? detailPayload : null };
 
         const isEdit = !!editingItem;
         const url = isEdit
@@ -711,25 +748,119 @@ function SubAssemblyForm({ editingItem, selectData, endpoints, context, onSaved,
             )}
 
             <div className="row gx-2">
-                <div className="col-4">
+                <div className="col-3">
                     <Field label={L.quantity ?? 'Quantité'} error={errors.qty?.[0]}>
                         <Input type="number" step="0.001" min="0" value={form.qty} error={errors.qty?.[0]}
                                onChange={e => set('qty', e.target.value)} />
                     </Field>
                 </div>
-                <div className="col-4">
+                <div className="col-3">
+                    <Field label={L.ind ?? 'Indice'} error={errors.ind?.[0]}>
+                        <Input type="text" value={form.ind} error={errors.ind?.[0]}
+                               maxLength={50}
+                               placeholder={L.ind_hint ?? 'ex. B'}
+                               onChange={e => set('ind', e.target.value)} />
+                    </Field>
+                </div>
+                <div className="col-3">
                     <Field label={fmt(L.unit_cost_cur ?? 'Coût unitaire (:currency)', { currency: context.currency })} error={errors.unit_cost?.[0]}>
                         <Input type="number" step="0.01" min="0" value={form.unit_cost} error={errors.unit_cost?.[0]}
                                onChange={e => set('unit_cost', e.target.value)} />
                     </Field>
                 </div>
-                <div className="col-4">
+                <div className="col-3">
                     <Field label={fmt(L.unit_price_cur ?? 'Prix unitaire (:currency)', { currency: context.currency })} error={errors.unit_price?.[0]}>
                         <Input type="number" step="0.01" min="0" value={form.unit_price} error={errors.unit_price?.[0]}
                                onChange={e => set('unit_price', e.target.value)} />
                     </Field>
                 </div>
             </div>
+
+            {/* Détails de fabrication (cotes, matière, plans, commentaires) :
+                repliés par défaut, auto-dépliés si un détail existe déjà en édition. */}
+            <div className="mb-2 mt-2">
+                <button type="button"
+                        className="btn btn-sm btn-outline-secondary w-100 text-start"
+                        onClick={() => setShowDetail(s => !s)}>
+                    <i className={`fas fa-chevron-${showDetail ? 'down' : 'right'} me-2`} style={{ fontSize: 10 }} />
+                    <i className="fas fa-ruler-combined me-1" />
+                    {L.manufacturing_detail ?? 'Détails de fabrication'}
+                </button>
+            </div>
+
+            {showDetail && (
+                <div style={{ background: 'var(--bs-tertiary-bg)', border: '1px solid var(--bs-border-color)', borderRadius: 4, padding: 12, marginBottom: 12 }}>
+                    <div className="row gx-2">
+                        <div className="col-4">
+                            <Field label={L.x_size ?? 'X (mm)'} error={errors['detail.x_size']?.[0]}>
+                                <Input type="number" step="0.001" value={form.detail.x_size}
+                                       onChange={e => setDetail('x_size', e.target.value)} />
+                            </Field>
+                        </div>
+                        <div className="col-4">
+                            <Field label={L.y_size ?? 'Y (mm)'} error={errors['detail.y_size']?.[0]}>
+                                <Input type="number" step="0.001" value={form.detail.y_size}
+                                       onChange={e => setDetail('y_size', e.target.value)} />
+                            </Field>
+                        </div>
+                        <div className="col-4">
+                            <Field label={L.z_size ?? 'Z (mm)'} error={errors['detail.z_size']?.[0]}>
+                                <Input type="number" step="0.001" value={form.detail.z_size}
+                                       onChange={e => setDetail('z_size', e.target.value)} />
+                            </Field>
+                        </div>
+                    </div>
+                    <div className="row gx-2">
+                        <div className="col-4">
+                            <Field label={L.diameter ?? 'Diamètre'} error={errors['detail.diameter']?.[0]}>
+                                <Input type="number" step="0.001" value={form.detail.diameter}
+                                       onChange={e => setDetail('diameter', e.target.value)} />
+                            </Field>
+                        </div>
+                        <div className="col-4">
+                            <Field label={L.material ?? 'Matière'} error={errors['detail.material']?.[0]}>
+                                <Input type="text" maxLength={255} value={form.detail.material}
+                                       placeholder={L.material_hint ?? 'ex. S235'}
+                                       onChange={e => setDetail('material', e.target.value)} />
+                            </Field>
+                        </div>
+                        <div className="col-4">
+                            <Field label={L.thickness ?? 'Épaisseur'} error={errors['detail.thickness']?.[0]}>
+                                <Input type="number" step="0.001" value={form.detail.thickness}
+                                       onChange={e => setDetail('thickness', e.target.value)} />
+                            </Field>
+                        </div>
+                    </div>
+                    <div className="row gx-2">
+                        <div className="col-4">
+                            <Field label={L.finishing ?? 'Finition'} error={errors['detail.finishing']?.[0]}>
+                                <Input type="text" maxLength={255} value={form.detail.finishing}
+                                       onChange={e => setDetail('finishing', e.target.value)} />
+                            </Field>
+                        </div>
+                        <div className="col-4">
+                            <Field label={L.weight ?? 'Poids'} error={errors['detail.weight']?.[0]}>
+                                <Input type="number" step="0.001" value={form.detail.weight}
+                                       onChange={e => setDetail('weight', e.target.value)} />
+                            </Field>
+                        </div>
+                        <div className="col-4">
+                            <Field label={L.bend_count ?? 'Nombre de plis'} error={errors['detail.bend_count']?.[0]}>
+                                <Input type="number" step="1" value={form.detail.bend_count}
+                                       onChange={e => setDetail('bend_count', e.target.value)} />
+                            </Field>
+                        </div>
+                    </div>
+                    <Field label={L.internal_comment ?? 'Commentaire interne'} error={errors['detail.internal_comment']?.[0]}>
+                        <textarea className="form-control form-control-sm" rows={2} value={form.detail.internal_comment}
+                                  onChange={e => setDetail('internal_comment', e.target.value)} />
+                    </Field>
+                    <Field label={L.external_comment ?? 'Commentaire externe'} error={errors['detail.external_comment']?.[0]}>
+                        <textarea className="form-control form-control-sm" rows={2} value={form.detail.external_comment}
+                                  onChange={e => setDetail('external_comment', e.target.value)} />
+                    </Field>
+                </div>
+            )}
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>{L.cancel ?? 'Annuler'}</button>
@@ -958,7 +1089,7 @@ function TaskRow({ task, canEdit, onEdit, onDelete, onDuplicate, currency, isBOM
 // SubAssembly row
 // ─────────────────────────────────────────────────────────────────────────────
 
-function SubAssemblyRow({ sa, canEdit, onEdit, onDelete, onDuplicate, currency, openUrl }) {
+function SubAssemblyRow({ sa, canEdit, onEdit, onDelete, onDuplicate, currency, openUrl, onOpenFiles }) {
     const [menuOpen, setMenuOpen] = useState(false);
     // Ad hoc = sous-ensemble sans article catalogue ; les cellules code/label
     // basculent sur sa.code / sa.label plutôt que sur l'article attaché.
@@ -998,6 +1129,14 @@ function SubAssemblyRow({ sa, canEdit, onEdit, onDelete, onDuplicate, currency, 
                             <i className="fas fa-list" />
                             {' '}({sa.task_count ?? 0}) ({sa.sub_assembly_count ?? 0})
                         </a>
+                    )}
+                    {onOpenFiles && (
+                        <button type="button"
+                                className="btn btn-outline-info btn-sm"
+                                title={L.files ?? 'Documents'}
+                                onClick={() => onOpenFiles(sa)}>
+                            <i className="fas fa-paperclip" />
+                        </button>
                     )}
                     {canEdit && (
                         <div className="dropdown" style={{ display: 'inline-block', position: 'relative' }}>
@@ -1450,7 +1589,51 @@ function MultiLevelBreadcrumb({ steps, openUrlFor }) {
 // Root component
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default function TaskManagePage({ context, endpoints, trans = {} }) {
+// ─────────────────────────────────────────────────────────────────────────────
+// GED modal — monte le FileManager pour l'alias sub-assembly
+// ─────────────────────────────────────────────────────────────────────────────
+
+const LazyFileManager = React.lazy(() => import('./files/FileManager.jsx'));
+
+function SubAssemblyFilesModal({ open, subAssembly, filesConfig, canEdit, onClose }) {
+    if (!open || !subAssembly || !filesConfig) return null;
+    const target = { alias: 'sub-assembly', id: subAssembly.id };
+    const titleLabel = subAssembly.code
+        ? `${subAssembly.code} — ${subAssembly.label ?? ''}`
+        : (subAssembly.label ?? `#${subAssembly.id}`);
+    return (
+        <div className="modal" style={{ display: 'block', background: 'rgba(0,0,0,0.5)', zIndex: 1055 }} tabIndex="-1">
+            <div className="modal-dialog modal-xl modal-dialog-scrollable">
+                <div className="modal-content">
+                    <div className="modal-header">
+                        <h5 className="modal-title">
+                            <i className="fas fa-paperclip me-2" />
+                            {L.files_of ?? 'Documents de'} {titleLabel}
+                        </h5>
+                        <button type="button" className="btn-close" onClick={onClose} />
+                    </div>
+                    <div className="modal-body">
+                        <React.Suspense fallback={<div className="text-center py-3"><i className="fas fa-spinner fa-spin" /></div>}>
+                            <LazyFileManager
+                                endpoints={filesConfig.endpoints}
+                                target={target}
+                                roles={filesConfig.roles}
+                                accept={filesConfig.accept}
+                                trans={filesConfig.trans}
+                                canEdit={canEdit}
+                            />
+                        </React.Suspense>
+                    </div>
+                    <div className="modal-footer">
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>{L.close ?? 'Fermer'}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default function TaskManagePage({ context, endpoints, trans = {}, filesConfig = null }) {
     L = trans?.ui ?? {};
     setRoutingTexts(L);
     const [line, setLine]               = useState(null);
@@ -1476,6 +1659,8 @@ export default function TaskManagePage({ context, endpoints, trans = {} }) {
     const [editingItem, setEditingItem] = useState(null);
 
     const [csvModalOpen, setCsvModalOpen]   = useState(false);
+    // GED d'un sous-ensemble : le SA cliqué, null = modal fermée.
+    const [filesSubAssembly, setFilesSubAssembly] = useState(null);
     const [nomenclatureLoading, setNomenclatureLoading] = useState(false);
 
     const canEdit = context.statu === 1 || context.idType === 'nomenclature_lines_id';
@@ -1843,7 +2028,8 @@ export default function TaskManagePage({ context, endpoints, trans = {} }) {
                                                         openUrl={openUrlFor('sub_assembly_id', sa.id)}
                                                         onEdit={s => openEdit(DRAWER.SUBASSEMBLY, s)}
                                                         onDelete={handleSubAssemblyDelete}
-                                                        onDuplicate={handleSubAssemblyDuplicate} />
+                                                        onDuplicate={handleSubAssemblyDuplicate}
+                                                        onOpenFiles={filesConfig ? (s => setFilesSubAssembly(s)) : null} />
                                     ))}
                                 </tbody>
                                 <SectionTotals items={subAssemblies} currency={currency} isSubAssembly={true} canEdit={canEdit} />
@@ -1905,6 +2091,15 @@ export default function TaskManagePage({ context, endpoints, trans = {} }) {
                 endpoint={endpoints.import_csv}
                 onImported={handleCsvImported}
                 onClose={() => setCsvModalOpen(false)}
+            />
+
+            {/* ── GED Modal (sous-ensemble) ── */}
+            <SubAssemblyFilesModal
+                open={!!filesSubAssembly}
+                subAssembly={filesSubAssembly}
+                filesConfig={filesConfig}
+                canEdit={canEdit}
+                onClose={() => setFilesSubAssembly(null)}
             />
         </div>
     );

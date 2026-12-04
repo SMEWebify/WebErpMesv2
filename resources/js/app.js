@@ -1236,8 +1236,9 @@ async function mountTaskManagePage() {
                 statu:    parseInt(element.dataset.statu ?? '0', 10),
                 currency: element.dataset.currency ?? '€',
             },
-            endpoints: parse('endpoints') ?? {},
-            trans:     parse('trans') ?? {},
+            endpoints:   parse('endpoints') ?? {},
+            trans:       parse('trans') ?? {},
+            filesConfig: parse('filesConfig') ?? null,
         })
     );
 }

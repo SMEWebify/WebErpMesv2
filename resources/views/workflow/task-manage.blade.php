@@ -43,6 +43,29 @@ if ($id_type === 'sub_assembly_id' && isset($LineInfo)) {
 @section('content')
 
 @php
+use App\Services\Files\FileKindResolver;
+use App\Services\Files\FileRole;
+use App\Services\Files\FileTranslations;
+
+// GED : endpoints + rôles + traductions injectés pour monter le FileManager
+// dans un modal React quand l'utilisateur ouvre la GED d'un sous-ensemble.
+$filesConfig = [
+    'endpoints' => [
+        'list'        => route('files.json.list'),
+        'store'       => route('files.json.store'),
+        'update'      => route('files.json.update', ['file' => '__ID__']),
+        'destroy'     => route('files.json.destroy', ['file' => '__ID__']),
+        'replace'     => route('files.json.replace', ['file' => '__ID__']),
+        'versions'    => route('files.json.versions', ['file' => '__ID__']),
+        'office_edit' => route('files.json.office-edit', ['file' => '__ID__']),
+    ],
+    'roles'  => FileRole::options(null),
+    'accept' => collect(FileKindResolver::allowedExtensions())
+        ->map(fn (string $ext) => '.' . $ext)
+        ->implode(','),
+    'trans'  => FileTranslations::all(),
+];
+
 $endpoints = [
     'initial_data'          => route('task.manage.json.initial',      [$id_type, $id_page, $id_line]),
     'select_data'           => route('task.manage.json.select-data',  [$id_type, $id_page, $id_line]),
@@ -76,6 +99,7 @@ $endpoints = [
   data-currency="{{ $Factory->curency ?? '€' }}"
   data-endpoints="{{ json_encode($endpoints) }}"
   data-trans="{{ json_encode(['ui' => __('production_ui')]) }}"
+  data-files-config="{{ json_encode($filesConfig) }}"
 ></div>
 
 @stop
