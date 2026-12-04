@@ -3,12 +3,83 @@
 namespace App\Services;
 
 use Illuminate\Support\Number;
+use App\Models\Planning\SubAssembly;
+use App\Models\Planning\Task;
 use App\Models\Workflow\Orders;
+use App\Services\Planning\SubAssemblyTree;
 
 class OrderBusinessBalanceService
 {
     // typ_move = 2 : stock allocation to a task (consumption)
     private const STOCK_MOVE_CONSUMPTION = 2;
+
+    /**
+     * Toutes les tâches (ligne + sous-ensembles descendants) de la commande,
+     * groupées par id de ligne racine. Préchargées en 3 requêtes constantes :
+     *   1. descendantIds (CTE récursive)
+     *   2. SubAssemblies (pour mapper chaque SA à sa ligne racine)
+     *   3. Task::whereIn(order_lines_id) OR whereIn(sub_assembly_id)
+     * avec eager-load service / purchaseLines / StockMove.
+     *
+     * Avant Phase 7, la lecture passait par `$line->task` (relation hasMany
+     * order_lines_id) et ignorait toutes les tâches rangées sous un
+     * sous-ensemble — heures et coûts du bilan étaient sous-estimés dès qu'une
+     * commande utilisait un sous-ensemble.
+     *
+     * @return array<int, \Illuminate\Support\Collection<int, Task>>
+     */
+    private function tasksByOrderLine(Orders $order): array
+    {
+        $lineIds = $order->orderLines()->pluck('id')->map(fn ($x) => (int) $x)->all();
+        if (empty($lineIds)) {
+            return [];
+        }
+
+        $descendantIds = app(SubAssemblyTree::class)->descendantIds('order_lines_id', $lineIds);
+
+        // Chaque SA → ligne racine (remonte la chaîne sub_assembly_id).
+        $rootLineBySaId = [];
+        if (!empty($descendantIds)) {
+            $saById = SubAssembly::whereIn('id', $descendantIds)
+                ->get(['id', 'sub_assembly_id', 'order_lines_id'])
+                ->keyBy('id');
+            foreach ($saById as $sa) {
+                $current = $sa;
+                $depth = 0;
+                while ($current !== null && $depth++ < 50) {
+                    if ($current->order_lines_id) {
+                        $rootLineBySaId[$sa->id] = (int) $current->order_lines_id;
+                        break;
+                    }
+                    $current = $saById->get($current->sub_assembly_id);
+                }
+            }
+        }
+
+        $query = Task::with([
+            'service',
+            'purchaseLines',
+            'StockMove' => fn ($q) => $q->where('typ_move', self::STOCK_MOVE_CONSUMPTION),
+        ])->where(function ($q) use ($lineIds, $descendantIds) {
+            $q->whereIn('order_lines_id', $lineIds);
+            if (!empty($descendantIds)) {
+                $q->orWhereIn('sub_assembly_id', $descendantIds);
+            }
+        });
+
+        $tasksByLine = [];
+        foreach ($query->get() as $task) {
+            $lineId = $task->order_lines_id
+                ? (int) $task->order_lines_id
+                : ($rootLineBySaId[(int) $task->sub_assembly_id] ?? null);
+            if ($lineId === null) {
+                continue; // chaîne cassée : on ignore plutôt que de fausser la somme
+            }
+            $tasksByLine[$lineId] ??= collect();
+            $tasksByLine[$lineId]->push($task);
+        }
+        return $tasksByLine;
+    }
 
     /**
      * Get the business balance for the given order, grouped by service.
@@ -20,15 +91,13 @@ class OrderBusinessBalanceService
      *   - realized_stock_cost                          → stock consumed (typ_move=2, qty × component_price)
      *   - realized_price                               → invoiced amount (prorated by task price share)
      *   - difference_hours / difference_cost           → planned − (labour + purchases + stock)
+     *
+     * Sous-ensembles multi-niveau inclus depuis Phase 7 (tasksByOrderLine).
      */
     public function getBusinessBalance(Orders $order): array
     {
-        $orderLines = $order->orderLines()->with([
-            'task.service',
-            'task.purchaseLines',
-            'task.StockMove' => fn ($q) => $q->where('typ_move', self::STOCK_MOVE_CONSUMPTION),
-            'invoiceLines',
-        ])->get();
+        $orderLines = $order->orderLines()->with(['invoiceLines'])->get();
+        $tasksByLine = $this->tasksByOrderLine($order);
 
         $businessBalance = [];
 
@@ -37,7 +106,7 @@ class OrderBusinessBalanceService
         $lineTotalTaskPrice   = [];
 
         foreach ($orderLines as $line) {
-            foreach ($line->task as $task) {
+            foreach ($tasksByLine[(int) $line->id] ?? collect() as $task) {
                 $service = $task->service;
                 $svcName = $service ? $service->label : 'Service non défini';
 
@@ -195,14 +264,30 @@ class OrderBusinessBalanceService
     /**
      * Return a flat list of all stock consumptions (typ_move=2) for the order,
      * enriched with service name and task label for display in the detail card.
+     * Sous-ensembles multi-niveau inclus (tasksByOrderLine).
      */
     public function getStockConsumptionDetails(Orders $order): array
     {
-        $orderLines = $order->orderLines()->with([
-            'task.service',
-            'task.StockMove' => fn ($q) => $q->where('typ_move', self::STOCK_MOVE_CONSUMPTION)
+        $orderLines  = $order->orderLines()->get();
+        $tasksByLine = $this->tasksByOrderLine($order);
+
+        // Les relations StockMove deja chargees par tasksByOrderLine n'ont pas
+        // de StockLocationProducts : on le charge en lot sur toutes les tasks.
+        $allTaskIds = collect($tasksByLine)->flatten(1)->pluck('id')->filter()->all();
+        if (!empty($allTaskIds)) {
+            Task::whereIn('id', $allTaskIds)->with([
+                'StockMove' => fn ($q) => $q->where('typ_move', self::STOCK_MOVE_CONSUMPTION)
                                              ->with('StockLocationProducts.Product'),
-        ])->get();
+            ])->get()->each(function (Task $fresh) use ($tasksByLine) {
+                // Rebind la relation StockMove enrichie sur l'instance deja groupee.
+                foreach ($tasksByLine as $tasks) {
+                    $same = $tasks->firstWhere('id', $fresh->id);
+                    if ($same) {
+                        $same->setRelation('StockMove', $fresh->getRelation('StockMove'));
+                    }
+                }
+            });
+        }
 
         $factory  = app('Factory');
         $currency = $factory->curency ?? 'EUR';
@@ -211,7 +296,7 @@ class OrderBusinessBalanceService
         $rows = [];
 
         foreach ($orderLines as $line) {
-            foreach ($line->task as $task) {
+            foreach ($tasksByLine[(int) $line->id] ?? collect() as $task) {
                 $svcName = $task->service ? $task->service->label : 'Service non défini';
 
                 foreach ($task->StockMove as $move) {

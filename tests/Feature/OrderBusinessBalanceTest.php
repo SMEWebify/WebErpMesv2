@@ -3,9 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Accounting\AccountingVat;
+use App\Models\Methods\MethodsServices;
+use App\Models\Planning\SubAssembly;
+use App\Models\Planning\Task;
 use App\Models\User;
 use App\Models\Workflow\OrderLines;
 use App\Models\Workflow\Orders;
+use App\Services\OrderBusinessBalanceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Number;
 use Tests\TestCase;
@@ -43,5 +47,57 @@ class OrderBusinessBalanceTest extends TestCase
         $this->assertSame($money(1200), $values[__('general_content.amount_trans_key')]);
         $this->assertSame($money(1000), $values[html_entity_decode(__('general_content.forecast_margin_trans_key'))]);
         $this->assertSame($money(1000), $values[html_entity_decode(__('general_content.current_margin_trans_key'))]);
+    }
+
+    /**
+     * Phase 7 : le bilan doit sommer aussi les tâches rangées sous un
+     * sous-ensemble (directement rattaché à la ligne) ou un sous-sous-ensemble.
+     */
+    public function test_business_balance_includes_tasks_from_nested_sub_assemblies(): void
+    {
+        $order = Orders::factory()->create(['statu' => 1, 'type' => 1]);
+        $line  = OrderLines::factory()->create([
+            'orders_id' => $order->id, 'qty' => 1, 'selling_price' => 0, 'discount' => 0,
+        ]);
+        $service = MethodsServices::factory()->create(['label' => 'SVC-TEST']);
+
+        // Convention héritée : sous-ensemble racine porte order_lines_id,
+        // les enfants ne portent que sub_assembly_id.
+        $sa  = SubAssembly::create([
+            'ordre' => 10, 'order_lines_id' => $line->id, 'label' => 'A',
+            'qty' => 1, 'unit_price' => 0,
+        ]);
+        $sa2 = SubAssembly::create([
+            'ordre' => 10, 'sub_assembly_id' => $sa->id, 'label' => 'A1',
+            'qty' => 1, 'unit_price' => 0,
+        ]);
+
+        // Trois tâches : une directement sur la ligne, une sur SA, une sur SA2.
+        Task::create([
+            'label' => 'Op directe', 'ordre' => 10, 'type' => 1,
+            'order_lines_id' => $line->id, 'methods_services_id' => $service->id,
+            'seting_time' => 1, 'unit_time' => 2, 'unit_cost' => 10, 'unit_price' => 15,
+            'qty' => 1,
+        ]);
+        Task::create([
+            'label' => 'Op SA', 'ordre' => 10, 'type' => 1,
+            'sub_assembly_id' => $sa->id, 'methods_services_id' => $service->id,
+            'seting_time' => 0, 'unit_time' => 3, 'unit_cost' => 20, 'unit_price' => 30,
+            'qty' => 1,
+        ]);
+        Task::create([
+            'label' => 'Op SA2', 'ordre' => 10, 'type' => 1,
+            'sub_assembly_id' => $sa2->id, 'methods_services_id' => $service->id,
+            'seting_time' => 0, 'unit_time' => 4, 'unit_cost' => 5, 'unit_price' => 7,
+            'qty' => 1,
+        ]);
+
+        $balance = (new OrderBusinessBalanceService())->getBusinessBalance($order->fresh());
+        $svc = $balance['SVC-TEST'];
+
+        // Les trois tâches doivent remonter dans le bilan : si une seule
+        // (directe) remontait, total_cost = 10 et pas 10+20+5 = 35.
+        $this->assertEqualsWithDelta(35, $svc['total_cost'], 0.01);
+        $this->assertEqualsWithDelta(52, $svc['total_price'], 0.01);
     }
 }
