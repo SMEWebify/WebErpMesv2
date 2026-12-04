@@ -2,6 +2,27 @@
 
 @section('title', __('general_content.tasks_trans_key') .''. $Document->code .' - #'. $LineInfo->id .' '. $LineInfo->label  )
 
+@php
+// Bouton « Retour » : lien direct vers la racine documentaire, pas un back
+// navigateur. Depuis un sous-ensemble à N niveaux, le history.back ramenait
+// au parent intermédiaire alors que l'utilisateur attend le devis / commande.
+$backUrl = match ($id_type) {
+    'quote_lines_id', 'sub_assembly_id' => route('quotes.show', ['id' => $Document->id]) . '#Lines',
+    'order_lines_id'                    => route('orders.show', ['id' => $Document->id]) . '#Lines',
+    'products_id'                       => route('products.show', ['id' => $Document->id]),
+    default                             => url()->previous(),
+};
+// `sub_assembly_id` peut descendre d'une commande, d'un article ou d'un
+// modèle : on affine quand on a l'info sur le LineInfo.
+if ($id_type === 'sub_assembly_id' && isset($LineInfo)) {
+    if ($LineInfo->order_lines_id || ($LineInfo->OrderLines ?? null)) {
+        $backUrl = route('orders.show', ['id' => $Document->id]) . '#Lines';
+    } elseif ($LineInfo->products_id) {
+        $backUrl = route('products.show', ['id' => $Document->id]);
+    }
+}
+@endphp
+
 @section('content_header')
 
 <div class="row mb-2">
@@ -10,7 +31,7 @@
   </div>
   <div class="col-sm-6">
       <ol class="breadcrumb float-sm-end">
-          <li class="breadcrumb-item"><a href="{{ url()->previous() }}#Lines">{{ __('general_content.back_trans_key') }}</a></li>
+          <li class="breadcrumb-item"><a href="{{ $backUrl }}">{{ __('general_content.back_trans_key') }}</a></li>
       </ol>
   </div>
 </div>

@@ -18,6 +18,7 @@ use App\Models\Products\Products;
 use App\Models\Workflow\QuoteLines;
 use App\Models\Workflow\QuoteLineDetails;
 use App\Models\Planning\SubAssembly;
+use App\Models\Planning\SubAssemblyDetail;
 use App\Models\Planning\Task;
 use App\Models\Planning\TaskDependency;
 use App\Services\Planning\SubAssemblyTree;
@@ -696,7 +697,8 @@ class QuoteController extends Controller
 
         foreach ($subAssembliesData as $saData) {
             $saPayload = collect($saData)->only([
-                'ordre', 'child_id', 'code', 'label', 'qty', 'unit_cost', 'unit_price', 'origin',
+                'ordre', 'child_id', 'code', 'label', 'ind', 'equipment_tag',
+                'qty', 'unit_cost', 'unit_price', 'origin',
             ])->all();
 
             // Résolution child_id par child_code : un article existant dans le
@@ -735,6 +737,21 @@ class QuoteController extends Controller
             }
 
             $submittedIds[] = $sa->id;
+
+            // Détail technique (cotes, matière, plans, commentaires…). Même sémantique
+            // que QuoteLineDetails sur une ligne : absent = inchangé, présent = upsert.
+            if (\array_key_exists('detail', $saData) && is_array($saData['detail'])) {
+                SubAssemblyDetail::updateOrCreate(
+                    ['sub_assemblies_id' => $sa->id],
+                    collect($saData['detail'])->only([
+                        'x_size', 'y_size', 'z_size', 'x_oversize', 'y_oversize', 'z_oversize',
+                        'diameter', 'diameter_oversize', 'material', 'thickness', 'finishing',
+                        'weight', 'bend_count', 'material_loss_rate',
+                        'cad_file', 'cam_file', 'cad_file_path', 'cam_file_path', 'picture',
+                        'internal_comment', 'external_comment', 'custom_requirements',
+                    ])->all()
+                );
+            }
 
             if (\array_key_exists('tasks', $saData) && is_array($saData['tasks'])) {
                 $this->syncTasks($sa, $saData['tasks']);

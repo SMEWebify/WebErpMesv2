@@ -10,6 +10,7 @@ use App\Models\Methods\MethodsStandardTask;
 use App\Models\Methods\MethodsTools;
 use App\Models\Methods\MethodsUnits;
 use App\Models\Planning\SubAssembly;
+use App\Models\Planning\SubAssemblyDetail;
 use App\Models\Planning\Status;
 use App\Models\Planning\Task;
 use App\Models\Products\Products;
@@ -158,31 +159,120 @@ class TaskManageApiController extends Controller
     }
 
     /**
-     * $childrenCounts : table id => nombre d'enfants, fournie en lot par
-     * initialDataJson / treeJson pour éviter N+1 ; null = une seule requête
-     * d'existence est faite ici (acceptable pour un update unitaire).
+     * $childrenCounts / $taskCounts : tables id => compteurs, fournies en lot par
+     * initialDataJson / treeJson pour éviter N+1 ; null = requêtes unitaires
+     * d'existence / comptage (acceptable pour une création / mise à jour).
      */
-    private function formatSubAssembly(SubAssembly $sa, ?array $childrenCounts = null): array
+    private function formatSubAssembly(SubAssembly $sa, ?array $childrenCounts = null, ?array $taskCounts = null): array
     {
-        $hasChildren = $childrenCounts !== null
-            ? (($childrenCounts[$sa->id] ?? 0) > 0)
-            : SubAssembly::where('sub_assembly_id', $sa->id)->exists();
+        $subCount  = $childrenCounts !== null
+            ? (int) ($childrenCounts[$sa->id] ?? 0)
+            : SubAssembly::where('sub_assembly_id', $sa->id)->count();
+        $taskCount = $taskCounts !== null
+            ? (int) ($taskCounts[$sa->id] ?? 0)
+            : Task::where('sub_assembly_id', $sa->id)->count();
+
+        // Détails techniques (symétrique de QuoteLineDetails) : seulement si saisis,
+        // null sinon — un front qui n'en a pas besoin ignore simplement le champ.
+        $detail = $sa->relationLoaded('Detail') ? $sa->Detail : $sa->Detail()->first();
 
         return [
             'id'        => $sa->id,
             'ordre'     => $sa->ordre,
             'code'      => $sa->code,
             'label'     => $sa->label,
+            'ind'       => $sa->ind,
+            'equipment_tag' => $sa->equipment_tag,
             'child_id'  => $sa->child_id,
             'child'     => $sa->Child
                 ? ['id' => $sa->Child->id, 'code' => $sa->Child->code, 'label' => $sa->Child->label, 'drawing_file' => $sa->Child->drawing_file ?? null]
                 : null,
-            'qty'          => (float) $sa->qty,
-            'unit_cost'    => $sa->unit_cost !== null ? (float) $sa->unit_cost : null,
-            'unit_price'   => (float) $sa->unit_price,
-            'origin'       => $sa->origin,
-            'has_children' => $hasChildren,
+            'qty'                 => (float) $sa->qty,
+            'unit_cost'           => $sa->unit_cost !== null ? (float) $sa->unit_cost : null,
+            'unit_price'          => (float) $sa->unit_price,
+            'origin'              => $sa->origin,
+            'has_children'        => $subCount > 0,
+            'sub_assembly_count'  => $subCount,
+            'task_count'          => $taskCount,
+            'detail'              => $detail ? [
+                'x_size'              => $detail->x_size !== null ? (float) $detail->x_size : null,
+                'y_size'              => $detail->y_size !== null ? (float) $detail->y_size : null,
+                'z_size'              => $detail->z_size !== null ? (float) $detail->z_size : null,
+                'x_oversize'          => $detail->x_oversize !== null ? (float) $detail->x_oversize : null,
+                'y_oversize'          => $detail->y_oversize !== null ? (float) $detail->y_oversize : null,
+                'z_oversize'          => $detail->z_oversize !== null ? (float) $detail->z_oversize : null,
+                'diameter'            => $detail->diameter !== null ? (float) $detail->diameter : null,
+                'diameter_oversize'   => $detail->diameter_oversize !== null ? (float) $detail->diameter_oversize : null,
+                'material'            => $detail->material,
+                'thickness'           => $detail->thickness !== null ? (float) $detail->thickness : null,
+                'finishing'           => $detail->finishing,
+                'weight'              => $detail->weight !== null ? (float) $detail->weight : null,
+                'bend_count'          => $detail->bend_count !== null ? (int) $detail->bend_count : null,
+                'material_loss_rate'  => $detail->material_loss_rate !== null ? (float) $detail->material_loss_rate : null,
+                'cad_file'            => $detail->cad_file,
+                'cam_file'            => $detail->cam_file,
+                'cad_file_path'       => $detail->cad_file_path,
+                'cam_file_path'       => $detail->cam_file_path,
+                'picture'             => $detail->picture,
+                'internal_comment'    => $detail->internal_comment,
+                'external_comment'    => $detail->external_comment,
+                'custom_requirements' => $detail->custom_requirements,
+            ] : null,
         ];
+    }
+
+    /**
+     * Règles de validation du détail technique d'un sous-ensemble, identiques
+     * dans store et update. Préfixées par `prefix.` pour s'insérer dans la
+     * validation parente sans duplication.
+     */
+    private function subAssemblyDetailRules(string $prefix = 'detail'): array
+    {
+        return [
+            $prefix                        => 'nullable|array',
+            $prefix.'.x_size'              => 'nullable|numeric',
+            $prefix.'.y_size'              => 'nullable|numeric',
+            $prefix.'.z_size'              => 'nullable|numeric',
+            $prefix.'.x_oversize'          => 'nullable|numeric',
+            $prefix.'.y_oversize'          => 'nullable|numeric',
+            $prefix.'.z_oversize'          => 'nullable|numeric',
+            $prefix.'.diameter'            => 'nullable|numeric',
+            $prefix.'.diameter_oversize'   => 'nullable|numeric',
+            $prefix.'.material'            => 'nullable|string|max:255',
+            $prefix.'.thickness'           => 'nullable|numeric',
+            $prefix.'.finishing'           => 'nullable|string|max:255',
+            $prefix.'.weight'              => 'nullable|numeric',
+            $prefix.'.bend_count'          => 'nullable|integer',
+            $prefix.'.material_loss_rate'  => 'nullable|numeric',
+            $prefix.'.cad_file'            => 'nullable|string|max:255',
+            $prefix.'.cam_file'            => 'nullable|string|max:255',
+            $prefix.'.cad_file_path'       => 'nullable|string|max:255',
+            $prefix.'.cam_file_path'       => 'nullable|string|max:255',
+            $prefix.'.internal_comment'    => 'nullable|string',
+            $prefix.'.external_comment'    => 'nullable|string',
+            $prefix.'.custom_requirements' => 'nullable|array',
+        ];
+    }
+
+    /**
+     * Upsert idempotent du détail d'un sous-ensemble : null = ne touche à rien,
+     * tableau (même vide) = enregistre / écrase. Utilisé par store et update.
+     */
+    private function syncSubAssemblyDetail(SubAssembly $sa, ?array $detailData): void
+    {
+        if ($detailData === null) {
+            return;
+        }
+        SubAssemblyDetail::updateOrCreate(
+            ['sub_assemblies_id' => $sa->id],
+            collect($detailData)->only([
+                'x_size', 'y_size', 'z_size', 'x_oversize', 'y_oversize', 'z_oversize',
+                'diameter', 'diameter_oversize', 'material', 'thickness', 'finishing',
+                'weight', 'bend_count', 'material_loss_rate',
+                'cad_file', 'cam_file', 'cad_file_path', 'cam_file_path', 'picture',
+                'internal_comment', 'external_comment', 'custom_requirements',
+            ])->all()
+        );
     }
 
     private function formatStandardTask(\App\Models\Methods\MethodsStandardTask $task, string $currency): array
@@ -299,9 +389,16 @@ class TaskManageApiController extends Controller
 
             $technicalCutData = $techCut->map(fn($t) => $this->formatTask($t, $currency))->values();
             $bomData          = $bom->map(fn($t) => $this->formatTask($t, $currency))->values();
-            // Comptage en une requête : évite N+1 sur has_children pour la page courante.
-            $childrenCounts = $this->tree->childrenCountFor($subAssemblies->pluck('id')->all());
-            $subAssembliesData = $subAssemblies->map(fn($sa) => $this->formatSubAssembly($sa, $childrenCounts))->values();
+            // Compteurs en 2 requêtes, pas une par ligne : enfants directs + tasks
+            // (pour l'affichage « (n) (n) » aligné sur le pattern des lignes de devis).
+            $subIds         = $subAssemblies->pluck('id')->all();
+            $childrenCounts = $this->tree->childrenCountFor($subIds);
+            $taskCounts     = empty($subIds) ? [] : Task::whereIn('sub_assembly_id', $subIds)
+                ->selectRaw('sub_assembly_id, COUNT(*) as c')
+                ->groupBy('sub_assembly_id')
+                ->pluck('c', 'sub_assembly_id')
+                ->all();
+            $subAssembliesData = $subAssemblies->map(fn($sa) => $this->formatSubAssembly($sa, $childrenCounts, $taskCounts))->values();
 
             if (in_array($idType, ['quote_lines_id', 'order_lines_id', 'products_id', 'sub_assembly_id'], true)) {
                 $dependencies = $this->routingLinks(DependencyGraph::fromTasks($techCut));
@@ -321,7 +418,7 @@ class TaskManageApiController extends Controller
             ],
             'sub_assemblies' => $subAssembliesData,
             'dependencies'   => $dependencies,
-            'breadcrumb'     => $this->buildBreadcrumb($idType, $idLine),
+            'breadcrumb'     => $this->buildBreadcrumb($idType, $idPage, $idLine),
         ]);
     }
 
@@ -373,9 +470,16 @@ class TaskManageApiController extends Controller
             ->groupBy('sub_assembly_id');
 
         $counts = $childrenByParent->map->count()->all();
+        // Comptages des tâches pour tout l'arbre d'un coup (évite N+1 sur gros arbres).
+        $allIds     = $allNodes->keys()->all();
+        $taskCounts = empty($allIds) ? [] : Task::whereIn('sub_assembly_id', $allIds)
+            ->selectRaw('sub_assembly_id, COUNT(*) as c')
+            ->groupBy('sub_assembly_id')
+            ->pluck('c', 'sub_assembly_id')
+            ->all();
 
-        $buildNode = function (SubAssembly $sa) use (&$buildNode, $childrenByParent, $counts) {
-            $node = $this->formatSubAssembly($sa, $counts);
+        $buildNode = function (SubAssembly $sa) use (&$buildNode, $childrenByParent, $counts, $taskCounts) {
+            $node = $this->formatSubAssembly($sa, $counts, $taskCounts);
             $node['children'] = ($childrenByParent[$sa->id] ?? collect())
                 ->map(fn ($child) => $buildNode($child))
                 ->values()
@@ -918,21 +1022,25 @@ class TaskManageApiController extends Controller
         //   - article catalogue : `child_id` renseigné (comportement historique) ;
         //   - ad hoc : `child_id` null, `label` obligatoire (import Radquote / Nest4Quote,
         //     saisie manuelle d'un sous-ensemble propre à la commande).
-        $validated = $request->validate([
-            'ordre'      => 'required|numeric|gt:0',
-            'child_id'   => 'nullable|exists:products,id',
-            'code'       => 'nullable|string|max:50',
-            'label'      => 'nullable|string|max:255|required_without:child_id',
-            'qty'        => 'required|numeric|min:0',
-            'unit_cost'  => 'nullable|numeric|min:0',
-            'unit_price' => 'required|numeric|min:0',
-            'origin'     => 'nullable|string|max:2',
-        ]);
+        $validated = $request->validate(array_merge([
+            'ordre'         => 'required|numeric|gt:0',
+            'child_id'      => 'nullable|exists:products,id',
+            'code'          => 'nullable|string|max:50',
+            'label'         => 'nullable|string|max:255|required_without:child_id',
+            'ind'           => 'nullable|string|max:50',
+            'equipment_tag' => 'nullable',
+            'qty'           => 'required|numeric|min:0',
+            'unit_cost'     => 'nullable|numeric|min:0',
+            'unit_price'    => 'required|numeric|min:0',
+            'origin'        => 'nullable|string|max:2',
+        ], $this->subAssemblyDetailRules()));
 
         // Convention héritée : seule la racine porte la clé document, les enfants
         // ne portent que sub_assembly_id. array_merge([idType => idLine]) applique
         // naturellement les deux cas (quote_lines_id / order_lines_id / products_id
         // pour une racine, sub_assembly_id pour un enfant).
+        $detailData = $validated['detail'] ?? null;
+        unset($validated['detail']);
         $saData = $idType === 'generic' ? $validated : array_merge($validated, [$idType => $idLine]);
         $saData['origin'] = $saData['origin'] ?? '0';
 
@@ -947,7 +1055,8 @@ class TaskManageApiController extends Controller
         }
 
         $sa = SubAssembly::create($saData);
-        $sa->load('Child');
+        $this->syncSubAssemblyDetail($sa, $detailData);
+        $sa->load(['Child', 'Detail']);
 
         return response()->json(['sub_assembly' => $this->formatSubAssembly($sa)], 201);
     }
@@ -963,21 +1072,27 @@ class TaskManageApiController extends Controller
         $sa = SubAssembly::findOrFail($id);
         $this->abortUnlessCanEditSubAssembly($sa);
 
-        $validated = $request->validate([
-            'ordre'      => 'required|numeric|gt:0',
-            'child_id'   => 'nullable|exists:products,id',
-            'code'       => 'nullable|string|max:50',
-            'label'      => 'nullable|string|max:255|required_without:child_id',
-            'qty'        => 'required|numeric|min:0',
-            'unit_cost'  => 'nullable|numeric|min:0',
-            'unit_price' => 'required|numeric|min:0',
+        $validated = $request->validate(array_merge([
+            'ordre'         => 'required|numeric|gt:0',
+            'child_id'      => 'nullable|exists:products,id',
+            'code'          => 'nullable|string|max:50',
+            'label'         => 'nullable|string|max:255|required_without:child_id',
+            'ind'           => 'nullable|string|max:50',
+            'equipment_tag' => 'nullable',
+            'qty'           => 'required|numeric|min:0',
+            'unit_cost'     => 'nullable|numeric|min:0',
+            'unit_price'    => 'required|numeric|min:0',
             // `origin` et le parent (sub_assembly_id / clé document) ne se changent pas
             // par cet endpoint : respecte l'invariant « origine figée », évite un
             // reparentage sauvage qui exigerait un contrôle anti-cycle.
-        ]);
+        ], $this->subAssemblyDetailRules()));
+
+        $detailData = $validated['detail'] ?? null;
+        unset($validated['detail']);
 
         $sa->update($validated);
-        $sa->load('Child');
+        $this->syncSubAssemblyDetail($sa, $detailData);
+        $sa->load(['Child', 'Detail']);
 
         return response()->json(['sub_assembly' => $this->formatSubAssembly($sa)]);
     }
@@ -1255,60 +1370,109 @@ class TaskManageApiController extends Controller
     /**
      * Fil d'ariane pour le drill-down multi-niveau.
      *
-     * Vide pour tout contexte racine (quote_lines_id / order_lines_id / products_id /
-     * nomenclature_lines_id / generic) : la ligne courante est déjà nommée par le
-     * titre, afficher un breadcrumb d'un seul élément ferait du bruit visuel.
+     * Vide pour les contextes où un fil d'ariane n'a pas de sens (nomenclature
+     * standard, generic). Sinon : liste ordonnée document racine → ligne →
+     * ancêtres → courant. Depuis une racine (quote_lines_id / order_lines_id /
+     * products_id), on renvoie au moins une entrée : le lien vers le document
+     * parent (devis / commande / article), que l'écran ne proposait nulle
+     * part ailleurs.
      *
-     * Renvoie une liste ordonnée racine → courant seulement en contexte
-     * `sub_assembly_id`, où la navigation a descendu la hiérarchie. `page_id`
-     * est omis : constant pour toute la page, remplacé côté React par
-     * `context.idPage` lors de la construction de l'URL.
+     * `page_id` est omis sur les entrées `sub_assembly_id` : constant pour
+     * toute la page, remplacé côté React par `context.idPage` via le template
+     * d'URL. Les entrées documentaires (type racine) portent leur URL en dur.
      */
-    private function buildBreadcrumb(string $idType, string|int $idLine): array
+    private function buildBreadcrumb(string $idType, string|int $idPage, string|int $idLine): array
     {
-        if ($idType !== 'sub_assembly_id') {
+        if (!in_array($idType, ['quote_lines_id', 'order_lines_id', 'products_id', 'sub_assembly_id'], true)) {
             return [];
         }
 
-        // Remontée descendant → racine documentaire (voir ProductCatalogAccess).
+        // 1. Remontée de la chaîne sub_assembly_id → ancêtres sous-ensembles, puis racine documentaire.
         $chain = [];
-        $current = SubAssembly::find($idLine);
-        $depth = 0;
-
-        while ($current !== null && $depth++ < SubAssemblyTree::MAX_DEPTH + 1) {
-            $chain[] = [
-                'type'       => 'sub_assembly_id',
-                'line_id'    => (int) $current->id,
-                'label'      => $current->label ?? $current->Child?->label ?? ('#' . $current->id),
-                'code'       => $current->code ?? $current->Child?->code,
-                'is_current' => (int) $current->id === (int) $idLine,
-            ];
-
-            if ($current->quote_lines_id || $current->order_lines_id || $current->products_id) {
-                $rootType = $current->quote_lines_id !== null ? 'quote_lines_id'
-                    : ($current->order_lines_id !== null ? 'order_lines_id' : 'products_id');
-                $rootLineId = (int) ($current->quote_lines_id ?? $current->order_lines_id ?? $current->products_id);
-
-                $rootModel = match ($rootType) {
-                    'quote_lines_id' => QuoteLines::find($rootLineId),
-                    'order_lines_id' => OrderLines::find($rootLineId),
-                    'products_id'    => Products::find($rootLineId),
-                };
-                $rootLabel = $rootModel?->label ?? $rootModel?->code ?? ('#' . $rootLineId);
-
+        if ($idType === 'sub_assembly_id') {
+            $current = SubAssembly::find($idLine);
+            $depth = 0;
+            while ($current !== null && $depth++ < SubAssemblyTree::MAX_DEPTH + 1) {
                 $chain[] = [
-                    'type'       => $rootType,
-                    'line_id'    => $rootLineId,
-                    'label'      => $rootLabel,
-                    'code'       => $rootModel?->code ?? null,
-                    'is_current' => false,
+                    'type'       => 'sub_assembly_id',
+                    'line_id'    => (int) $current->id,
+                    'label'      => $current->label ?? $current->Child?->label ?? ('#' . $current->id),
+                    'code'       => $current->code ?? $current->Child?->code,
+                    'is_current' => (int) $current->id === (int) $idLine,
                 ];
-                break;
+                if ($current->quote_lines_id || $current->order_lines_id || $current->products_id) {
+                    $rootType = $current->quote_lines_id !== null ? 'quote_lines_id'
+                        : ($current->order_lines_id !== null ? 'order_lines_id' : 'products_id');
+                    $rootLineId = (int) ($current->quote_lines_id ?? $current->order_lines_id ?? $current->products_id);
+                    $chain[] = $this->rootLineBreadcrumbStep($rootType, $rootLineId, false);
+                    break;
+                }
+                $current = $current->sub_assembly_id ? SubAssembly::find($current->sub_assembly_id) : null;
             }
-
-            $current = $current->sub_assembly_id ? SubAssembly::find($current->sub_assembly_id) : null;
+        } else {
+            // Contexte racine direct : la ligne elle-même est l'étape courante.
+            $chain[] = $this->rootLineBreadcrumbStep($idType, (int) $idLine, true);
         }
 
-        return array_reverse($chain);
+        // 2. Ajouter en tête l'entrée du document parent (devis / commande / article) :
+        //    sans elle, aucun lien de retour dans le breadcrumb.
+        $chain[] = $this->documentRootBreadcrumbStep($idType, $idPage);
+
+        return array_reverse(array_filter($chain));
+    }
+
+    /** Entrée breadcrumb pour une ligne (QuoteLines / OrderLines / Products). */
+    private function rootLineBreadcrumbStep(string $rootType, int $rootLineId, bool $isCurrent): ?array
+    {
+        $model = match ($rootType) {
+            'quote_lines_id' => QuoteLines::find($rootLineId),
+            'order_lines_id' => OrderLines::find($rootLineId),
+            'products_id'    => Products::find($rootLineId),
+            default          => null,
+        };
+        if ($model === null) {
+            return null;
+        }
+        return [
+            'type'       => $rootType,
+            'line_id'    => $rootLineId,
+            'label'      => $model->label ?? $model->code ?? ('#' . $rootLineId),
+            'code'       => $model->code ?? null,
+            'is_current' => $isCurrent,
+        ];
+    }
+
+    /**
+     * Entrée breadcrumb pour le document parent (devis / commande / article) :
+     * porte son URL finale en dur, le front n'a rien à substituer puisque ce
+     * n'est pas un écran task.manage.
+     */
+    private function documentRootBreadcrumbStep(string $idType, string|int $idPage): ?array
+    {
+        [$routeName, $model] = match ($idType) {
+            'quote_lines_id', 'sub_assembly_id' => ['quotes.show', \App\Models\Workflow\Quotes::find($idPage)],
+            'order_lines_id' => ['orders.show', \App\Models\Workflow\Orders::find($idPage)],
+            'products_id'    => ['products.show', Products::find($idPage)],
+            default          => [null, null],
+        };
+        // sub_assembly_id peut descendre d'une commande ou d'un article : on affine.
+        if ($idType === 'sub_assembly_id' && $model === null) {
+            $model = \App\Models\Workflow\Orders::find($idPage);
+            if ($model !== null) { $routeName = 'orders.show'; }
+            else {
+                $model = Products::find($idPage);
+                if ($model !== null) { $routeName = 'products.show'; }
+            }
+        }
+        if ($routeName === null || $model === null) {
+            return null;
+        }
+        return [
+            'type'       => 'document',
+            'url'        => route($routeName, ['id' => $model->id]) . ($routeName === 'products.show' ? '' : '#Lines'),
+            'label'      => $model->code ?? ('#' . $model->id),
+            'code'       => null,
+            'is_current' => false,
+        ];
     }
 }

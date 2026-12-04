@@ -2,6 +2,7 @@
 
 namespace App\Models\Planning;
 
+use App\Models\Concerns\HasEquipmentTags;
 use App\Models\Products\Products;
 use App\Models\Workflow\OrderLines;
 use App\Models\Workflow\QuoteLines;
@@ -12,10 +13,11 @@ use Illuminate\Database\Eloquent\Builder;
 
 class SubAssembly extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, HasEquipmentTags;
 
 
-    // Fillable attributes for mass assignment
+    // Fillable attributes for mass assignment. `equipment_tag` est fourni par
+    // le trait HasEquipmentTags (initializeHasEquipmentTags).
     protected $fillable= ['ordre',
                             'quote_lines_id',
                             'order_lines_id',
@@ -24,10 +26,16 @@ class SubAssembly extends Model
                             'child_id',
                             'code',
                             'label',
+                            'ind',
                             'qty',
                             'unit_cost',
                             'unit_price',
                             'origin'];
+
+    public function Detail()
+    {
+        return $this->hasOne(SubAssemblyDetail::class, 'sub_assemblies_id');
+    }
 
     public function QuoteLines()
     {

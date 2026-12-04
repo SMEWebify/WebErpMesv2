@@ -11,6 +11,7 @@ use App\Models\Companies\CompaniesAddresses;
 use App\Models\Companies\CompaniesContacts;
 use App\Models\Methods\MethodsUnits;
 use App\Models\Planning\SubAssembly;
+use App\Models\Planning\SubAssemblyDetail;
 use App\Models\Products\Products;
 use App\Models\User;
 use App\Models\Workflow\QuoteLines;
@@ -186,6 +187,35 @@ class QuoteApiSubAssemblyTest extends TestCase
         $task = \App\Models\Planning\Task::where('sub_assembly_id', $sa->id)->firstOrFail();
         $this->assertNull($task->methods_services_id);
         $this->assertSame('Opération au code inconnu', $task->label);
+    }
+
+    public function test_technical_detail_is_persisted_for_nested_sub_assemblies(): void
+    {
+        // Détail présent à la racine et sur un enfant imbriqué : les deux
+        // sous-ensembles reçoivent leur propre SubAssemblyDetail (jamais partagé).
+        $this->send([
+            [
+                'ordre' => 10, 'label' => 'A', 'qty' => 1, 'unit_price' => 100,
+                'ind' => 'B',
+                'detail' => ['material' => 'S355', 'thickness' => 8, 'x_size' => 500],
+                'sub_assemblies' => [
+                    [
+                        'ordre' => 10, 'label' => 'A1 (fils)', 'qty' => 4, 'unit_price' => 15,
+                        'detail' => ['material' => 'Inox 304L', 'thickness' => 3],
+                    ],
+                ],
+            ],
+        ])->assertCreated();
+
+        $a  = SubAssembly::whereNotNull('quote_lines_id')->firstOrFail();
+        $a1 = SubAssembly::where('sub_assembly_id', $a->id)->firstOrFail();
+
+        $this->assertSame('B', $a->ind);
+        $this->assertSame('S355', SubAssemblyDetail::where('sub_assemblies_id', $a->id)->value('material'));
+        $this->assertEquals(500, (float) SubAssemblyDetail::where('sub_assemblies_id', $a->id)->value('x_size'));
+        $this->assertSame('Inox 304L', SubAssemblyDetail::where('sub_assemblies_id', $a1->id)->value('material'));
+        // Deux détails distincts, un par sous-ensemble.
+        $this->assertSame(2, SubAssemblyDetail::count());
     }
 
     public function test_renewed_payload_soft_deletes_orphan_root_sub_assemblies(): void

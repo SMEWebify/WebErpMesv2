@@ -4,6 +4,7 @@ namespace App\Services\Files;
 
 use App\Models\Admin\UserEmploymentContracts;
 use App\Models\Companies\Companies;
+use App\Models\Planning\SubAssembly;
 use App\Models\Products\Batch;
 use App\Models\Products\Inventory;
 use App\Models\Products\Products;
@@ -50,6 +51,9 @@ class FileableRegistry
         'quote-line' => QuoteLines::class,
         'order' => Orders::class,
         'order-line' => OrderLines::class,
+        // Sous-ensemble multi-niveau : plans, STEP, DXF propres à l'assemblage
+        // de cette commande / devis (ne touchent pas la base article).
+        'sub-assembly' => SubAssembly::class,
         'delivery' => Deliverys::class,
         'invoice' => Invoices::class,
         'credit-note' => CreditNotes::class,

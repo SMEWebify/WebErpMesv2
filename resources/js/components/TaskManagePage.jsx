@@ -988,41 +988,42 @@ function SubAssemblyRow({ sa, canEdit, onEdit, onDelete, onDuplicate, currency, 
                 {((sa.qty ?? 0) * (sa.unit_price ?? 0)).toFixed(2)} {currency}
             </td>
             <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                {/* Drill-down : ouvrir ce sous-ensemble comme contexte courant (multi-niveau) */}
-                {openUrl && (
-                    <a href={openUrl}
-                       className="btn btn-sm btn-outline-secondary"
-                       style={{ padding: '1px 6px' }}
-                       title={L.open_sub_assembly ?? 'Ouvrir ce sous-ensemble'}>
-                        <i className="fas fa-sitemap" />
-                        {sa.has_children && <span className="badge text-bg-secondary ms-1" style={{ fontSize: 9 }}>{L.inside ?? 'contient'}</span>}
-                    </a>
-                )}
-                {canEdit && (
-                    <div className="dropdown ms-1" style={{ display: 'inline-block', position: 'relative' }}>
-                        <button className="btn btn-sm btn-outline-secondary" onClick={() => setMenuOpen(o => !o)}
-                                style={{ padding: '1px 6px' }}>
-                            <i className="fas fa-ellipsis-v" />
-                        </button>
-                        {menuOpen && (
-                            <>
-                                <div onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 900 }} />
-                                <div className="dropdown-menu show" style={{ right: 0, left: 'auto', zIndex: 901 }}>
-                                    <button className="dropdown-item" onClick={() => { setMenuOpen(false); onEdit(sa); }}>
-                                        <i className="fas fa-edit me-2" />{L.edit ?? 'Modifier'}
-                                    </button>
-                                    <button className="dropdown-item" onClick={() => { setMenuOpen(false); onDuplicate(sa.id); }}>
-                                        <i className="fas fa-copy me-2" />{L.duplicate ?? 'Dupliquer'}
-                                    </button>
-                                    <div className="dropdown-divider" />
-                                    <button className="dropdown-item text-danger" onClick={() => { setMenuOpen(false); onDelete(sa.id); }}>
-                                        <i className="fas fa-trash me-2" />{L.delete ?? 'Supprimer'}
-                                    </button>
-                                </div>
-                            </>
-                        )}
-                    </div>
-                )}
+                <div className="btn-group btn-group-sm" role="group">
+                    {/* Drill-down vers la gamme / BOM / sous-arbre : même codification
+                        « (opérations) (sous-ensembles) » que l'index des lignes de devis. */}
+                    {openUrl && (
+                        <a href={openUrl}
+                           className="btn btn-success btn-sm"
+                           title={L.open_sub_assembly ?? 'Ouvrir ce sous-ensemble'}>
+                            <i className="fas fa-list" />
+                            {' '}({sa.task_count ?? 0}) ({sa.sub_assembly_count ?? 0})
+                        </a>
+                    )}
+                    {canEdit && (
+                        <div className="dropdown" style={{ display: 'inline-block', position: 'relative' }}>
+                            <button className="btn btn-sm btn-outline-secondary" onClick={() => setMenuOpen(o => !o)}>
+                                <i className="fas fa-ellipsis-v" />
+                            </button>
+                            {menuOpen && (
+                                <>
+                                    <div onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 900 }} />
+                                    <div className="dropdown-menu show" style={{ right: 0, left: 'auto', zIndex: 901 }}>
+                                        <button className="dropdown-item" onClick={() => { setMenuOpen(false); onEdit(sa); }}>
+                                            <i className="fas fa-edit me-2" />{L.edit ?? 'Modifier'}
+                                        </button>
+                                        <button className="dropdown-item" onClick={() => { setMenuOpen(false); onDuplicate(sa.id); }}>
+                                            <i className="fas fa-copy me-2" />{L.duplicate ?? 'Dupliquer'}
+                                        </button>
+                                        <div className="dropdown-divider" />
+                                        <button className="dropdown-item text-danger" onClick={() => { setMenuOpen(false); onDelete(sa.id); }}>
+                                            <i className="fas fa-trash me-2" />{L.delete ?? 'Supprimer'}
+                                        </button>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    )}
+                </div>
             </td>
         </tr>
     );
@@ -1409,10 +1410,15 @@ function SubAssemblyTreeCard({ endpoints, context, openUrlFor, currentId }) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Affiche le fil d'ariane racine → sous-ensemble courant uniquement si la
- * navigation a descendu la hiérarchie (`steps.length > 1`). Chaque étape ouvre
- * `task.manage` dans le bon contexte — même URL que celle que le drill-down pose
- * sur `SubAssemblyRow`.
+ * Affiche le fil d'ariane document → ligne → sous-ensemble courant. Toujours
+ * visible dès qu'au moins deux étapes existent (le document racine étant
+ * désormais systématiquement renvoyé par initialDataJson, cela couvre tous les
+ * contextes utiles : quote_lines_id, order_lines_id, products_id, sub_assembly_id).
+ *
+ * Deux formats d'étape :
+ *  - `type === 'document'` : URL finale fournie par le serveur (fiche devis /
+ *    commande / article), pas un écran task.manage ;
+ *  - autre type : URL calculée via `openUrlFor` (task.manage sur ce contexte).
  */
 function MultiLevelBreadcrumb({ steps, openUrlFor }) {
     if (!steps || steps.length < 2) return null;
@@ -1428,9 +1434,10 @@ function MultiLevelBreadcrumb({ steps, openUrlFor }) {
                             </li>
                         );
                     }
+                    const href = step.type === 'document' ? step.url : openUrlFor(step.type, step.line_id);
                     return (
                         <li key={i} className="breadcrumb-item">
-                            <a href={openUrlFor(step.type, step.line_id)}>{label}</a>
+                            <a href={href}>{label}</a>
                         </li>
                     );
                 })}

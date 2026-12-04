@@ -3,6 +3,7 @@
 namespace Tests\Feature\Planning;
 
 use App\Models\Planning\SubAssembly;
+use App\Models\Planning\SubAssemblyDetail;
 use App\Models\User;
 use App\Models\Workflow\QuoteLines;
 use App\Models\Workflow\Quotes;
@@ -182,5 +183,93 @@ class TaskManageSubAssemblyApiTest extends TestCase
             'id_page' => 1,
             'id_line' => 1,
         ]))->assertStatus(422);
+    }
+
+    // -------------------------------------------------------------------------
+    // Phase 6 : détails techniques (SubAssemblyDetail)
+    // -------------------------------------------------------------------------
+
+    public function test_store_persists_the_technical_detail_when_provided(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $line = $this->quoteLine();
+
+        $response = $this->postJson($this->storeUrl($line), [
+            'ordre'      => 10,
+            'label'      => 'Pièce A',
+            'ind'        => 'B',
+            'qty'        => 1,
+            'unit_price' => 50,
+            'detail'     => [
+                'x_size'           => 150.5,
+                'y_size'           => 80,
+                'material'         => 'S235',
+                'thickness'        => 5,
+                'bend_count'       => 3,
+                'internal_comment' => 'À contrôler cote F',
+            ],
+        ]);
+
+        $response->assertCreated();
+        $response->assertJsonPath('sub_assembly.ind', 'B');
+        $response->assertJsonPath('sub_assembly.detail.material', 'S235');
+        $response->assertJsonPath('sub_assembly.detail.x_size', 150.5);
+        $response->assertJsonPath('sub_assembly.detail.bend_count', 3);
+
+        $sa = SubAssembly::whereNotNull('quote_lines_id')->firstOrFail();
+        $detail = SubAssemblyDetail::where('sub_assemblies_id', $sa->id)->firstOrFail();
+        $this->assertEquals(80, (float) $detail->y_size);
+        $this->assertSame('À contrôler cote F', $detail->internal_comment);
+    }
+
+    public function test_store_without_detail_does_not_create_a_detail_row(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $line = $this->quoteLine();
+
+        $this->postJson($this->storeUrl($line), [
+            'ordre'      => 10,
+            'label'      => 'Pièce sans détail',
+            'qty'        => 1,
+            'unit_price' => 10,
+        ])->assertCreated();
+
+        $sa = SubAssembly::whereNotNull('quote_lines_id')->firstOrFail();
+        $this->assertSame(0, SubAssemblyDetail::where('sub_assemblies_id', $sa->id)->count());
+    }
+
+    public function test_update_upserts_the_detail(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $line = $this->quoteLine();
+
+        // Création sans détail.
+        $sa = SubAssembly::create([
+            'ordre' => 10, 'quote_lines_id' => $line->id, 'label' => 'A',
+            'qty' => 1, 'unit_price' => 0,
+        ]);
+
+        // Mise à jour qui amène un détail pour la première fois.
+        $this->putJson(route('task.manage.json.subassembly.update', [
+            'id_type' => 'quote_lines_id', 'id_page' => $line->quotes_id, 'id' => $sa->id,
+        ]), [
+            'ordre' => 10, 'label' => 'A', 'qty' => 1, 'unit_price' => 0,
+            'detail' => ['material' => 'Inox', 'thickness' => 3],
+        ])->assertOk();
+
+        $detail = SubAssemblyDetail::where('sub_assemblies_id', $sa->id)->firstOrFail();
+        $this->assertSame('Inox', $detail->material);
+        $this->assertEquals(3, (float) $detail->thickness);
+
+        // Nouvelle mise à jour : le détail existant est écrasé (updateOrCreate).
+        $this->putJson(route('task.manage.json.subassembly.update', [
+            'id_type' => 'quote_lines_id', 'id_page' => $line->quotes_id, 'id' => $sa->id,
+        ]), [
+            'ordre' => 10, 'label' => 'A', 'qty' => 1, 'unit_price' => 0,
+            'detail' => ['material' => 'Alu', 'thickness' => 2.5],
+        ])->assertOk();
+
+        $this->assertSame(1, SubAssemblyDetail::where('sub_assemblies_id', $sa->id)->count());
+        $this->assertSame('Alu', $detail->fresh()->material);
     }
 }
