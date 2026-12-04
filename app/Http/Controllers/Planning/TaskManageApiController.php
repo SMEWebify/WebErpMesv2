@@ -22,6 +22,7 @@ use App\Models\Planning\TaskDependency;
 use App\Services\Planning\BillOfMaterialsCopier;
 use App\Services\Planning\DependencyEdge;
 use App\Services\Planning\DependencyGraph;
+use App\Services\Planning\SubAssemblyTree;
 use App\Services\Products\ProductCatalogAccess;
 use App\Services\Imports\SpreadsheetReader;
 use App\Support\Planning\DependencyNotation;
@@ -33,6 +34,10 @@ use Illuminate\Validation\Rule;
 
 class TaskManageApiController extends Controller
 {
+    public function __construct(private SubAssemblyTree $tree)
+    {
+    }
+
     // -------------------------------------------------------------------------
     // Context resolution helpers
     // -------------------------------------------------------------------------
@@ -152,17 +157,31 @@ class TaskManageApiController extends Controller
         ];
     }
 
-    private function formatSubAssembly(SubAssembly $sa): array
+    /**
+     * $childrenCounts : table id => nombre d'enfants, fournie en lot par
+     * initialDataJson / treeJson pour éviter N+1 ; null = une seule requête
+     * d'existence est faite ici (acceptable pour un update unitaire).
+     */
+    private function formatSubAssembly(SubAssembly $sa, ?array $childrenCounts = null): array
     {
+        $hasChildren = $childrenCounts !== null
+            ? (($childrenCounts[$sa->id] ?? 0) > 0)
+            : SubAssembly::where('sub_assembly_id', $sa->id)->exists();
+
         return [
             'id'        => $sa->id,
             'ordre'     => $sa->ordre,
+            'code'      => $sa->code,
+            'label'     => $sa->label,
             'child_id'  => $sa->child_id,
             'child'     => $sa->Child
                 ? ['id' => $sa->Child->id, 'code' => $sa->Child->code, 'label' => $sa->Child->label, 'drawing_file' => $sa->Child->drawing_file ?? null]
                 : null,
-            'qty'        => (float) $sa->qty,
-            'unit_price' => (float) $sa->unit_price,
+            'qty'          => (float) $sa->qty,
+            'unit_cost'    => $sa->unit_cost !== null ? (float) $sa->unit_cost : null,
+            'unit_price'   => (float) $sa->unit_price,
+            'origin'       => $sa->origin,
+            'has_children' => $hasChildren,
         ];
     }
 
@@ -280,7 +299,9 @@ class TaskManageApiController extends Controller
 
             $technicalCutData = $techCut->map(fn($t) => $this->formatTask($t, $currency))->values();
             $bomData          = $bom->map(fn($t) => $this->formatTask($t, $currency))->values();
-            $subAssembliesData = $subAssemblies->map(fn($sa) => $this->formatSubAssembly($sa))->values();
+            // Comptage en une requête : évite N+1 sur has_children pour la page courante.
+            $childrenCounts = $this->tree->childrenCountFor($subAssemblies->pluck('id')->all());
+            $subAssembliesData = $subAssemblies->map(fn($sa) => $this->formatSubAssembly($sa, $childrenCounts))->values();
 
             if (in_array($idType, ['quote_lines_id', 'order_lines_id', 'products_id', 'sub_assembly_id'], true)) {
                 $dependencies = $this->routingLinks(DependencyGraph::fromTasks($techCut));
@@ -300,6 +321,74 @@ class TaskManageApiController extends Controller
             ],
             'sub_assemblies' => $subAssembliesData,
             'dependencies'   => $dependencies,
+        ]);
+    }
+
+    // -------------------------------------------------------------------------
+    // GET — arborescence complète (vue arbre + breadcrumb)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Arbre complet des sous-ensembles sous une racine documentaire. Sert la
+     * future vue arbre visuelle et toute navigation drill-down qui veut
+     * afficher la hiérarchie en une passe.
+     *
+     * Périmètre : traverse `sub_assembly_id` uniquement. La traversée
+     * cross-contexte via `child_id → Product` (Phase 2b) viendra plus tard —
+     * la gamme d'un article rattaché reste consultable via son propre écran.
+     */
+    public function treeJson(string $idType, string $idPage, string $idLine)
+    {
+        abort_unless(auth()->check(), 403);
+
+        if (! in_array($idType, ['quote_lines_id', 'order_lines_id', 'products_id'], true)) {
+            abort(422, 'Tree view requires a document root (quote/order/product).');
+        }
+
+        $line = $this->resolveLine($idType, $idPage, $idLine);
+
+        // BFS niveau par niveau, Child inclus. Plafonné à SubAssemblyTree::MAX_DEPTH
+        // pour éviter un chargement sans fin sur une donnée corrompue.
+        $roots = $this->tree->rootChildren($idType, (int) $idLine)->load('Child');
+        $allNodes = $roots->keyBy('id');
+        $frontier = $roots;
+        $depth = 0;
+
+        while ($frontier->isNotEmpty() && $depth++ < SubAssemblyTree::MAX_DEPTH) {
+            $children = SubAssembly::whereIn('sub_assembly_id', $frontier->pluck('id')->all())
+                ->with('Child')
+                ->orderBy('ordre')
+                ->get();
+
+            if ($children->isEmpty()) {
+                break;
+            }
+
+            $children->each(fn ($sa) => $allNodes->put($sa->id, $sa));
+            $frontier = $children;
+        }
+
+        $childrenByParent = $allNodes->filter(fn ($sa) => $sa->sub_assembly_id !== null)
+            ->groupBy('sub_assembly_id');
+
+        $counts = $childrenByParent->map->count()->all();
+
+        $buildNode = function (SubAssembly $sa) use (&$buildNode, $childrenByParent, $counts) {
+            $node = $this->formatSubAssembly($sa, $counts);
+            $node['children'] = ($childrenByParent[$sa->id] ?? collect())
+                ->map(fn ($child) => $buildNode($child))
+                ->values()
+                ->all();
+            return $node;
+        };
+
+        return response()->json([
+            'root' => [
+                'type'  => $idType,
+                'id'    => (int) $idLine,
+                'label' => $line->label ?? ($line->code ?? ''),
+            ],
+            'nodes' => $roots->map($buildNode)->values()->all(),
         ]);
     }
 
@@ -374,6 +463,9 @@ class TaskManageApiController extends Controller
             'methods_services_id' => 'required|exists:methods_services,id',
             'type'                => 'required|integer',
             'component_id'        => 'nullable|exists:products,id',
+            // Composant ad hoc (sans article catalogue) : code externe conservé, utile
+            // pour les imports et pour rattacher plus tard à un Product créé après coup.
+            'component_code'      => 'nullable|string|max:50',
             'methods_tools_id'    => 'nullable|exists:methods_tools,id',
             'seting_time'         => 'nullable|numeric|min:0',
             'unit_time'           => 'nullable|numeric|min:0',
@@ -441,6 +533,7 @@ class TaskManageApiController extends Controller
             'methods_services_id' => 'required|exists:methods_services,id',
             'type'                => 'required|integer',
             'component_id'        => 'nullable|exists:products,id',
+            'component_code'      => 'nullable|string|max:50',
             'methods_tools_id'    => 'nullable|exists:methods_tools,id',
             'seting_time'         => 'nullable|numeric|min:0',
             'unit_time'           => 'nullable|numeric|min:0',
@@ -820,14 +913,38 @@ class TaskManageApiController extends Controller
         $this->abortUnlessCanEditContext($idType, $idLine);
         $this->abortIfDocumentLocked($idType, $idPage);
 
+        // Deux modes acceptés :
+        //   - article catalogue : `child_id` renseigné (comportement historique) ;
+        //   - ad hoc : `child_id` null, `label` obligatoire (import Radquote / Nest4Quote,
+        //     saisie manuelle d'un sous-ensemble propre à la commande).
         $validated = $request->validate([
-            'ordre'    => 'required|numeric|gt:0',
-            'child_id' => 'required|exists:products,id',
-            'qty'      => 'required|numeric|min:0',
+            'ordre'      => 'required|numeric|gt:0',
+            'child_id'   => 'nullable|exists:products,id',
+            'code'       => 'nullable|string|max:50',
+            'label'      => 'nullable|string|max:255|required_without:child_id',
+            'qty'        => 'required|numeric|min:0',
+            'unit_cost'  => 'nullable|numeric|min:0',
             'unit_price' => 'required|numeric|min:0',
+            'origin'     => 'nullable|string|max:2',
         ]);
 
+        // Convention héritée : seule la racine porte la clé document, les enfants
+        // ne portent que sub_assembly_id. array_merge([idType => idLine]) applique
+        // naturellement les deux cas (quote_lines_id / order_lines_id / products_id
+        // pour une racine, sub_assembly_id pour un enfant).
         $saData = $idType === 'generic' ? $validated : array_merge($validated, [$idType => $idLine]);
+        $saData['origin'] = $saData['origin'] ?? '0';
+
+        // Garde-fou profondeur : création sous un parent sous-ensemble.
+        if ($idType === 'sub_assembly_id') {
+            $parent = SubAssembly::findOrFail($idLine);
+            if ($this->tree->depthOf($parent) + 1 > SubAssemblyTree::MAX_DEPTH) {
+                return response()->json(['errors' => ['sub_assembly_id' => [
+                    sprintf('Profondeur maximale atteinte (%d niveaux).', SubAssemblyTree::MAX_DEPTH),
+                ]]], 422);
+            }
+        }
+
         $sa = SubAssembly::create($saData);
         $sa->load('Child');
 
@@ -847,9 +964,15 @@ class TaskManageApiController extends Controller
 
         $validated = $request->validate([
             'ordre'      => 'required|numeric|gt:0',
-            'child_id'   => 'required|exists:products,id',
+            'child_id'   => 'nullable|exists:products,id',
+            'code'       => 'nullable|string|max:50',
+            'label'      => 'nullable|string|max:255|required_without:child_id',
             'qty'        => 'required|numeric|min:0',
+            'unit_cost'  => 'nullable|numeric|min:0',
             'unit_price' => 'required|numeric|min:0',
+            // `origin` et le parent (sub_assembly_id / clé document) ne se changent pas
+            // par cet endpoint : respecte l'invariant « origine figée », évite un
+            // reparentage sauvage qui exigerait un contrôle anti-cycle.
         ]);
 
         $sa->update($validated);

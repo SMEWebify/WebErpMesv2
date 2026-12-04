@@ -1097,6 +1097,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         // JSON API — React TaskManagePage
         Route::get('/{id_type}/{id_page}/json/{id_line}',                              'App\Http\Controllers\Planning\TaskManageApiController@initialDataJson')->name('task.manage.json.initial');
         Route::get('/{id_type}/{id_page}/json/{id_line}/select-data',                  'App\Http\Controllers\Planning\TaskManageApiController@selectDataJson')->name('task.manage.json.select-data');
+        Route::get('/{id_type}/{id_page}/json/{id_line}/tree',                         'App\Http\Controllers\Planning\TaskManageApiController@treeJson')->name('task.manage.json.tree');
         Route::post('/{id_type}/{id_page}/json/{id_line}/task',                        'App\Http\Controllers\Planning\TaskManageApiController@storeTaskJson')->name('task.manage.json.task.store');
         Route::put('/{id_type}/{id_page}/json/task/{id}',                              'App\Http\Controllers\Planning\TaskManageApiController@updateTaskJson')->name('task.manage.json.task.update');
         Route::delete('/{id_type}/{id_page}/json/task/{id}',                           'App\Http\Controllers\Planning\TaskManageApiController@destroyTaskJson')->name('task.manage.json.task.destroy');
