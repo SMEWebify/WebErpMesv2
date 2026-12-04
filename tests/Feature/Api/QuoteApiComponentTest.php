@@ -169,6 +169,29 @@ class QuoteApiComponentTest extends TestCase
         $this->assertSame(3, $task->purchaseQty(), '3,0000000001 ne devient pas 4');
     }
 
+    public function test_a_supply_or_a_bar_given_by_code_is_linked(): void
+    {
+        // Nest4Quote : article bibliothèque associé à la pièce (Fourniture, qté
+        // par pièce décimale) et barre en fraction, toutes deux par Réf. ERP.
+        MethodsServices::factory()->create(['code' => 'FOURN', 'type' => MethodsServices::TYPE_SUPPLIES]);
+        MethodsServices::factory()->create(['code' => 'MAT-TUBE', 'type' => MethodsServices::TYPE_RAW_PROFILE]);
+        $screw = Products::factory()->create(['code' => 'ISO4017-M8x20']);
+        $bar   = Products::factory()->create(['code' => 'TUB-RHS-40x20x2']);
+
+        $this->send(['code' => 'FOURN', 'type' => MethodsServices::TYPE_SUPPLIES, 'label' => 'Vis H M8x20',
+            'qty' => 1.5, 'unit_cost' => 0.12, 'unit_price' => 0.12, 'material' => null, 'thickness' => null,
+            'component' => ['code' => 'ISO4017-M8x20']])->assertCreated()->assertJsonMissingPath('warnings');
+        $supply = Task::where('code', 'FOURN')->sole();
+        $this->assertSame($screw->id, (int) $supply->component_id);
+        $this->assertEqualsWithDelta(1.5, (float) $supply->qty, 0.0001);
+
+        Quotes::query()->delete();
+        $this->send(['code' => 'MAT-TUBE', 'type' => MethodsServices::TYPE_RAW_PROFILE, 'label' => 'Matière tube',
+            'qty' => 0.25, 'unit_cost' => 48, 'unit_price' => 60, 'material' => null, 'thickness' => null,
+            'component' => ['code' => 'TUB-RHS-40x20x2']])->assertCreated()->assertJsonMissingPath('warnings');
+        $this->assertSame($bar->id, (int) Task::where('code', 'MAT-TUBE')->sole()->component_id);
+    }
+
     public function test_a_line_product_code_links_the_article(): void
     {
         $screw = Products::factory()->create(['code' => 'ISO4017-M8x20']);
