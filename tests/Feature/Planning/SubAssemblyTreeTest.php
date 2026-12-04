@@ -196,4 +196,50 @@ class SubAssemblyTreeTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->tree->rootChildren('sub_assembly_id', 42);
     }
+
+    public function test_descendant_ids_returns_all_levels_in_one_query(): void
+    {
+        // Chaîne : line 1 → A → B → C ; line 2 → D (indépendant).
+        $a = $this->root('quote_lines_id', 1);
+        $b = $this->child($a->id);
+        $c = $this->child($b->id);
+        $d = $this->root('quote_lines_id', 2);
+
+        $ids = $this->tree->descendantIds('quote_lines_id', [1]);
+        sort($ids);
+        $expected = [$a->id, $b->id, $c->id];
+        sort($expected);
+        $this->assertSame($expected, $ids);
+        $this->assertNotContains($d->id, $ids);
+    }
+
+    public function test_descendant_ids_handles_multiple_roots_in_batch(): void
+    {
+        // Appel batch avec 2 racines : les 2 arbres sont ramenés en une seule requête.
+        $a = $this->root('quote_lines_id', 1);
+        $a2 = $this->child($a->id);
+        $b = $this->root('quote_lines_id', 2);
+
+        $ids = $this->tree->descendantIds('quote_lines_id', [1, 2]);
+        sort($ids);
+        $expected = [$a->id, $a2->id, $b->id];
+        sort($expected);
+        $this->assertSame($expected, $ids);
+    }
+
+    public function test_descendant_ids_returns_empty_for_no_roots(): void
+    {
+        $this->assertSame([], $this->tree->descendantIds('quote_lines_id', []));
+    }
+
+    public function test_descendant_ids_ignores_soft_deleted_nodes(): void
+    {
+        $a = $this->root('quote_lines_id', 1);
+        $b = $this->child($a->id);
+        $b->delete();
+
+        $ids = $this->tree->descendantIds('quote_lines_id', [1]);
+        $this->assertContains($a->id, $ids);
+        $this->assertNotContains($b->id, $ids);
+    }
 }

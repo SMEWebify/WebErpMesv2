@@ -2,7 +2,10 @@
 namespace App\Services;
 
 use App\Models\Accounting\AccountingVat;
+use App\Models\Planning\SubAssembly;
+use App\Models\Planning\Task;
 use App\Models\Workflow\Quotes;
+use App\Services\Planning\SubAssemblyTree;
 
 class QuoteCalculatorService
 {
@@ -12,6 +15,14 @@ class QuoteCalculatorService
     public $TotalPrice;
     public $SubTotal;
     public $VatTotal;
+
+    /**
+     * Cache instance : opérations techniques (type 1/7) groupées par id de ligne de
+     * devis racine, avec pour chacune sa quantité cumulée par rapport à la racine
+     * (produit des qty sous-ensemble sur la chaîne). Précalculé en 3 requêtes
+     * (descendantIds + sub_assemblies + tasks), partagé par les 4 charts du devis.
+     */
+    private ?array $techCutTasksByLineCache = null;
 
     public function __construct(Quotes $quote)
     {
@@ -91,127 +102,153 @@ class QuoteCalculatorService
     }
     
     /**
-     * Calculate the total product time by service for the current quote.
+     * Précalcul partagé des opérations techniques (type 1/7) par ligne de devis
+     * racine, sous-ensembles multi-niveau inclus. Trois requêtes constantes,
+     * quelle que soit la profondeur ou le nombre de lignes :
+     *   1. CTE récursive sur `sub_assemblies` (SubAssemblyTree::descendantIds)
+     *   2. Chargement des SubAssembly pour calculer la qty cumulée par chaîne
+     *   3. Chargement des Task en whereIn(quote_lines_id) OR whereIn(sub_assembly_id)
      *
-     * This method iterates through the quote lines and their associated technical cuts,
-     * calculating the total service product time for each service label. The result is
-     * an associative array where the keys are the service labels and the values are arrays
-     * containing the service label, the total product time, and the service color.
-     *
-     * @return array An associative array with service labels as keys and arrays containing
-     *               the service label, total product time, and service color as values.
+     * Chaque entrée retournée : ['task' => Task, 'cum_qty' => float] où
+     * `cum_qty` est le produit des qty des sous-ensembles entre la tâche et
+     * la ligne racine (1 pour une tâche directement sur la ligne). Les
+     * quatre charts du devis (temps productif, temps de réglage, coût,
+     * prix) consomment ce même précalcul.
      */
+    private function techCutTasksByLine(): array
+    {
+        if ($this->techCutTasksByLineCache !== null) {
+            return $this->techCutTasksByLineCache;
+        }
+
+        $lines = $this->quote->quoteLines->filter->isArticle();
+        $lineIds = $lines->pluck('id')->map(fn ($x) => (int) $x)->all();
+        if (empty($lineIds)) {
+            return $this->techCutTasksByLineCache = [];
+        }
+
+        $descendantIds = app(SubAssemblyTree::class)->descendantIds('quote_lines_id', $lineIds);
+
+        // Chaque SubAssembly porte sa `qty` ; on remonte la chaîne pour obtenir
+        // la ligne racine et le produit des qty entre le SA et la ligne.
+        $saById = empty($descendantIds) ? collect() :
+            SubAssembly::whereIn('id', $descendantIds)
+                ->get(['id', 'sub_assembly_id', 'quote_lines_id', 'qty'])
+                ->keyBy('id');
+
+        $rootLineBySaId    = [];
+        $cumulativeQtyBySa = [];
+        foreach ($saById as $sa) {
+            $current = $sa;
+            $q = 1.0;
+            $depth = 0;
+            while ($current !== null && $depth++ < 50) {
+                $q *= (float) ($current->qty ?? 1);
+                if ($current->quote_lines_id) {
+                    $rootLineBySaId[$sa->id] = (int) $current->quote_lines_id;
+                    break;
+                }
+                $current = $saById->get($current->sub_assembly_id);
+            }
+            $cumulativeQtyBySa[$sa->id] = $q;
+        }
+
+        // Tasks productives (type 1/7) sur toutes les lignes en 2 requêtes :
+        // directement sur la ligne (sub_assembly_id null) ou sur un descendant.
+        $directTasks = Task::with('service')
+            ->whereIn('quote_lines_id', $lineIds)
+            ->whereNull('sub_assembly_id')
+            ->whereIn('type', [1, 7])
+            ->orderBy('ordre')
+            ->get();
+        $nestedTasks = empty($descendantIds) ? collect() : Task::with('service')
+            ->whereIn('sub_assembly_id', $descendantIds)
+            ->whereIn('type', [1, 7])
+            ->orderBy('ordre')
+            ->get();
+
+        $tasksByLine = [];
+        foreach ($directTasks as $t) {
+            $tasksByLine[(int) $t->quote_lines_id][] = ['task' => $t, 'cum_qty' => 1.0];
+        }
+        foreach ($nestedTasks as $t) {
+            $saId = (int) $t->sub_assembly_id;
+            $lineId = $rootLineBySaId[$saId] ?? null;
+            if ($lineId === null) {
+                continue; // chaîne cassée : on ignore plutôt que de fausser la somme
+            }
+            $tasksByLine[$lineId][] = [
+                'task'    => $t,
+                'cum_qty' => $cumulativeQtyBySa[$saId] ?? 1.0,
+            ];
+        }
+
+        return $this->techCutTasksByLineCache = $tasksByLine;
+    }
+
+    /**
+     * Patron commun des quatre agrégations par service ; ne scanne les tâches
+     * qu'une fois (via `techCutTasksByLine`) et applique la fonction métier
+     * fournie. `$valueFn` reçoit (Task, effectiveLineQty) où effectiveLineQty
+     * = qty_ligne × cum_qty (produit des qty des sous-ensembles traversés).
+     *
+     * @param callable(Task, float): float $valueFn
+     * @param bool $usePhp Si vrai, ignore operationQty (temps de réglage).
+     */
+    private function aggregateByService(callable $valueFn): array
+    {
+        $tableauService = [];
+        $tasksByLine = $this->techCutTasksByLine();
+
+        foreach ($this->quote->quoteLines->filter->isArticle() as $quoteLine) {
+            $lineQty = (float) $quoteLine->qty;
+            foreach ($tasksByLine[(int) $quoteLine->id] ?? [] as $row) {
+                $task = $row['task'];
+                $effectiveLineQty = $lineQty * $row['cum_qty'];
+                $value = $valueFn($task, $effectiveLineQty);
+                if (array_key_exists($task->label, $tableauService)) {
+                    $tableauService[$task->label][1] += $value;
+                } else {
+                    $tableauService[$task->label] = [
+                        $task->label,
+                        $value,
+                        $task->service['color'] ?? null,
+                    ];
+                }
+            }
+        }
+        asort($tableauService);
+        return $tableauService;
+    }
+
     public function getTotalProductTimeByService()
     {
-        $tableauService = array();
-        $quoteLines = $this->quote->quoteLines->filter->isArticle();
-        foreach ($quoteLines as $quoteLine) {
-            foreach ($quoteLine->TechnicalCut as $TechnicalCutLine) {
-                $TotalServiceProductTimeForQuoteCurentLine =  $TechnicalCutLine->unit_time*$TechnicalCutLine->operationQty($quoteLine->qty) ;
-                if(array_key_exists($TechnicalCutLine->label, $tableauService)){
-                    $tableauService[$TechnicalCutLine->label][1] += $TotalServiceProductTimeForQuoteCurentLine;
-                }
-                else{
-                    $tableauService[$TechnicalCutLine->label] = array($TechnicalCutLine->label, $TotalServiceProductTimeForQuoteCurentLine, $TechnicalCutLine->service['color']);
-                }
-            }
-
-        }
-        asort($tableauService);
-        return $tableauService;
+        // Temps productif propagé par operationQty (lot partagé entre deux machines).
+        return $this->aggregateByService(
+            fn (Task $t, float $eff) => (float) $t->unit_time * (float) $t->operationQty($eff)
+        );
     }
 
-    /**
-     * Calculate the total setting time for each service in the quote.
-     *
-     * This method iterates through the quote lines and their associated technical cuts,
-     * summing up the setting time for each service. The result is an associative array
-     * where the keys are the service labels and the values are arrays containing the
-     * service label, total setting time, and service color.
-     *
-     * @return array An associative array with service labels as keys and arrays containing
-     *               the service label, total setting time, and service color as values.
-     */
     public function getTotalSettingTimeByService()
     {
-        $tableauService = array();
-        $quoteLines = $this->quote->quoteLines->filter->isArticle();
-        foreach ($quoteLines as $quoteLine) {
-            foreach ($quoteLine->TechnicalCut as $TechnicalCutLine) {
-                $TotalServiceSettingTimeForQuoteCurentLine =  $TechnicalCutLine->seting_time ;
-                if(array_key_exists($TechnicalCutLine->label, $tableauService)){
-                    $tableauService[$TechnicalCutLine->label][1] += $TotalServiceSettingTimeForQuoteCurentLine;
-                }
-                else{
-                    $tableauService[$TechnicalCutLine->label] = array($TechnicalCutLine->label, $TotalServiceSettingTimeForQuoteCurentLine, $TechnicalCutLine->service['color']);
-                }
-            }
-
-        }
-        asort($tableauService);
-        return $tableauService;
+        // Temps de réglage : indépendant de la quantité, on garde le comportement
+        // historique (somme brute des seting_time, y compris sous-ensembles).
+        return $this->aggregateByService(
+            fn (Task $t) => (float) $t->seting_time
+        );
     }
 
-    /**
-     * Calculate the total cost by service for the current quote.
-     *
-     * This method iterates through the quote lines and their associated technical cuts,
-     * calculating the total cost for each service based on the unit cost and quantity.
-     * It then aggregates these costs by service label and returns an array of services
-     * with their respective total costs and colors.
-     *
-     * @return array An associative array where the keys are service labels and the values
-     *               are arrays containing the service label, total cost, and service color.
-     */
     public function getTotalCostByService()
     {
-        $tableauService = array();
-        $quoteLines = $this->quote->quoteLines->filter->isArticle();
-        foreach ($quoteLines as $quoteLine) {
-            foreach ($quoteLine->TechnicalCut as $TechnicalCutLine) {
-                $TotalServiceCostForQuoteCurentLine =  $TechnicalCutLine->unit_cost*$TechnicalCutLine->operationQty($quoteLine->qty) ;
-                if(array_key_exists($TechnicalCutLine->label, $tableauService)){
-                    $tableauService[$TechnicalCutLine->label][1] += $TotalServiceCostForQuoteCurentLine;
-                }
-                else{
-                    $tableauService[$TechnicalCutLine->label] = array($TechnicalCutLine->label, $TotalServiceCostForQuoteCurentLine, $TechnicalCutLine->service['color']);
-                }
-            }
-
-        }
-        asort($tableauService);
-        return $tableauService;
+        return $this->aggregateByService(
+            fn (Task $t, float $eff) => (float) $t->unit_cost * (float) $t->operationQty($eff)
+        );
     }
 
-    /**
-     * Calculate the total price by service for the current quote.
-     *
-     * This method iterates through the quote lines and their associated technical cuts,
-     * calculating the total price for each service based on the unit price and quantity.
-     * It then aggregates these totals into an array, indexed by the service label.
-     *
-     * @return array An associative array where the keys are service labels and the values are arrays containing:
-     *               - The service label
-     *               - The total price for the service
-     *               - The service color
-     */
     public function getTotalPriceByService()
     {
-        $tableauService = array();
-        $quoteLines = $this->quote->quoteLines->filter->isArticle();
-        foreach ($quoteLines as $quoteLine) {
-            foreach ($quoteLine->TechnicalCut as $TechnicalCutLine) {
-                $TotalServicePriceForQuoteCurentLine =  $TechnicalCutLine->unit_price*$TechnicalCutLine->operationQty($quoteLine->qty) ;
-                if(array_key_exists($TechnicalCutLine->label, $tableauService)){
-                    $tableauService[$TechnicalCutLine->label][1] += $TotalServicePriceForQuoteCurentLine;
-                }
-                else{
-                    $tableauService[$TechnicalCutLine->label] = array($TechnicalCutLine->label, $TotalServicePriceForQuoteCurentLine, $TechnicalCutLine->service['color']);
-                }
-            }
-
-        }
-        asort($tableauService);
-        return $tableauService;
+        return $this->aggregateByService(
+            fn (Task $t, float $eff) => (float) $t->unit_price * (float) $t->operationQty($eff)
+        );
     }
 }

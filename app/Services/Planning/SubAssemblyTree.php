@@ -4,6 +4,7 @@ namespace App\Services\Planning;
 
 use App\Models\Planning\SubAssembly;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Traversée de la nomenclature multi-niveau (Phase 2 du chantier).
@@ -171,5 +172,56 @@ class SubAssemblyTree
             ->whereNull('sub_assembly_id')
             ->orderBy('ordre')
             ->get();
+    }
+
+    /**
+     * Tous les ids de sous-ensembles qui descendent (direct ou indirect) d'une
+     * ou plusieurs lignes racines — c'est la primitive dont les agrégations
+     * (marge, bilan d'affaire, charts devis…) ont besoin pour voir aussi les
+     * tâches rattachées aux sous-ensembles.
+     *
+     * Une seule requête SQL quel que soit le nombre de racines et la profondeur :
+     * CTE récursive côté MySQL (≥ 8) et SQLite (≥ 3.8.3, les tests l'utilisent).
+     * Garde-fou de profondeur applicative à SAFE_DEPTH sur la CTE pour couper
+     * une boucle en cas de donnée corrompue.
+     *
+     * @param array<int,int|string> $rootIds
+     * @return array<int,int> Ids distincts (racines exclues — ce sont des lignes,
+     *                        pas des sous-ensembles).
+     */
+    public function descendantIds(string $rootType, array $rootIds): array
+    {
+        if (! in_array($rootType, ['quote_lines_id', 'order_lines_id', 'products_id'], true)) {
+            throw new \InvalidArgumentException("Unsupported root type: {$rootType}");
+        }
+
+        $rootIds = array_values(array_unique(array_map('intval', $rootIds)));
+        if (empty($rootIds)) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($rootIds), '?'));
+        $safeDepth = self::SAFE_DEPTH;
+
+        // CTE récursive : niveau 1 = sous-ensembles racines (clé document posée),
+        // puis descente par sub_assembly_id tant qu'on reste sous SAFE_DEPTH.
+        $sql = "
+            WITH RECURSIVE sub_assembly_tree (id, depth) AS (
+                SELECT id, 1 AS depth
+                FROM sub_assemblies
+                WHERE deleted_at IS NULL
+                  AND {$rootType} IN ({$placeholders})
+                UNION ALL
+                SELECT sa.id, t.depth + 1
+                FROM sub_assemblies sa
+                INNER JOIN sub_assembly_tree t ON sa.sub_assembly_id = t.id
+                WHERE sa.deleted_at IS NULL
+                  AND t.depth < {$safeDepth}
+            )
+            SELECT DISTINCT id FROM sub_assembly_tree
+        ";
+
+        $rows = DB::select($sql, $rootIds);
+        return array_map(fn ($r) => (int) $r->id, $rows);
     }
 }
