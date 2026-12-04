@@ -43,6 +43,9 @@ class SubAssemblyAdHocMigrationTest extends TestCase
 
     public function test_a_sub_assembly_can_be_nested_under_another_one(): void
     {
+        // Convention (voir ProductCatalogAccess::subAssemblyIsProduct, section
+        // « Trames de devis » du CLAUDE.md) : seule la racine porte la clé document,
+        // les enfants ne portent QUE sub_assembly_id.
         $parent = SubAssembly::create([
             'ordre' => 10,
             'quote_lines_id' => 1,
@@ -54,7 +57,6 @@ class SubAssemblyAdHocMigrationTest extends TestCase
 
         $child = SubAssembly::create([
             'ordre' => 10,
-            'quote_lines_id' => 1,
             'sub_assembly_id' => $parent->id,
             'code'  => 'ASM-CHILD',
             'label' => 'Sous-assemblage de ASM-PARENT',
@@ -63,6 +65,7 @@ class SubAssemblyAdHocMigrationTest extends TestCase
         ]);
 
         $this->assertSame($parent->id, $child->fresh()->sub_assembly_id);
+        $this->assertNull($child->fresh()->quote_lines_id);
     }
 
     public function test_a_task_without_component_id_can_hold_an_external_component_code(): void

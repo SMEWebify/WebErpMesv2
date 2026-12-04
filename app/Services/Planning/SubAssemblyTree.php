@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Services\Planning;
+
+use App\Models\Planning\SubAssembly;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * Traversée de la nomenclature multi-niveau (Phase 2 du chantier).
+ *
+ * Convention héritée — à ne JAMAIS enfreindre côté écriture :
+ * seule la racine d'une chaîne de sous-ensembles porte `quote_lines_id` /
+ * `order_lines_id` / `products_id`. Les enfants ne portent QUE `sub_assembly_id`.
+ * Voir `ProductCatalogAccess::subAssemblyIsProduct()` et la section
+ * « Trames de devis » du CLAUDE.md.
+ *
+ * Ce service ne décide rien sur la traversée cross-contexte via `child_id → Product`
+ * (une pièce du BOM qui pointe vers un article avec sa propre gamme) : cette
+ * extension viendra en Phase 2b. Ici on reste dans le périmètre d'un seul
+ * document racine (QuoteLine / OrderLine / Product).
+ */
+class SubAssemblyTree
+{
+    /**
+     * Profondeur applicative maximum (racine du document = 0, enfant direct = 1…).
+     * Garde-fou produit : bloque la création au-delà.
+     */
+    public const MAX_DEPTH = 5;
+
+    /**
+     * Profondeur « coupe-circuit » plus large que MAX_DEPTH, utilisée par les
+     * traversées pour se prémunir d'une boucle inattendue en base (donnée
+     * corrompue, migration ratée…). Ne limite pas l'usage légitime.
+     */
+    private const SAFE_DEPTH = 50;
+
+    /**
+     * Racine d'une chaîne de sous-ensembles :
+     *   ['type' => 'quote_lines_id'|'order_lines_id'|'products_id', 'id' => int]
+     * ou null si la chaîne est orpheline (clé document absente partout —
+     * ne devrait jamais arriver en base saine).
+     */
+    public function rootOf(SubAssembly $sa): ?array
+    {
+        $current = $sa;
+        $depth = 0;
+
+        while ($current !== null && $depth++ < self::SAFE_DEPTH) {
+            if ($current->quote_lines_id) {
+                return ['type' => 'quote_lines_id', 'id' => (int) $current->quote_lines_id];
+            }
+            if ($current->order_lines_id) {
+                return ['type' => 'order_lines_id', 'id' => (int) $current->order_lines_id];
+            }
+            if ($current->products_id) {
+                return ['type' => 'products_id', 'id' => (int) $current->products_id];
+            }
+            if (! $current->sub_assembly_id) {
+                return null;
+            }
+            $current = SubAssembly::find($current->sub_assembly_id);
+        }
+
+        return null;
+    }
+
+    /**
+     * Profondeur d'un sous-ensemble depuis la racine du document :
+     *   1 = enfant direct d'une ligne (ou d'un article),
+     *   2 = petit-enfant, etc.
+     * Un sous-ensemble porteur d'une clé document est à la profondeur 1.
+     * Un sous-ensemble dont la chaîne est cassée renvoie la profondeur
+     * atteinte avant la rupture.
+     */
+    public function depthOf(SubAssembly $sa): int
+    {
+        if ($sa->quote_lines_id || $sa->order_lines_id || $sa->products_id) {
+            return 1;
+        }
+
+        $depth = 1;
+        $parentId = $sa->sub_assembly_id;
+
+        while ($parentId !== null && $depth < self::SAFE_DEPTH) {
+            $parent = SubAssembly::find($parentId);
+            if ($parent === null) {
+                return $depth;
+            }
+            $depth++;
+            if ($parent->quote_lines_id || $parent->order_lines_id || $parent->products_id) {
+                return $depth;
+            }
+            $parentId = $parent->sub_assembly_id;
+        }
+
+        return $depth;
+    }
+
+    /**
+     * Refuse un reparentage qui créerait un cycle : `$parentId` ne doit pas
+     * descendre (direct ou indirect) de `$childId`, et ne doit pas être
+     * `$childId` lui-même. Null = pas de parent (racine), toujours valide.
+     *
+     * Appelée par les endpoints de rattachement en Phase 3 ; un cycle est
+     * une faute de saisie, pas une erreur d'intégrité à récupérer.
+     */
+    public function assertNoCycle(?int $parentId, int $childId): void
+    {
+        if ($parentId === null) {
+            return;
+        }
+
+        if ($parentId === $childId) {
+            throw new \DomainException("Sub-assembly {$childId} cannot be its own parent.");
+        }
+
+        $current = SubAssembly::find($parentId);
+        $depth = 0;
+
+        while ($current !== null && $depth++ < self::SAFE_DEPTH) {
+            if ((int) $current->id === $childId) {
+                throw new \DomainException(
+                    "Cycle detected: sub-assembly {$parentId} already descends from {$childId}."
+                );
+            }
+            if (! $current->sub_assembly_id) {
+                return;
+            }
+            $current = SubAssembly::find($current->sub_assembly_id);
+        }
+    }
+
+    /**
+     * Pour chaque id fourni, nombre d'enfants directs. Une seule requête,
+     * conçue pour peupler `has_children` dans `formatSubAssembly` d'une page
+     * sans N+1. Les ids absents de la table renvoient 0.
+     */
+    public function childrenCountFor(iterable $ids): array
+    {
+        $ids = collect($ids)->map(fn ($x) => (int) $x)->unique()->values()->all();
+        if (empty($ids)) {
+            return [];
+        }
+
+        $counts = SubAssembly::whereIn('sub_assembly_id', $ids)
+            ->selectRaw('sub_assembly_id, COUNT(*) as c')
+            ->groupBy('sub_assembly_id')
+            ->pluck('c', 'sub_assembly_id')
+            ->all();
+
+        $result = [];
+        foreach ($ids as $id) {
+            $result[$id] = (int) ($counts[$id] ?? 0);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Sous-ensembles directement rattachés à un document racine (clé document
+     * renseignée, pas de parent sub_assembly). Ordonnés par `ordre`.
+     * Point d'entrée naturel de la construction d'arbre en Phase 3.
+     */
+    public function rootChildren(string $rootType, int $rootId): Collection
+    {
+        if (! in_array($rootType, ['quote_lines_id', 'order_lines_id', 'products_id'], true)) {
+            throw new \InvalidArgumentException("Unsupported root type: {$rootType}");
+        }
+
+        return SubAssembly::where($rootType, $rootId)
+            ->whereNull('sub_assembly_id')
+            ->orderBy('ordre')
+            ->get();
+    }
+}
