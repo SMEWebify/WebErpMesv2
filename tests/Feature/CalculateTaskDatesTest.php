@@ -77,4 +77,51 @@ class CalculateTaskDatesTest extends TestCase
 
         $this->assertNotNull($task->refresh()->end_date);
     }
+
+    /**
+     * Phase 8 : une tâche rangée sous un sous-ensemble multi-niveau doit être
+     * ordonnancée par CalculateTaskDates comme une tâche directe de la ligne.
+     * Avant Phase 8, FiniteCapacityScheduler::chainOrderLine ne regardait que
+     * `$line->Task` (relation order_lines_id) et laissait les tâches des
+     * sous-ensembles sans start_date / end_date.
+     */
+    public function test_asap_plans_tasks_rangees_sous_un_sub_assembly(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 10, 19, 9, 0, 0));
+        try {
+            $order = Orders::factory()->create();
+            $line  = OrderLines::factory()->create(['orders_id' => $order->id, 'tasks_status' => 1]);
+
+            // Racine de la chaîne : porte order_lines_id. Enfant : seulement sub_assembly_id.
+            $saRoot  = \App\Models\Planning\SubAssembly::create([
+                'ordre' => 10, 'order_lines_id' => $line->id, 'label' => 'A',
+                'qty' => 1, 'unit_price' => 0,
+            ]);
+            $saChild = \App\Models\Planning\SubAssembly::create([
+                'ordre' => 10, 'sub_assembly_id' => $saRoot->id, 'label' => 'A1',
+                'qty' => 1, 'unit_price' => 0,
+            ]);
+
+            $taskLine = Task::factory()->create([
+                'order_lines_id'  => $line->id, 'quote_lines_id' => null, 'products_id' => null,
+                'type' => 1, 'not_recalculate' => 0, 'ordre' => 10,
+            ]);
+            $taskSaRoot = Task::factory()->create([
+                'sub_assembly_id' => $saRoot->id, 'order_lines_id' => null, 'quote_lines_id' => null,
+                'products_id' => null, 'type' => 1, 'not_recalculate' => 0, 'ordre' => 20,
+            ]);
+            $taskSaChild = Task::factory()->create([
+                'sub_assembly_id' => $saChild->id, 'order_lines_id' => null, 'quote_lines_id' => null,
+                'products_id' => null, 'type' => 1, 'not_recalculate' => 0, 'ordre' => 30,
+            ]);
+
+            (new CalculateTaskDates(null, TaskDateCalculator::DIRECTION_ASAP))->handle();
+
+            $this->assertNotNull($taskLine->refresh()->start_date);
+            $this->assertNotNull($taskSaRoot->refresh()->start_date, 'Tâche du sous-ensemble racine non ordonnancée');
+            $this->assertNotNull($taskSaChild->refresh()->start_date, 'Tâche du sous-sous-ensemble non ordonnancée');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
 }

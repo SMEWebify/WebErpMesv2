@@ -5,6 +5,7 @@ namespace App\Services\Planning;
 use App\Enums\TaskDependencyLagUnit;
 use App\Enums\TaskDependencyType;
 use App\Models\Methods\MethodsRessources;
+use App\Models\Planning\SubAssembly;
 use App\Models\Planning\Task;
 use App\Models\Workflow\OrderLines;
 use App\Services\ResourceCapacityService;
@@ -101,9 +102,13 @@ class FiniteCapacityScheduler
         ?Carbon $asapFrom = null,
     ): array {
         $anchor = $this->resolveAnchor($line, $direction, $asapFrom);
-        $tasks  = $direction === TaskDateCalculator::DIRECTION_ASAP
-            ? $line->Task->sortBy('ordre')
-            : $line->Task->sortByDesc('ordre');
+        // Phase 8 : inclure aussi les tâches rangées sous un sous-ensemble
+        // descendant. `tasksForLine` conserve le comportement historique
+        // (relation `$line->Task`) tant qu'il n'y a pas de sous-ensemble.
+        $allTasks = $this->tasksForLine($line);
+        $tasks    = $direction === TaskDateCalculator::DIRECTION_ASAP
+            ? $allTasks->sortBy('ordre')
+            : $allTasks->sortByDesc('ordre');
 
         if ($mode !== self::MODE_FINITE) {
             return $direction === TaskDateCalculator::DIRECTION_ASAP
@@ -112,6 +117,33 @@ class FiniteCapacityScheduler
         }
 
         return $this->chainFinite($tasks, $anchor, $direction, $delayFn, $line);
+    }
+
+    /**
+     * Tâches planifiables d'une ligne de commande, sous-ensembles multi-niveau
+     * inclus. Shortcircuit si la ligne n'a aucun sous-ensemble (cas courant) :
+     * on garde la collection déjà chargée par l'appelant et aucune requête
+     * supplémentaire n'est émise.
+     *
+     * Note métier : le tri `ordre` est global (toutes les ops de l'arbre mélangées
+     * par ordre numérique). Historiquement, c'est la seule maille connue du
+     * scheduler. Un ordonnancement qui respecte strictement la hiérarchie
+     * « ops du sous-ensemble d'abord, ops de la ligne racine ensuite » demanderait
+     * un refactor plus profond (graphe par racine/SA), repoussé si le besoin
+     * se confirme en atelier.
+     */
+    private function tasksForLine(OrderLines $line): Collection
+    {
+        $hasRootSA = SubAssembly::where('order_lines_id', $line->id)->exists();
+        if (! $hasRootSA) {
+            return $line->Task;
+        }
+        $descendantIds = app(SubAssemblyTree::class)->descendantIds('order_lines_id', [$line->id]);
+        if (empty($descendantIds)) {
+            return $line->Task;
+        }
+        $nestedTasks = Task::whereIn('sub_assembly_id', $descendantIds)->get();
+        return $line->Task->concat($nestedTasks)->values();
     }
 
     /**

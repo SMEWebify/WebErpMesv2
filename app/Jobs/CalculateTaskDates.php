@@ -175,14 +175,27 @@ class CalculateTaskDates implements ShouldQueue
      * Opérations d'une ligne à liens : les mêmes que le chaînage historique,
      * plus les tâches figées (« Ne pas recalculer », démarrées ou terminées),
      * qui servent de points fixes à leurs voisines.
+     *
+     * Phase 8 : inclut aussi les tâches rangées sous un sous-ensemble descendant
+     * (à toutes profondeurs), via `SubAssemblyTree::descendantIds` (CTE
+     * récursive). Sans ça, un graphe de dépendances qui traverse les niveaux ne
+     * voyait que les opérations directement attachées à la ligne.
      */
     private function dependencyTasks(OrderLines $line, array $taskWith)
     {
+        $subAssemblyIds = app(\App\Services\Planning\SubAssemblyTree::class)
+            ->descendantIds('order_lines_id', [$line->id]);
+
         return Task::with(array_merge(['predecessorLinks'], $taskWith))
             ->withExists(['taskActivities as has_started' => function (Builder $query) {
                 return $query->whereIn('type', [TaskActivities::TYPE_START, TaskActivities::TYPE_FINISH]);
             }])
-            ->where('order_lines_id', $line->id)
+            ->where(function (Builder $q) use ($line, $subAssemblyIds) {
+                $q->where('order_lines_id', $line->id);
+                if (!empty($subAssemblyIds)) {
+                    $q->orWhereIn('sub_assembly_id', $subAssemblyIds);
+                }
+            })
             ->where(function (Builder $query) {
                 return $query->where('tasks.type', 1)
                             ->orWhere('tasks.type', 7);
