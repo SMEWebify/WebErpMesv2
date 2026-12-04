@@ -15,4 +15,7 @@ return [
     'product_code_unknown'   => '« :label » : article :code inconnu, ligne de devis enregistrée sans article.',
     'component_not_found'    => '« :label » : aucun article tôle :material ép. :thickness au format :format, ligne enregistrée sans article.',
     'component_ambiguous'    => '« :label » : plusieurs articles tôle :material ép. :thickness au format :format (:codes), ligne enregistrée sans article.',
+    // Sous-ensemble multi-niveau sans identifiant : ni article catalogue (child_id / child_code),
+    // ni libellé, ni code propre. La ligne est ignorée à l'import (sans quoi elle serait vide).
+    'sub_assembly_without_identity' => 'Sous-ensemble n°:ordre ignoré : ni article catalogue, ni code, ni libellé.',
 ];

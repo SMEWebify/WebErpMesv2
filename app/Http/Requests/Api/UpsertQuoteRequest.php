@@ -138,6 +138,27 @@ class UpsertQuoteRequest extends FormRequest
             'lines.*.tasks.*.predecessors.*.type'       => ['nullable', Rule::enum(TaskDependencyType::class)],
             'lines.*.tasks.*.predecessors.*.lag_value'  => 'nullable|numeric|min:0',
             'lines.*.tasks.*.predecessors.*.lag_unit'   => ['nullable', Rule::enum(TaskDependencyLagUnit::class)],
+
+            // Sous-ensembles multi-niveau (Phase 5 : import Nest4Quote / Radquote).
+            // Règles stricte au niveau 1, acceptées comme array au-delà : la récursion
+            // (profondeur ≤ SubAssemblyTree::MAX_DEPTH) applique les mêmes contraintes
+            // dans le service, et un niveau trop profond est logué puis ignoré.
+            'lines.*.sub_assemblies'                      => 'nullable|array',
+            'lines.*.sub_assemblies.*.id'                 => 'nullable|integer|exists:sub_assemblies,id',
+            'lines.*.sub_assemblies.*.ordre'              => 'nullable|integer',
+            'lines.*.sub_assemblies.*.child_id'           => 'nullable|exists:products,id',
+            // Code de l'article dans le catalogue de l'appelant : rattache au Product
+            // de même code, sinon ligne ad hoc avec `code` conservé pour matching
+            // ultérieur (écran de résolution post-import à venir).
+            'lines.*.sub_assemblies.*.child_code'         => 'nullable|string|max:255',
+            'lines.*.sub_assemblies.*.code'               => 'nullable|string|max:50',
+            'lines.*.sub_assemblies.*.label'              => 'nullable|string|max:255',
+            'lines.*.sub_assemblies.*.qty'                => 'nullable|numeric|min:0',
+            'lines.*.sub_assemblies.*.unit_cost'          => 'nullable|numeric|min:0',
+            'lines.*.sub_assemblies.*.unit_price'         => 'nullable|numeric|min:0',
+            'lines.*.sub_assemblies.*.origin'             => 'nullable|string|max:2',
+            'lines.*.sub_assemblies.*.tasks'              => 'nullable|array',
+            'lines.*.sub_assemblies.*.sub_assemblies'     => 'nullable|array',
         ];
     }
 

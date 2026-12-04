@@ -15,4 +15,7 @@ return [
     'product_code_unknown'   => '":label": unknown article :code, quote line saved without article.',
     'component_not_found'    => '":label": no :material sheet article, thickness :thickness, format :format; line saved without article.',
     'component_ambiguous'    => '":label": several :material sheet articles, thickness :thickness, format :format (:codes); line saved without article.',
+    // Multi-level sub-assembly without identity: no catalog article (child_id / child_code),
+    // no label, no own code. The row is skipped at import (otherwise it would be blank).
+    'sub_assembly_without_identity' => 'Sub-assembly #:ordre skipped: no catalog article, no code, no label.',
 ];

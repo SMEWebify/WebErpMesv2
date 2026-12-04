@@ -17,8 +17,10 @@ use App\Models\Methods\MethodsServices;
 use App\Models\Products\Products;
 use App\Models\Workflow\QuoteLines;
 use App\Models\Workflow\QuoteLineDetails;
+use App\Models\Planning\SubAssembly;
 use App\Models\Planning\Task;
 use App\Models\Planning\TaskDependency;
+use App\Services\Planning\SubAssemblyTree;
 use App\Enums\TaskDependencyLagUnit;
 use App\Enums\TaskDependencyType;
 use App\Services\Planning\DependencyGraph;
@@ -445,6 +447,10 @@ class QuoteController extends Controller
             if (\array_key_exists('tasks', $lineData)) {
                 $this->syncTasks($line, $lineData['tasks'] ?? []);
             }
+
+            if (\array_key_exists('sub_assemblies', $lineData)) {
+                $this->syncSubAssemblies($line, $lineData['sub_assemblies'] ?? []);
+            }
         }
 
         // Soft-delete lines not present in the submitted payload. Les sections,
@@ -566,13 +572,20 @@ class QuoteController extends Controller
             ->all();
     }
 
-    private function syncTasks(QuoteLines $line, array $tasks): void
+    /**
+     * $parent peut être une QuoteLines (racine) ou une SubAssembly (nœud enfant,
+     * import multi-niveau). Dans les deux cas on écrit la clé parente qui va bien :
+     * convention héritée — un sous-ensemble porte sub_assembly_id uniquement, pas de
+     * propagation de quote_lines_id.
+     */
+    private function syncTasks(QuoteLines|SubAssembly $parent, array $tasks): void
     {
         $submittedTaskIds = [];
         $submitted        = [];
         $logger           = Log::channel('quote_import');
         $servicesMap      = $this->resolveServicesMap($tasks);
         $nextOrdre        = 1;
+        $parentKey        = $parent instanceof QuoteLines ? 'quote_lines_id' : 'sub_assembly_id';
 
         foreach ($tasks as $taskData) {
             $taskId = $taskData['id'] ?? null;
@@ -626,10 +639,10 @@ class QuoteController extends Controller
             }
             $nextOrdre = $taskPayload['ordre'] + 1;
 
-            $taskPayload['quote_lines_id'] = $line->id;
+            $taskPayload[$parentKey] = $parent->id;
 
             if ($taskId) {
-                $task = Task::where('quote_lines_id', $line->id)->findOrFail($taskId);
+                $task = Task::where($parentKey, $parent->id)->findOrFail($taskId);
                 $task->update($taskPayload);
             } else {
                 $task = Task::create($taskPayload);
@@ -640,11 +653,105 @@ class QuoteController extends Controller
         }
 
         // Soft-delete tasks not present in the submitted payload
-        $line->Task()
+        $parent->Task()
             ->when(!empty($submittedTaskIds), fn ($q) => $q->whereNotIn('id', $submittedTaskIds))
             ->each(fn (Task $task) => $task->delete());
 
-        $this->syncDependencies($line, $submitted);
+        // syncDependencies ne vaut que pour la gamme technique d'une ligne de devis
+        // (opérations avec successeurs). Un sous-ensemble porte une nomenclature
+        // matières importée, pas de chaînage inter-opérations à cette maille.
+        if ($parent instanceof QuoteLines) {
+            $this->syncDependencies($parent, $submitted);
+        }
+    }
+
+    /**
+     * Enregistre récursivement les sous-ensembles d'une ligne (ou d'un autre
+     * sous-ensemble). Propagation respectée : seule la racine porte la clé
+     * `quote_lines_id`, les nœuds enfants ne portent que `sub_assembly_id`.
+     *
+     * Chaque nœud accepte à son tour `tasks` (nomenclature matières du sous-ensemble)
+     * et `sub_assemblies` (niveau inférieur). Garde-fou de profondeur via
+     * SubAssemblyTree::MAX_DEPTH — un niveau au-delà est ignoré et logué.
+     *
+     * Soft-delete des orphelins seulement au niveau racine : à l'intérieur de la
+     * chaîne on ne nettoie pas, pour ne pas supprimer ce que l'appelant a
+     * simplement omis dans un payload partiel.
+     */
+    private function syncSubAssemblies(QuoteLines|SubAssembly $parent, array $subAssembliesData, int $depth = 1): void
+    {
+        if ($depth > SubAssemblyTree::MAX_DEPTH) {
+            Log::channel('quote_import')->warning('sub_assembly tree too deep, ignored', [
+                'depth'       => $depth,
+                'parent_type' => $parent::class,
+                'parent_id'   => $parent->id,
+            ]);
+            return;
+        }
+
+        $parentKey = $parent instanceof QuoteLines ? 'quote_lines_id' : 'sub_assembly_id';
+        $submittedIds = [];
+        $nextOrdre    = 1;
+
+        foreach ($subAssembliesData as $saData) {
+            $saPayload = collect($saData)->only([
+                'ordre', 'child_id', 'code', 'label', 'qty', 'unit_cost', 'unit_price', 'origin',
+            ])->all();
+
+            // Résolution child_id par child_code : un article existant dans le
+            // catalogue de l'ERP est rattaché ; sinon la ligne reste ad hoc et
+            // `code` porte le code externe pour un rattachement a posteriori.
+            if (empty($saPayload['child_id']) && !empty($saData['child_code'])) {
+                $productId = Products::where('code', $saData['child_code'])->value('id');
+                if ($productId) {
+                    $saPayload['child_id'] = $productId;
+                } elseif (empty($saPayload['code'])) {
+                    $saPayload['code'] = $saData['child_code'];
+                }
+            }
+
+            // Au moins un identifiant parlant : sinon l'écran n'aurait rien à afficher.
+            if (empty($saPayload['child_id']) && empty($saPayload['label']) && empty($saPayload['code'])) {
+                $this->componentWarnings[] = __('api_quotes.sub_assembly_without_identity', [
+                    'ordre' => $saPayload['ordre'] ?? '?',
+                ]);
+                continue;
+            }
+
+            $saPayload[$parentKey] = $parent->id;
+            $saPayload['ordre']      = $saPayload['ordre'] ?? $nextOrdre;
+            $nextOrdre               = $saPayload['ordre'] + 1;
+            $saPayload['qty']        = $saPayload['qty'] ?? 1;
+            $saPayload['unit_price'] = $saPayload['unit_price'] ?? 0;
+            $saPayload['origin']     = $saPayload['origin'] ?? '8';
+
+            $saId = $saData['id'] ?? null;
+            if ($saId) {
+                $sa = SubAssembly::where($parentKey, $parent->id)->findOrFail($saId);
+                $sa->update($saPayload);
+            } else {
+                $sa = SubAssembly::create($saPayload);
+            }
+
+            $submittedIds[] = $sa->id;
+
+            if (\array_key_exists('tasks', $saData) && is_array($saData['tasks'])) {
+                $this->syncTasks($sa, $saData['tasks']);
+            }
+
+            if (\array_key_exists('sub_assemblies', $saData) && is_array($saData['sub_assemblies'])) {
+                $this->syncSubAssemblies($sa, $saData['sub_assemblies'], $depth + 1);
+            }
+        }
+
+        // Nettoyage d'orphelins : seulement au niveau racine (ligne de devis). Dans
+        // la chaîne en-dessous, un payload partiel peut omettre un sous-arbre sans
+        // vouloir le supprimer — on reste conservateur.
+        if ($parent instanceof QuoteLines) {
+            SubAssembly::where('quote_lines_id', $parent->id)
+                ->when(!empty($submittedIds), fn ($q) => $q->whereNotIn('id', $submittedIds))
+                ->each(fn (SubAssembly $sa) => $sa->delete());
+        }
     }
 
     /**
