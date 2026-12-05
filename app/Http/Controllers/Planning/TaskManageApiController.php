@@ -1122,12 +1122,93 @@ class TaskManageApiController extends Controller
 
         $sa  = SubAssembly::findOrFail($id);
         $this->abortUnlessCanEditSubAssembly($sa);
-        $new = $sa->replicate();
-        $new->ordre = $sa->ordre + 1;
-        $new->save();
+
+        // Phase 11 : duplication récursive. L'ancienne version ne faisait qu'un
+        // replicate() de la ligne sub_assemblies, laissant la copie sans aucune
+        // opération ni sous-sous-ensemble ni fiche technique — inutilisable sur
+        // une nomenclature multi-niveau. On recrée tout l'arbre, on reporte le
+        // Detail de chaque niveau, puis on recrée entre les copies les liens
+        // TaskDependency dont les deux bouts ont été copiés (même règle que
+        // BillOfMaterialsCopier et duplicateTaskJson).
+        $new = DB::transaction(function () use ($sa) {
+            $taskMap = [];
+            $root = $this->duplicateSubAssemblyRecursive($sa, [
+                'ordre' => $sa->ordre + 1,
+            ], $taskMap);
+
+            if (! empty($taskMap)) {
+                $ids = array_keys($taskMap);
+                TaskDependency::query()
+                    ->whereIn('task_id', $ids)
+                    ->whereIn('predecessor_task_id', $ids)
+                    ->get()
+                    ->each(fn (TaskDependency $link) => TaskDependency::create([
+                        'task_id'             => $taskMap[$link->task_id],
+                        'predecessor_task_id' => $taskMap[$link->predecessor_task_id],
+                        'type'                => $link->type,
+                        'lag_value'           => $link->lag_value,
+                        'lag_unit'            => $link->lag_unit,
+                    ]));
+            }
+
+            return $root;
+        });
+
         $new->load('Child');
 
         return response()->json(['sub_assembly' => $this->formatSubAssembly($new)], 201);
+    }
+
+    /**
+     * Copie récursive d'un sous-ensemble (et de tout ce qu'il contient) à la
+     * même place dans la nomenclature (mêmes clés document / parent). Remplit
+     * `$taskMap` au passage pour que l'appelant recrée les TaskDependency.
+     *
+     * @param array<string, mixed> $overrides   attributs forcés sur la copie racine
+     * @param array<int, int>      $taskMap     id d'origine → id de la copie
+     */
+    private function duplicateSubAssemblyRecursive(SubAssembly $sa, array $overrides, array &$taskMap): SubAssembly
+    {
+        $new = $sa->replicate();
+        foreach ($overrides as $k => $v) {
+            $new->{$k} = $v;
+        }
+        $new->save();
+
+        $detail = SubAssemblyDetail::where('sub_assemblies_id', $sa->id)->first();
+        if ($detail !== null) {
+            $newDetail = $detail->replicate();
+            $newDetail->sub_assemblies_id = $new->id;
+            $newDetail->save();
+        }
+
+        foreach (Task::where('sub_assembly_id', $sa->id)->get() as $task) {
+            $newTask = $task->replicate();
+            $newTask->sub_assembly_id = $new->id;
+            // Une opération rangée sous un sous-ensemble ne porte PAS la clé du
+            // document (convention héritée) : rien à réécrire côté quote / order / product.
+            $newTask->save();
+            $taskMap[$task->id] = $newTask->id;
+
+            $resources = $task->resources->mapWithKeys(fn ($resource) => [
+                $resource->id => [
+                    'role'        => $resource->pivot->role,
+                    'source'      => $resource->pivot->source,
+                    'load_factor' => $resource->pivot->load_factor,
+                ],
+            ])->all();
+            if (! empty($resources)) {
+                $newTask->resources()->attach($resources);
+            }
+        }
+
+        foreach (SubAssembly::where('sub_assembly_id', $sa->id)->orderBy('ordre')->get() as $child) {
+            $this->duplicateSubAssemblyRecursive($child, [
+                'sub_assembly_id' => $new->id,
+            ], $taskMap);
+        }
+
+        return $new;
     }
 
     // -------------------------------------------------------------------------

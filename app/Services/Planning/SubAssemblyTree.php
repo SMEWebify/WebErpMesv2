@@ -175,6 +175,63 @@ class SubAssemblyTree
     }
 
     /**
+     * Pour chaque sous-ensemble fourni, id de la ligne racine à laquelle il
+     * remonte (via la chaîne `sub_assembly_id`). Les ids orphelins ou qui
+     * descendent d'une autre racine (type différent) sont absents du résultat.
+     *
+     * Une seule requête pour charger tous les SA concernés (puis remontée en
+     * PHP sur la map clé = id). Utilisé par les agrégateurs pour normaliser
+     * une tâche de SA sur sa ligne racine (bilan commande, chart devis…).
+     *
+     * @param array<int,int> $saIds
+     * @return array<int,int>  sa_id => root_line_id
+     */
+    public function rootMapFor(string $rootType, array $saIds): array
+    {
+        if (! in_array($rootType, ['quote_lines_id', 'order_lines_id', 'products_id'], true)) {
+            throw new \InvalidArgumentException("Unsupported root type: {$rootType}");
+        }
+        $saIds = array_values(array_unique(array_map('intval', $saIds)));
+        if (empty($saIds)) {
+            return [];
+        }
+
+        // On charge TOUS les SA qui peuvent apparaître sur la chaîne de ceux
+        // demandés : au pire SAFE_DEPTH remontées. Plutôt que d'enchaîner les
+        // requêtes, on fait un seul chargement défensif par ids + remontée.
+        $toLoad = $saIds;
+        $saById = collect();
+        $iteration = 0;
+        while (! empty($toLoad) && $iteration++ < self::SAFE_DEPTH) {
+            $chunk = SubAssembly::whereIn('id', $toLoad)
+                ->get(['id', 'sub_assembly_id', $rootType])
+                ->keyBy('id');
+            $toLoad = [];
+            foreach ($chunk as $sa) {
+                if ($saById->has($sa->id)) continue;
+                $saById->put($sa->id, $sa);
+                if ($sa->sub_assembly_id && ! $saById->has($sa->sub_assembly_id)) {
+                    $toLoad[] = (int) $sa->sub_assembly_id;
+                }
+            }
+        }
+
+        $rootByDescendantId = [];
+        foreach ($saIds as $id) {
+            $current = $saById->get($id);
+            $depth = 0;
+            while ($current !== null && $depth++ < self::SAFE_DEPTH) {
+                if ($current->{$rootType}) {
+                    $rootByDescendantId[$id] = (int) $current->{$rootType};
+                    break;
+                }
+                $current = $saById->get($current->sub_assembly_id);
+            }
+        }
+        return $rootByDescendantId;
+    }
+
+    /**
      * Pour chaque ligne racine fournie, nombre total de sous-ensembles qui en
      * descendent (toutes profondeurs) et profondeur maximale atteinte.
      * Utilisé par l'index des lignes (devis / commande) pour afficher un

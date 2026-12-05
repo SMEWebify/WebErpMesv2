@@ -3,6 +3,7 @@
 namespace App\Services\Planning;
 
 use App\Models\Planning\SubAssembly;
+use App\Models\Planning\SubAssemblyDetail;
 use App\Models\Planning\Task;
 use App\Models\Planning\TaskDependency;
 
@@ -167,6 +168,16 @@ class BillOfMaterialsCopier
         $newSub = $sub->replicate();
         $newSub->fill($attributes);
         $newSub->save();
+
+        // Détail technique du sous-ensemble (cotes, matière, commentaires, plans) :
+        // sans cette copie, dupliquer un devis / une ligne perdait toute la fiche
+        // technique des sous-ensembles — la coquille arrivait vide côté cible.
+        $detail = SubAssemblyDetail::where('sub_assemblies_id', $sub->id)->first();
+        if ($detail !== null) {
+            $newDetail = $detail->replicate();
+            $newDetail->sub_assemblies_id = $newSub->id;
+            $newDetail->save();
+        }
 
         $count = 0;
 

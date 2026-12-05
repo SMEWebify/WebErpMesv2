@@ -147,28 +147,14 @@ class ProductionSheetBuilder
             return [];
         }
 
-        $descendantIds = app(\App\Services\Planning\SubAssemblyTree::class)
-            ->descendantIds('order_lines_id', $lineIds);
+        $tree = app(\App\Services\Planning\SubAssemblyTree::class);
+        $descendantIds = $tree->descendantIds('order_lines_id', $lineIds);
         if (empty($descendantIds)) {
             return [];
         }
 
-        // Map sub_assembly_id → ligne racine (remontée de la chaîne).
-        $saById = \App\Models\Planning\SubAssembly::whereIn('id', $descendantIds)
-            ->get(['id', 'sub_assembly_id', 'order_lines_id'])
-            ->keyBy('id');
-        $rootLineBySaId = [];
-        foreach ($saById as $sa) {
-            $current = $sa;
-            $depth = 0;
-            while ($current !== null && $depth++ < 50) {
-                if ($current->order_lines_id) {
-                    $rootLineBySaId[$sa->id] = (int) $current->order_lines_id;
-                    break;
-                }
-                $current = $saById->get($current->sub_assembly_id);
-            }
-        }
+        // Phase 11 : map sub_assembly_id → ligne racine par la primitive partagée.
+        $rootLineBySaId = $tree->rootMapFor('order_lines_id', $descendantIds);
 
         $nested = Task::with([
             'service:id,code,label,color',

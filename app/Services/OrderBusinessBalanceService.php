@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use Illuminate\Support\Number;
-use App\Models\Planning\SubAssembly;
 use App\Models\Planning\Task;
 use App\Models\Workflow\Orders;
 use App\Services\Planning\SubAssemblyTree;
@@ -35,26 +34,15 @@ class OrderBusinessBalanceService
             return [];
         }
 
-        $descendantIds = app(SubAssemblyTree::class)->descendantIds('order_lines_id', $lineIds);
+        $tree = app(SubAssemblyTree::class);
+        $descendantIds = $tree->descendantIds('order_lines_id', $lineIds);
 
-        // Chaque SA → ligne racine (remonte la chaîne sub_assembly_id).
-        $rootLineBySaId = [];
-        if (!empty($descendantIds)) {
-            $saById = SubAssembly::whereIn('id', $descendantIds)
-                ->get(['id', 'sub_assembly_id', 'order_lines_id'])
-                ->keyBy('id');
-            foreach ($saById as $sa) {
-                $current = $sa;
-                $depth = 0;
-                while ($current !== null && $depth++ < 50) {
-                    if ($current->order_lines_id) {
-                        $rootLineBySaId[$sa->id] = (int) $current->order_lines_id;
-                        break;
-                    }
-                    $current = $saById->get($current->sub_assembly_id);
-                }
-            }
-        }
+        // Phase 11 : chaque SA → ligne racine, par la primitive partagée
+        // (SubAssemblyTree::rootMapFor), au lieu de ré-écrire la remontée
+        // de chaîne à chaque service.
+        $rootLineBySaId = empty($descendantIds)
+            ? []
+            : $tree->rootMapFor('order_lines_id', $descendantIds);
 
         $query = Task::with([
             'service',

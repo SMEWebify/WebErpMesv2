@@ -216,17 +216,15 @@ class ProductionRelease
             ->all();
     }
 
-    /** @return array<int, int> */
+    /**
+     * @return array<int, int>
+     *
+     * Phase 11 : remplace la boucle N queries par la CTE récursive unique de
+     * SubAssemblyTree (même primitive utilisée partout ailleurs).
+     */
     private function subAssemblyIds(OrderLines $line): array
     {
-        $ids = [];
-        $level = SubAssembly::where('order_lines_id', $line->id)->pluck('id')->all();
-
-        for ($depth = 0; $level !== [] && $depth < self::MAX_SUB_ASSEMBLY_DEPTH; $depth++) {
-            $ids = array_merge($ids, $level);
-            $level = SubAssembly::whereIn('sub_assembly_id', $level)->pluck('id')->all();
-        }
-
-        return $ids;
+        return app(\App\Services\Planning\SubAssemblyTree::class)
+            ->descendantIds('order_lines_id', [(int) $line->id]);
     }
 }

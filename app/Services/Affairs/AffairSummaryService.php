@@ -365,26 +365,13 @@ class AffairSummaryService
         $lineById = $lines->keyBy('id');
         $lineIds  = $lineById->keys()->all();
 
-        // Descendants multi-niveau + map sa_id → ligne racine.
-        $subAssemblyIds = app(\App\Services\Planning\SubAssemblyTree::class)
-            ->descendantIds('order_lines_id', $lineIds);
-        $rootLineBySaId = [];
-        if (!empty($subAssemblyIds)) {
-            $saById = \App\Models\Planning\SubAssembly::whereIn('id', $subAssemblyIds)
-                ->get(['id', 'sub_assembly_id', 'order_lines_id'])
-                ->keyBy('id');
-            foreach ($saById as $sa) {
-                $current = $sa;
-                $depth = 0;
-                while ($current !== null && $depth++ < 50) {
-                    if ($current->order_lines_id) {
-                        $rootLineBySaId[$sa->id] = (int) $current->order_lines_id;
-                        break;
-                    }
-                    $current = $saById->get($current->sub_assembly_id);
-                }
-            }
-        }
+        // Phase 11 : descendants multi-niveau + map sa_id → ligne racine, par la
+        // primitive partagée (SubAssemblyTree::rootMapFor).
+        $tree = app(\App\Services\Planning\SubAssemblyTree::class);
+        $subAssemblyIds = $tree->descendantIds('order_lines_id', $lineIds);
+        $rootLineBySaId = empty($subAssemblyIds)
+            ? []
+            : $tree->rootMapFor('order_lines_id', $subAssemblyIds);
 
         // Poste de charge joint (pas de requête en plus) pour le visa de libération.
         $tasks = Task::query()
