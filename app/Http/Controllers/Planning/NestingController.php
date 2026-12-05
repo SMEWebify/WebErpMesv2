@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\File;
 use App\Models\Methods\MethodsServices;
 use App\Models\Planning\Status;
+use App\Models\Planning\SubAssembly;
+use App\Models\Planning\SubAssemblyDetail;
 use App\Models\Planning\Task;
 use App\Models\Products\Products;
 use App\Models\Workflow\OrderLines;
@@ -14,6 +16,7 @@ use App\Models\Workflow\Orders;
 use App\Models\Workflow\Quotes;
 use App\Services\Files\FileKindResolver;
 use App\Services\Integrations\NestEngine\NestEngineClient;
+use App\Services\Planning\SubAssemblyTree;
 use App\Services\Stock\NestingRemnantStock;
 use App\Services\Stock\SheetRemnants;
 use Illuminate\Http\Request;
@@ -190,6 +193,46 @@ class NestingController extends Controller
     }
 
     /**
+     * Phase 13 : indexe les SAs chargés pour l'estimation du besoin matière.
+     * Pour chaque id de SA, remonte la chaîne pour obtenir :
+     *   - l'id de la ligne de commande racine ;
+     *   - le produit des `qty` traversées entre le SA et la ligne (facteur
+     *     multiplicatif à appliquer à la quantité de la ligne).
+     * Renvoie aussi une map ligne → ids des SAs qui y descendent (tous niveaux).
+     *
+     * Tout en PHP sur les SAs déjà chargés : aucun accès base.
+     *
+     * @param  \Illuminate\Support\Collection<int, SubAssembly>  $saById
+     * @return array{0: array<int,int>, 1: array<int,float>, 2: array<int, array<int>>}
+     */
+    private function buildSubAssemblyIndex($saById, string $rootKey = 'order_lines_id'): array
+    {
+        $rootLine = [];
+        $cumQty   = [];
+        foreach ($saById as $sa) {
+            $current = $sa;
+            $q = 1.0;
+            $depth = 0;
+            while ($current !== null && $depth++ < 50) {
+                $q *= (float) ($current->qty ?? 1);
+                if ($current->{$rootKey}) {
+                    $rootLine[(int) $sa->id] = (int) $current->{$rootKey};
+                    break;
+                }
+                $current = $saById->get((int) $current->sub_assembly_id);
+            }
+            $cumQty[(int) $sa->id] = $q;
+        }
+
+        $parentByLine = [];
+        foreach ($rootLine as $saId => $lineId) {
+            $parentByLine[$lineId][] = $saId;
+        }
+
+        return [$rootLine, $cumQty, $parentByLine];
+    }
+
+    /**
      * Attach stock_qty + incoming_qty to a Products collection using a single
      * aggregate query on stock_moves / purchase_lines. Shared by sheetStock()
      * and barStock() — both need the same "on-hand + pending PO" reconciliation.
@@ -335,6 +378,76 @@ class NestingController extends Controller
             ->get()
             ->groupBy('order_lines_id')
             ->map->first();
+
+        // Phase 13 : pièces des sous-ensembles. Pour chaque ligne, un SA
+        // descendant peut porter sa propre tâche « nesting » + tâche matière :
+        // on les charge en 3 requêtes constantes (CTE descendants + nesting
+        // tasks + material tasks + details SA), puis on les émet comme des
+        // pièces supplémentaires dans la boucle principale.
+        $saDescendantIds = $lineIds->isEmpty()
+            ? []
+            : app(SubAssemblyTree::class)->descendantIds('order_lines_id', $lineIds->all());
+
+        $saNestingTasks = empty($saDescendantIds) ? collect() : Task::query()
+            ->whereIn('tasks.sub_assembly_id', $saDescendantIds)
+            ->join('methods_services', 'tasks.methods_services_id', '=', 'methods_services.id')
+            ->where('methods_services.is_nesting', true)
+            ->when($serviceIds->isNotEmpty(), fn ($q) => $q->whereIn('methods_services.id', $serviceIds))
+            ->select(
+                'tasks.sub_assembly_id',
+                'tasks.methods_services_id',
+                'tasks.status_id',
+                'methods_services.label as service_label',
+                'methods_services.color as service_color',
+                'methods_services.equipment_kind as service_equipment_kind',
+            )
+            ->orderBy('tasks.ordre')
+            ->get()
+            ->reject(fn ($t) => $finishedStatusId && (int) $t->status_id === (int) $finishedStatusId)
+            ->groupBy('sub_assembly_id')
+            ->map->first();
+
+        $saMaterialTasks = empty($saDescendantIds) ? collect() : Task::query()
+            ->whereIn('tasks.sub_assembly_id', $saDescendantIds)
+            ->where('tasks.component_id', '>', 0)
+            ->join('products', 'products.id', '=', 'tasks.component_id')
+            ->join('methods_families', 'methods_families.id', '=', 'products.methods_families_id')
+            ->whereIn('methods_families.nest_type', ['sheet', 'bar'])
+            ->select(
+                'tasks.sub_assembly_id',
+                'methods_families.nest_type as nest_type',
+                'products.material as mat_material',
+                'products.thickness as mat_thickness',
+                'products.y_size as mat_y_size',
+                'products.z_size as mat_z_size',
+                'products.diameter as mat_diameter',
+            )
+            ->get()
+            ->groupBy('sub_assembly_id')
+            ->map->first();
+
+        $saById = empty($saDescendantIds) ? collect() : SubAssembly::whereIn('id', $saDescendantIds)
+            ->get(['id', 'sub_assembly_id', 'order_lines_id', 'ordre', 'code', 'label', 'qty'])
+            ->keyBy('id');
+        $saDetails = empty($saDescendantIds) ? collect() : SubAssemblyDetail::whereIn('sub_assemblies_id', $saDescendantIds)
+            ->get()
+            ->keyBy('sub_assemblies_id');
+
+        // Fichiers CAO attachés aux sous-ensembles (alias « sub-assembly »).
+        $saFiles = empty($saDescendantIds) ? collect() : File::query()
+            ->join('fileables', 'fileables.file_id', '=', 'files.id')
+            ->whereIn('fileables.fileable_id', $saDescendantIds)
+            ->where('fileables.fileable_type', SubAssembly::class)
+            ->whereIn('files.kind', [FileKindResolver::KIND_CAD2D, FileKindResolver::KIND_VECTOR])
+            ->orderByRaw("CASE WHEN files.kind = '" . FileKindResolver::KIND_VECTOR . "' THEN 1 ELSE 2 END")
+            ->orderBy('files.id')
+            ->select('files.*', 'fileables.fileable_id as _entity_id')
+            ->get()
+            ->groupBy('_entity_id');
+
+        // Groupement SA → ligne racine et quantité cumulée (produit des qty
+        // le long de la chaîne), pour chaque SA touché par une tâche nesting.
+        [$saRootLine, $saCumQty, $saParentByLine] = $this->buildSubAssemblyIndex($saById);
 
         // DXF/SVG files attached to products or order lines. The DXF is sent to
         // NestEngine, the SVG only when there is no DXF and the engine reads SVG
@@ -499,6 +612,127 @@ class NestingController extends Controller
                     'file_url'  => route('files.raw', ['file' => $f->id]),
                 ])->values(),
             ];
+        }
+
+        // Phase 13 : pièces des sous-ensembles descendants des lignes retenues.
+        // Chaque SA avec une tâche nesting active devient une pièce supplémentaire
+        // du même groupe (matière + épaisseur), avec sa quantité cumulée et ses
+        // dimensions/fichiers propres.
+        foreach ($lines as $line) {
+            foreach ($saParentByLine[$line->id] ?? [] as $saId) {
+                $saNest = $saNestingTasks->get($saId);
+                if (!$saNest) {
+                    continue;
+                }
+                $sa = $saById->get($saId);
+                if (!$sa) {
+                    continue;
+                }
+                $detail = $saDetails->get($saId);
+                $matTaskSa = $saMaterialTasks->get($saId);
+                $nestType = $matTaskSa?->nest_type
+                    ?? (in_array($saNest->service_equipment_kind, self::BAR_EQUIPMENT_KINDS, true) ? 'bar' : 'sheet');
+
+                $material = trim((string) ($detail?->material ?? '')) !== ''
+                    ? trim((string) $detail->material)
+                    : trim((string) ($matTaskSa?->mat_material ?? ''));
+                $thickness = (float) ($detail?->thickness ?? 0) > 0
+                    ? (float) $detail->thickness
+                    : (float) ($matTaskSa?->mat_thickness ?? 0);
+                $qty = (int) round(($line->qty ?? 1) * ($saCumQty[$saId] ?? 1));
+
+                $baseSaEntry = [
+                    'line_id'          => $line->id,
+                    'sub_assembly_id'  => $saId,
+                    'order_id'         => $line->orders_id,
+                    'order_code'       => $line->order?->code,
+                    'product_id'       => null,
+                    'product_code'     => $sa->code,
+                    'label'            => $sa->label ?: ('SA #' . $saId),
+                    'qty'              => max(1, $qty),
+                    'detail_url'       => route('task.manage', [
+                        'id_type' => 'order_lines_id',
+                        'id_page' => $line->id,
+                        'id_line' => $line->id,
+                    ]) . '?tree=1',
+                    'service_id'       => $saNest->methods_services_id,
+                    'service_label'    => $saNest->service_label,
+                ];
+
+                $sid = $saNest->methods_services_id;
+                if (!isset($servicesMap[$sid])) {
+                    $servicesMap[$sid] = [
+                        'service_id'    => $sid,
+                        'service_label' => $saNest->service_label,
+                        'service_color' => $saNest->service_color,
+                        'groups'        => [],
+                    ];
+                }
+
+                if ($nestType === 'bar') {
+                    $length = (float) ($detail?->x_size ?? 0);
+                    [$yProf, $zProf] = self::barProfile(
+                        $detail?->diameter, $detail?->y_size, $detail?->z_size,
+                        $matTaskSa?->mat_diameter, $matTaskSa?->mat_y_size, $matTaskSa?->mat_z_size,
+                    );
+                    if ($material === '' || ($yProf <= 0 && $matTaskSa !== null)) {
+                        $missingMaterial[] = $baseSaEntry;
+                        continue;
+                    }
+                    if ($length <= 0) {
+                        $missingGeometry[] = $baseSaEntry + ['material' => $material, 'thickness' => $thickness];
+                        continue;
+                    }
+                    $gkey = 'bar|' . $material . '|' . $yProf . '|' . $zProf;
+                    if (!isset($servicesMap[$sid]['groups'][$gkey])) {
+                        $servicesMap[$sid]['groups'][$gkey] = [
+                            'nest_type' => 'bar',
+                            'material'  => $material,
+                            'y_size'    => $yProf,
+                            'z_size'    => $zProf,
+                            'pieces'    => [],
+                        ];
+                    }
+                    $servicesMap[$sid]['groups'][$gkey]['pieces'][] = $baseSaEntry + [
+                        'length'    => $length,
+                        'thickness' => $thickness,
+                    ];
+                    continue;
+                }
+
+                // Sheet
+                if ($material === '' || $thickness <= 0) {
+                    $missingMaterial[] = $baseSaEntry;
+                    continue;
+                }
+                $filesSa = $saFiles->get($saId, collect());
+                $xSa = (float) ($detail?->x_size ?? 0);
+                $ySa = (float) ($detail?->y_size ?? 0);
+                $hasSaDims = $xSa > 0 && $ySa > 0;
+                if (!$hasSaDims && $filesSa->isEmpty()) {
+                    $missingGeometry[] = $baseSaEntry + ['material' => $material, 'thickness' => $thickness];
+                    continue;
+                }
+                $gkey = 'sheet|' . $material . '|' . $thickness;
+                if (!isset($servicesMap[$sid]['groups'][$gkey])) {
+                    $servicesMap[$sid]['groups'][$gkey] = [
+                        'nest_type' => 'sheet',
+                        'material'  => $material,
+                        'thickness' => $thickness,
+                        'pieces'    => [],
+                    ];
+                }
+                $servicesMap[$sid]['groups'][$gkey]['pieces'][] = $baseSaEntry + [
+                    'x_line' => $xSa,
+                    'y_line' => $ySa,
+                    'files'  => $filesSa->map(fn ($f) => [
+                        'file_id'   => $f->id,
+                        'file_ext'  => $f->extension,
+                        'file_kind' => $f->kind,
+                        'file_url'  => route('files.raw', ['file' => $f->id]),
+                    ])->values(),
+                ];
+            }
         }
 
         // Flatten group maps into indexed arrays for JSON stability
@@ -1108,7 +1342,22 @@ class NestingController extends Controller
             ->with($lineRelation)
             ->get();
 
+        // Phase 13 : ajoute les tâches nesting rangées sous un sous-ensemble
+        // descendant du document. Elles deviennent leurs propres pièces à
+        // imbriquer, avec leurs dimensions (SubAssemblyDetails ou task.x_size).
+        $docLineIds = $type === 'quote'
+            ? Quotes::findOrFail($docId)->QuoteLines()->pluck('id')->map(fn ($x) => (int) $x)->all()
+            : Orders::findOrFail($docId)->OrderLines()->pluck('id')->map(fn ($x) => (int) $x)->all();
+        $saDescendantIdsParts = empty($docLineIds)
+            ? []
+            : app(SubAssemblyTree::class)->descendantIds($linesField, $docLineIds);
+        $saNestingTasksParts = empty($saDescendantIdsParts) ? collect() : Task::where('methods_services_id', $serviceId)
+            ->whereIn('sub_assembly_id', $saDescendantIdsParts)
+            ->get();
+        $nestingTasks = $nestingTasks->concat($saNestingTasksParts);
+
         $lineIds = $nestingTasks->pluck($linesField)->unique();
+        $saIdsParts = $nestingTasks->pluck('sub_assembly_id')->filter()->unique();
 
         // LineDetails for piece dimensions (keyed by line id)
         $lineDetails = $detailsClass::whereIn($linesField, $lineIds)
@@ -1127,6 +1376,26 @@ class NestingController extends Controller
             ->with('Component.family')
             ->get()
             ->groupBy($linesField);
+
+        // Phase 13 : équivalent au niveau sous-ensemble — matière pairée sous le SA
+        // qui porte la tâche nesting, + détails techniques du SA pour les cotes.
+        $materialBySa = $saIdsParts->isEmpty() ? collect() : Task::whereIn('tasks.sub_assembly_id', $saIdsParts)
+            ->where('tasks.methods_services_id', '!=', $serviceId)
+            ->where('tasks.component_id', '>', 0)
+            ->join('products', 'products.id', '=', 'tasks.component_id')
+            ->join('methods_families', 'methods_families.id', '=', 'products.methods_families_id')
+            ->whereNotNull('methods_families.nest_type')
+            ->select('tasks.*')
+            ->with('Component.family')
+            ->get()
+            ->groupBy('sub_assembly_id');
+        $detailsBySa = $saIdsParts->isEmpty() ? collect() : SubAssemblyDetail::whereIn('sub_assemblies_id', $saIdsParts)
+            ->get()
+            ->keyBy('sub_assemblies_id');
+        $saModels = $saIdsParts->isEmpty() ? collect() : SubAssembly::whereIn('id', $saIdsParts)
+            ->get(['id', 'sub_assembly_id', $linesField, 'ordre', 'code', 'label', 'qty'])
+            ->keyBy('id');
+        [$saRootParts, $saCumParts] = $this->buildSubAssemblyIndex($saModels, $linesField);
 
         // Formats de stock disponibles par nest_type — join au lieu de whereHas
         $availableSheets = \App\Models\Products\Products::join('methods_families', 'methods_families.id', '=', 'products.methods_families_id')
@@ -1148,13 +1417,22 @@ class NestingController extends Controller
         $groups = [];
 
         foreach ($nestingTasks as $task) {
-            $lineId   = $task->$linesField;
-            $matTask  = $materialByLine[$lineId]?->first();
-            $nestType = $matTask?->Component?->family?->nest_type;
+            // Phase 13 : une tâche peut venir d'une ligne (directement) OU d'un
+            // sous-ensemble descendant. Dans ce dernier cas, matière, détails
+            // techniques et quantité remontent le long de la chaîne SA.
+            $saId    = $task->sub_assembly_id ? (int) $task->sub_assembly_id : null;
+            $saModel = $saId ? $saModels->get($saId) : null;
+            $lineId  = $task->$linesField ?? ($saId ? ($saRootParts[$saId] ?? null) : null);
 
+            $matTask = $saId
+                ? ($materialBySa[$saId]?->first() ?? null)
+                : ($materialByLine[$lineId]?->first() ?? null);
+            $nestType = $matTask?->Component?->family?->nest_type;
             if (!$nestType) continue;
 
-            $details  = $lineDetails[$lineId] ?? null;
+            $details  = $saId
+                ? ($detailsBySa[$saId] ?? null)
+                : ($lineDetails[$lineId] ?? null);
             $xTask    = (float) ($task->x_size ?? 0);
             $yTask    = (float) ($task->y_size ?? 0);
             $xDetail  = (float) ($details?->x_size ?? 0);
@@ -1165,10 +1443,16 @@ class NestingController extends Controller
             $y = $yTask ?: $yDetail;
             if (!$x) continue;
 
-            // Nom de la pièce + quantité depuis la ligne de commande/devis
+            // Nom de la pièce + quantité :
+            //   - SA : code/label du SA, qty = qty ligne × produit des qty traversées
+            //   - ligne : comportement historique
             $lineModel = $task->$lineRelation;
-            $pieceName = $lineModel?->label ?? $task->label;
-            $qty       = (int) ($lineModel?->qty ?? $task->qty ?? 1);
+            $pieceName = $saModel
+                ? ($saModel->label ?: ('SA #' . $saId))
+                : ($lineModel?->label ?? $task->label);
+            $qty = $saModel
+                ? (int) max(1, round(($lineModel?->qty ?? 1) * ($saCumParts[$saId] ?? 1)))
+                : (int) ($lineModel?->qty ?? $task->qty ?? 1);
 
             // Matière : champ material du composant (pas son label), fallback détail ligne
             $material = $task->material

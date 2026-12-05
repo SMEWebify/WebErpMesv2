@@ -31,6 +31,81 @@ class NestingComputeTest extends TestCase
         ]);
     }
 
+    /**
+     * Phase 13 : les pièces des sous-ensembles doivent être estimées par le
+     * Nesting comme celles portées directement par la ligne (sinon on sous-
+     * commande la matière). Un SA avec sa propre tâche nesting + matière doit
+     * apparaître comme une pièce supplémentaire dans le même groupe matière.
+     *
+     * @test
+     */
+    public function pieces_from_sub_assemblies_show_up_in_the_nesting(): void
+    {
+        config([
+            'services.nestengine.enabled' => true,
+            'services.nestengine.url'     => 'http://nestengine.test',
+        ]);
+        Http::fake(['nestengine.test/healthz' => Http::response(['status' => 'ok'])]);
+
+        // Service nesting + famille tôle + composant matière.
+        $nestingSvc = \App\Models\Methods\MethodsServices::factory()->create([
+            'is_nesting' => true, 'type' => 1,
+        ]);
+        $matFamily = \App\Models\Methods\MethodsFamilies::factory()->create([
+            'nest_type' => 'sheet',
+        ]);
+        $sheet = \App\Models\Products\Products::factory()->create([
+            'methods_families_id' => $matFamily->id,
+            'material' => 'S235', 'thickness' => 3,
+        ]);
+
+        // OL avec un SA qui porte la découpe.
+        $order = Orders::factory()->create(['statu' => 2]);
+        $line  = OrderLines::factory()->create([
+            'orders_id' => $order->id, 'qty' => 10, 'line_type' => 'article',
+        ]);
+        $sa = \App\Models\Planning\SubAssembly::create([
+            'order_lines_id' => $line->id, 'ordre' => 1, 'qty' => 2,
+            'unit_price' => 0,
+            'code' => 'SA-TOLE', 'label' => 'Platine',
+        ]);
+        \App\Models\Planning\SubAssemblyDetail::create([
+            'sub_assemblies_id' => $sa->id,
+            'material' => 'S235', 'thickness' => 3,
+            'x_size' => 200, 'y_size' => 100,
+        ]);
+        Task::factory()->create([
+            'sub_assembly_id' => $sa->id, 'order_lines_id' => null,
+            'quote_lines_id' => null, 'products_id' => null,
+            'methods_services_id' => $nestingSvc->id,
+            'type' => 1, 'ordre' => 10,
+        ]);
+        Task::factory()->create([
+            'sub_assembly_id' => $sa->id, 'order_lines_id' => null,
+            'quote_lines_id' => null, 'products_id' => null,
+            'component_id' => $sheet->id,
+            'type' => 2, 'ordre' => 5,
+        ]);
+
+        $response = $this->actingAs(User::factory()->create())
+            ->postJson(route('nesting.compute'), ['include_open' => false])
+            ->assertOk();
+
+        $services = $response->json('services');
+        $this->assertNotEmpty($services, 'Aucun service nesting remonté pour le SA');
+        $groups = $services[0]['groups'] ?? [];
+        $this->assertNotEmpty($groups, 'Aucun groupe matière');
+        $pieces = $groups[0]['pieces'] ?? [];
+        $this->assertNotEmpty($pieces, 'Aucune pièce : la tâche nesting du SA a été ignorée');
+
+        $saPiece = collect($pieces)->firstWhere('sub_assembly_id', $sa->id);
+        $this->assertNotNull($saPiece, 'La pièce du SA doit apparaître avec sub_assembly_id');
+        // Quantité = qty ligne × qty SA = 10 × 2 = 20
+        $this->assertSame(20, (int) $saPiece['qty']);
+        $this->assertSame('S235', $groups[0]['material']);
+        $this->assertSame(3.0, (float) $groups[0]['thickness']);
+    }
+
     /** @test */
     public function the_open_source_edition_does_not_compute_a_nesting(): void
     {

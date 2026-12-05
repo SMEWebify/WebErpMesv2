@@ -18,6 +18,7 @@ use App\Models\Companies\Companies;
 use App\Models\Workflow\OrderLines;
 use App\Models\Workflow\QuoteLines;
 use App\Models\Workflow\Quotes;
+use App\Services\Planning\SubAssemblyTree;
 use App\Services\Purchases\PurchaseAffairLink;
 use App\Services\Purchases\PurchaseOfferRevisions;
 use App\Services\Purchases\PurchaseQuotationRetention;
@@ -147,10 +148,33 @@ class PurchasesRFQController extends Controller
 
         $firstStatus = Status::select('id')->orderBy('order')->first();
 
+        // Phase 13 : inclut aussi les tâches rangées sous un sous-ensemble
+        // descendant d'une ligne de commande (ou d'un devis selon la source).
+        // 2 requêtes constantes : lignes ayant au moins un SA, puis CTE.
+        $rootKey = $fromQuotes ? 'quote_lines_id' : 'order_lines_id';
+        $linesWithSa = \App\Models\Planning\SubAssembly::query()
+            ->when($fromQuotes, fn ($q) => $q->whereNotNull('quote_lines_id'))
+            ->when(! $fromQuotes, fn ($q) => $q->whereNotNull('order_lines_id'))
+            ->distinct()
+            ->pluck($rootKey)
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        $saDescendantIds = empty($linesWithSa)
+            ? []
+            : app(SubAssemblyTree::class)->descendantIds($rootKey, $linesWithSa);
+
         $tasks = Task::orderBy('tasks.' . $sortField, $sortAsc ? 'asc' : 'desc')
             ->where('status_id', $firstStatus->id)
-            ->when(! $fromQuotes, fn ($query) => $query->whereNotNull('order_lines_id'))
-            ->when($fromQuotes, fn ($query) => $query->whereIn('quote_lines_id', $this->openQuoteLines()))
+            ->where(function ($query) use ($fromQuotes, $saDescendantIds) {
+                if ($fromQuotes) {
+                    $query->whereIn('quote_lines_id', $this->openQuoteLines());
+                } else {
+                    $query->whereNotNull('order_lines_id');
+                }
+                if (!empty($saDescendantIds)) {
+                    $query->orWhereIn('sub_assembly_id', $saDescendantIds);
+                }
+            })
             ->whereIn('type', [2, 3, 4, 5, 6, 7])
             ->when($companyId, function ($query) use ($companyId) {
                 $query->whereHas('Component.preferredSuppliers', fn($q) => $q->where('companies_id', $companyId));
@@ -163,11 +187,29 @@ class PurchasesRFQController extends Controller
             ])
             ->get();
 
+        // Résolution SA → ligne racine (quote ou order selon la source), en
+        // une seule requête CTE via rootMapFor.
+        $saIdsToResolve = $tasks->pluck('sub_assembly_id')->filter()->unique()->values()->all();
+        $rootBySa = empty($saIdsToResolve)
+            ? []
+            : app(SubAssemblyTree::class)->rootMapFor($rootKey, $saIdsToResolve);
+        // Lignes racines à précharger pour afficher code / libellé.
+        $extraLineIds = array_values(array_unique(array_values($rootBySa)));
+        $extraLines = empty($extraLineIds) ? collect()
+            : ($fromQuotes
+                ? QuoteLines::with('quote:id,code')->whereIn('id', $extraLineIds)->get()->keyBy('id')
+                : OrderLines::with('order:id,code,companies_id')->whereIn('id', $extraLineIds)->get()->keyBy('id'));
+
         return response()->json([
-            'tasks' => $tasks->map(function ($task) use ($fromQuotes) {
-                // Même forme de ligne pour les deux sources : le document est le devis ou la commande.
-                $orderLine = $fromQuotes ? $task->QuoteLines : $task->OrderLines;
-                $order     = $fromQuotes ? $orderLine?->quote : $orderLine?->order;
+            'tasks' => $tasks->map(function ($task) use ($fromQuotes, $rootBySa, $extraLines) {
+                // Ligne racine : directe sur la tâche, sinon remontée depuis le SA.
+                if ($fromQuotes) {
+                    $orderLine = $task->QuoteLines ?? ($extraLines[$rootBySa[(int) $task->sub_assembly_id] ?? 0] ?? null);
+                    $order = $orderLine?->quote;
+                } else {
+                    $orderLine = $task->OrderLines ?? ($extraLines[$rootBySa[(int) $task->sub_assembly_id] ?? 0] ?? null);
+                    $order = $orderLine?->order;
+                }
                 $showRoute = $fromQuotes ? 'quotes.show' : 'orders.show';
 
                 return [
@@ -187,6 +229,7 @@ class PurchasesRFQController extends Controller
                     'service_label'   => $task->service?->label,
                     'service_color'   => $task->service?->color,
                     'service_picture' => $task->service?->picture,
+                    'via_sub_assembly'=> (bool) $task->sub_assembly_id,
                 ];
             })->values(),
         ]);
@@ -205,6 +248,87 @@ class PurchasesRFQController extends Controller
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))
                 ->from('order_lines')
                 ->whereColumn('order_lines.quote_lines_id', 'quote_lines.id'));
+    }
+
+    /**
+     * Phase 13 : toutes les tâches données remontent à une ligne de commande
+     * ferme — soit directement, soit via une chaîne de sous-ensembles. Vrai
+     * aussi pour une liste vide. Lecture en 2 requêtes constantes (tâches +
+     * remontée SA par rootMapFor), quel que soit le nombre de tâches.
+     *
+     * @param  array<int>  $taskIds
+     */
+    private function allTasksHaveOrderRoot(array $taskIds): bool
+    {
+        if ($taskIds === []) {
+            return true;
+        }
+
+        $tasks = Task::whereIn('id', $taskIds)
+            ->get(['id', 'order_lines_id', 'sub_assembly_id']);
+
+        $saIds = $tasks->pluck('sub_assembly_id')->filter()->unique()->values()->all();
+        $rootBySa = empty($saIds)
+            ? []
+            : app(SubAssemblyTree::class)->rootMapFor('order_lines_id', $saIds);
+
+        foreach ($tasks as $t) {
+            if ($t->order_lines_id) {
+                continue;
+            }
+            if ($t->sub_assembly_id && isset($rootBySa[(int) $t->sub_assembly_id])) {
+                continue;
+            }
+            return false;
+        }
+        // Un id de tâche manquant en base reste refusé (comportement d'avant).
+        return $tasks->count() === count(array_unique($taskIds));
+    }
+
+    /**
+     * Phase 13 : tâche acceptable pour une demande de prix = elle remonte à une
+     * ligne de commande ferme OU à une ligne de devis encore ouverte (même
+     * contrat qu'avant, étendu aux sous-ensembles descendants). Même coût que
+     * `allTasksHaveOrderRoot` : 4 requêtes constantes.
+     *
+     * @param  array<int>  $taskIds
+     */
+    private function allTasksHaveSaleableRoot(array $taskIds): bool
+    {
+        if ($taskIds === []) {
+            return true;
+        }
+
+        $tasks = Task::whereIn('id', $taskIds)
+            ->get(['id', 'order_lines_id', 'quote_lines_id', 'sub_assembly_id']);
+
+        $saIds = $tasks->pluck('sub_assembly_id')->filter()->unique()->values()->all();
+        $tree = app(SubAssemblyTree::class);
+        $rootOrderBySa = empty($saIds) ? [] : $tree->rootMapFor('order_lines_id', $saIds);
+        $rootQuoteBySa = empty($saIds) ? [] : $tree->rootMapFor('quote_lines_id', $saIds);
+
+        $openQuoteIds = $this->openQuoteLines()->pluck('id')->map(fn ($id) => (int) $id)->flip();
+
+        foreach ($tasks as $t) {
+            if ($t->order_lines_id) {
+                continue;
+            }
+            if ($t->quote_lines_id && isset($openQuoteIds[(int) $t->quote_lines_id])) {
+                continue;
+            }
+            if ($t->sub_assembly_id) {
+                $saId = (int) $t->sub_assembly_id;
+                if (isset($rootOrderBySa[$saId])) {
+                    continue;
+                }
+                $qid = $rootQuoteBySa[$saId] ?? null;
+                if ($qid !== null && isset($openQuoteIds[$qid])) {
+                    continue;
+                }
+            }
+            return false;
+        }
+        return $tasks->count() === count(array_unique($taskIds));
     }
 
     /**
@@ -238,9 +362,11 @@ class PurchasesRFQController extends Controller
                 }
             }
 
-            // Pas de commande ferme au fournisseur pour un devis : demande de prix seulement
+            // Phase 13 : commande ferme = tâche directement sur une ligne de
+            // commande OU rangée sous un sous-ensemble descendant d'une ligne.
+            // Les tâches de devis pur restent refusées (pas de commande ferme).
             $taskIds = array_values(array_unique($validated['task_ids'] ?? []));
-            if ($taskIds !== [] && Task::whereIn('id', $taskIds)->whereNull('order_lines_id')->exists()) {
+            if ($taskIds !== [] && ! $this->allTasksHaveOrderRoot($taskIds)) {
                 return response()->json(['message' => __('purchase_affair.order_needs_firm_order')], 422);
             }
 
@@ -296,13 +422,10 @@ class PurchasesRFQController extends Controller
                 return response()->json(['message' => 'No status "RFQ in progress" or "Started" in kanban'], 422);
             }
 
-            // Opérations d'une commande ferme ou d'un devis en cours, rien d'autre
+            // Phase 13 : opérations d'une commande ferme, d'un devis en cours,
+            // ou d'un sous-ensemble descendant de l'un ou l'autre.
             $taskIds = array_values(array_unique($validated['task_ids'] ?? []));
-            $allowed = $taskIds === [] ? 0 : Task::whereIn('id', $taskIds)
-                ->where(fn ($q) => $q->whereNotNull('order_lines_id')
-                    ->orWhereIn('quote_lines_id', $this->openQuoteLines()))
-                ->count();
-            if ($allowed !== count($taskIds)) {
+            if ($taskIds !== [] && ! $this->allTasksHaveSaleableRoot($taskIds)) {
                 return response()->json(['message' => __('purchase_affair.quotation_tasks_invalid')], 422);
             }
             $affairLink = app(PurchaseAffairLink::class)->fromTasks($taskIds);
