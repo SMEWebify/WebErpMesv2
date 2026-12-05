@@ -329,10 +329,25 @@ class OrderLines extends Model
                 return $SumPercent + $BOMPerCent;
             },0);
 
-        $TotalCountTask = $this->Task()->count();
+        // Phase 10 : inclure aussi les tâches rangées sous un sous-ensemble
+        // descendant. Avant, la progression était calculée uniquement sur les
+        // tâches directes, ignorant tout l'arbre multi-niveau.
+        $subAssemblyIds = app(\App\Services\Planning\SubAssemblyTree::class)
+            ->descendantIds('order_lines_id', [$this->id]);
+        $sumPercentNested = 0.0;
+        $nestedCount = 0;
+        if (!empty($subAssemblyIds)) {
+            $nested = \App\Models\Planning\Task::whereIn('sub_assembly_id', $subAssemblyIds)->get();
+            $nestedCount = $nested->count();
+            $sumPercentNested = $nested->reduce(function ($sum, $task) {
+                return $sum + min(100, $task->progress());
+            }, 0.0);
+        }
+
+        $TotalCountTask = $this->Task()->count() + $nestedCount;
         if($TotalCountTask <= 0 ) $TotalCountTask = 1;
 
-        return ($SumPercentTech +  $SumPercentBOM)/$TotalCountTask;
+        return ($SumPercentTech + $SumPercentBOM + $sumPercentNested) / $TotalCountTask;
     }
 
     public function getAveragePercentProgressDeleveryAttribute()

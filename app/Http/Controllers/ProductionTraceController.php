@@ -47,9 +47,18 @@ class ProductionTraceController extends Controller
             ]);
         }
 
-        // Tasks linked to order line
+        // Tasks linked to order line + descendants sous-ensembles (Phase 10) :
+        // sans ça, les opérations sous SA étaient invisibles dans la traçabilité
+        // du numéro de série, et les NC qui en découlent aussi.
+        $subAssemblyIds = app(\App\Services\Planning\SubAssemblyTree::class)
+            ->descendantIds('order_lines_id', [$serialNumber->order_line_id]);
         $tasks = Task::with('Component')
-            ->where('order_lines_id', $serialNumber->order_line_id)
+            ->where(function ($q) use ($serialNumber, $subAssemblyIds) {
+                $q->where('order_lines_id', $serialNumber->order_line_id);
+                if (!empty($subAssemblyIds)) {
+                    $q->orWhereIn('sub_assembly_id', $subAssemblyIds);
+                }
+            })
             ->get();
 
         foreach ($tasks as $task) {

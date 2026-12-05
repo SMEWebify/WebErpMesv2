@@ -169,8 +169,19 @@ class FaiReport
         }
 
         if ($dossier->order_lines_id) {
+            // Phase 10 : inclure les achats / sous-traitance rattachés aux tâches
+            // des sous-ensembles descendants. Sans ça, le rapport FAI listait
+            // uniquement les matières des tâches directes et omettait tout le
+            // travail multi-niveau.
+            $subAssemblyIds = app(\App\Services\Planning\SubAssemblyTree::class)
+                ->descendantIds('order_lines_id', [$dossier->order_lines_id]);
             $tasks = Task::with(['purchaseLines.purchase.companie', 'service'])
-                ->where('order_lines_id', $dossier->order_lines_id)
+                ->where(function ($q) use ($dossier, $subAssemblyIds) {
+                    $q->where('order_lines_id', $dossier->order_lines_id);
+                    if (!empty($subAssemblyIds)) {
+                        $q->orWhereIn('sub_assembly_id', $subAssemblyIds);
+                    }
+                })
                 ->get();
 
             foreach ($tasks as $task) {

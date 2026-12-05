@@ -72,6 +72,9 @@ class WorkshopController extends Controller
             'status',
         ]);
 
+        // Phase 10 : voir aussi les tâches des sous-ensembles profonds (petits-enfants).
+        // L'ancien whereHas('SubAssembly', order_lines_id != null) ne regardait
+        // qu'un seul niveau — une tâche à profondeur ≥ 2 disparaissait de l'atelier.
         if ($showGeneric) {
             $query->where(function ($q) use ($serviceId, $search, $resourceId, $statusIds) {
                 $q->whereNull('quote_lines_id')
@@ -79,17 +82,13 @@ class WorkshopController extends Controller
                   ->whereNull('products_id')
                   ->whereNull('sub_assembly_id');
             })->orWhere(function ($q) {
-                $q->where(function ($inner) {
-                    $inner->whereNotNull('sub_assembly_id')
-                          ->whereHas('SubAssembly', fn($sq) => $sq->whereNotNull('order_lines_id'));
-                })->orWhereNotNull('order_lines_id');
+                $q->whereNotNull('sub_assembly_id')
+                  ->orWhereNotNull('order_lines_id');
             });
         } else {
             $query->where(function ($q) {
-                $q->where(function ($inner) {
-                    $inner->whereNotNull('sub_assembly_id')
-                          ->whereHas('SubAssembly', fn($sq) => $sq->whereNotNull('order_lines_id'));
-                })->orWhereNotNull('order_lines_id');
+                $q->whereNotNull('sub_assembly_id')
+                  ->orWhereNotNull('order_lines_id');
             });
         }
 

@@ -82,13 +82,18 @@ class TaskStatuController extends Controller
         $previousTask = null;
         $nextTask     = null;
 
-        if ($task->order_lines_id) {
-            $previousTask = Task::where('order_lines_id', $task->order_lines_id)
+        // Phase 10 : prev/next fonctionne aussi pour une tâche rangée sous un
+        // sous-ensemble — on cherche d'abord parmi les voisines du même SA, et
+        // à défaut sur l'ensemble des tâches de la ligne de commande racine.
+        if ($task->order_lines_id || $task->sub_assembly_id) {
+            $siblingQuery = $task->sub_assembly_id
+                ? Task::where('sub_assembly_id', $task->sub_assembly_id)
+                : Task::where('order_lines_id', $task->order_lines_id);
+            $previousTask = (clone $siblingQuery)
                 ->where('ordre', '<', $task->ordre)
                 ->orderBy('ordre', 'desc')
                 ->first(['id', 'ordre', 'label']);
-
-            $nextTask = Task::where('order_lines_id', $task->order_lines_id)
+            $nextTask = (clone $siblingQuery)
                 ->where('ordre', '>', $task->ordre)
                 ->orderBy('ordre', 'asc')
                 ->first(['id', 'ordre', 'label']);

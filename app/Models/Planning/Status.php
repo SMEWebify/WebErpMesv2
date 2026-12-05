@@ -15,6 +15,14 @@ class Status extends Model
 
     public function tasks()
     {
-        return $this->hasMany(Task::class)->orderBy('ordre')->whereNotNull('order_lines_id');
+        // Phase 10 : inclure aussi les tâches rangées sous un sous-ensemble.
+        // Sans ça, Status::withCount('tasks') (écran admin des statuts, Kanban)
+        // sous-comptait des que la commande utilisait du multi-niveau.
+        return $this->hasMany(Task::class)
+                    ->orderBy('ordre')
+                    ->where(function ($q) {
+                        $q->whereNotNull('order_lines_id')
+                          ->orWhereNotNull('sub_assembly_id');
+                    });
     }
 }
