@@ -257,6 +257,12 @@ php artisan queue:restart        # les workers rechargent le nouveau code
 php artisan up
 ```
 
+**Serveur Windows** (Apache mod_php, worker NSSM) : `scripts/deploy.ps1` enchaîne la même
+procédure, s'arrête à la première erreur (site laissé en maintenance, journal et retour arrière
+affichés) et vérifie que le worker NSSM tourne avant `up` :
+`powershell -NoProfile -ExecutionPolicy Bypass -File <instance>\scripts\deploy.ps1 -QueueService <ServiceNssm>`
+(`-NoNpm`, `-NoComposer`, `-NoMigrate`, `-Yes`, `-Php`, `-Composer`). Fichier en UTF-8 **avec BOM** (PowerShell 5.1).
+
 Passage de la v2.x à la **v3.0.0** (AdminLTE 4) : même procédure, plus les points de
 `docs/upgrade-3.0.md` (vues surchargées et `print/custom`, cache navigateur).
 
