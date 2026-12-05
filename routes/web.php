@@ -98,6 +98,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/quotes/rate',    'App\Http\Controllers\Api\KpiController@quoteRate')->name('quotes.rate');
         Route::get('/orders/monthly', 'App\Http\Controllers\Api\KpiController@ordersMonthly')->name('orders.monthly');
         Route::get('/delivery/board', 'App\Http\Controllers\Api\KpiController@deliveryBoard')->name('delivery.board');
+        Route::get('/late-orders',    'App\Http\Controllers\Api\KpiController@lateOrders')->name('late.orders');
         Route::get('/recent/orders',  'App\Http\Controllers\Api\KpiController@recentOrders')->name('recent.orders');
         Route::get('/recent/quotes',     'App\Http\Controllers\Api\KpiController@recentQuotes')->name('recent.quotes');
         Route::get('/recent/invoices',   'App\Http\Controllers\Api\KpiController@recentInvoices')->name('recent.invoices');

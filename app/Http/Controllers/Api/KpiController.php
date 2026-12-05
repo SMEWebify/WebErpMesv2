@@ -106,6 +106,7 @@ class KpiController extends Controller
      *   incoming_more: int,   -- orders beyond the 10 shown (actually count - 4 per service)
      *   late:     [{ orders_id, delivery_date, order: { id, code } }],
      *   late_more: int,
+     *   week:     [{ date, orders: [{ orders_id, code, companie_label, delivery_date, lines }], more }],
      * }
      */
     public function deliveryBoard(OrderLinesService $service)
@@ -127,6 +128,7 @@ class KpiController extends Controller
             'incoming_more' => $service->getIncomingOrdersCount(),
             'late'          => $serialize($late),
             'late_more'     => $service->getLateOrdersCount(),
+            'week'          => $service->getWeekDeliveries(),
         ]);
     }
 
@@ -525,6 +527,16 @@ class KpiController extends Controller
             'tasks'      => $tasks,
             'priorities' => Task::priorityLabels(),
         ]);
+    }
+
+    /**
+     * GET /kpi/late-orders
+     * Commandes dont une ligne n'est pas livrée à sa date, les plus en retard d'abord.
+     * Shape: { total, orders: [{ orders_id, code, companie_label, delivery_date, days_late, late_lines }] }
+     */
+    public function lateOrders(OrderLinesService $service)
+    {
+        return response()->json($service->getLateOrdersSummary(10));
     }
 
     /**

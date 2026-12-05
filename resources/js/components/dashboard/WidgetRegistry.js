@@ -2,6 +2,7 @@ import MoodTrackerWidget   from './widgets/MoodTrackerWidget.jsx';
 import QuoteRateWidget     from './widgets/QuoteRateWidget.jsx';
 import OrdersMonthlyWidget from './widgets/OrdersMonthlyWidget.jsx';
 import DeliveryBoardWidget from './widgets/DeliveryBoardWidget.jsx';
+import LateOrdersWidget    from './widgets/LateOrdersWidget.jsx';
 import RecentItemsWidget   from './widgets/RecentItemsWidget.jsx';
 import GoalWidget          from './widgets/GoalWidget.jsx';
 import KpiStatsWidget      from './widgets/KpiStatsWidget.jsx';
@@ -71,13 +72,27 @@ const REGISTRY = [
         id: 'delivery_board',
         get label() { return L.widget_delivery_board ?? 'Planning livraisons'; },
         icon: 'fa-truck',
-        defaultW: 12, defaultH: 4,
-        minW: 6,      minH: 3,
+        defaultW: 12, defaultH: 6,
+        minW: 6,      minH: 4,
         component: DeliveryBoardWidget,
         getProps: (p) => ({
             data:  p.delivery,
             urls:  { orders: p.urls.orders_show, ordersAll: p.urls.orders_index, calendar: p.urls.calendar },
             trans: p.trans,
+            locale: p.locale,
+        }),
+    },
+    {
+        id: 'late_orders',
+        get label() { return L.widget_late_orders ?? 'Commandes en retard'; },
+        icon: 'fa-exclamation-circle',
+        defaultW: 4, defaultH: 5,
+        minW: 3,     minH: 3,
+        component: LateOrdersWidget,
+        getProps: (p) => ({
+            endpoint: p.endpoints?.late_orders,
+            locale:   p.locale,
+            urls:     { orders_show: p.urls.orders_show, calendar: p.urls.calendar },
         }),
     },
     {
@@ -357,14 +372,14 @@ export const WIDGET_MAP = Object.fromEntries(REGISTRY.map(w => [w.id, w]));
 
 export const DEFAULT_LAYOUT = [
     { i: 'kpi_stats',      x: 0, y: 0,  w: 12, h: 2 },
-    { i: 'delivery_board', x: 0, y: 2,  w: 12, h: 4 },
-    { i: 'monthly_stats',  x: 0, y: 6,  w: 12, h: 2 },
-    { i: 'recent_orders',  x: 0, y: 8,  w: 4,  h: 5 },
-    { i: 'orders_monthly', x: 4, y: 8,  w: 8,  h: 5 },
-    { i: 'goal',           x: 0, y: 13, w: 4,  h: 5 },
-    { i: 'quote_rate',     x: 4, y: 13, w: 4,  h: 5 },
-    { i: 'recent_quotes',  x: 8, y: 13, w: 4,  h: 5 },
-    { i: 'announcement',   x: 0, y: 18, w: 12, h: 3 },
+    { i: 'delivery_board', x: 0, y: 2,  w: 12, h: 6 },
+    { i: 'monthly_stats',  x: 0, y: 8,  w: 12, h: 2 },
+    { i: 'recent_orders',  x: 0, y: 10, w: 4,  h: 5 },
+    { i: 'orders_monthly', x: 4, y: 10, w: 8,  h: 5 },
+    { i: 'goal',           x: 0, y: 15, w: 4,  h: 5 },
+    { i: 'quote_rate',     x: 4, y: 15, w: 4,  h: 5 },
+    { i: 'recent_quotes',  x: 8, y: 15, w: 4,  h: 5 },
+    { i: 'announcement',   x: 0, y: 20, w: 12, h: 3 },
 ];
 
 export default REGISTRY;

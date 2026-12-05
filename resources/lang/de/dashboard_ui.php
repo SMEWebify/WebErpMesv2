@@ -75,4 +75,11 @@ return [
     'widget_absences_to_validate' => 'Abwesenheiten zu genehmigen',
     'absences_none' => 'Kein Antrag zu genehmigen',
     'absences_open' => 'Bearbeiten',
+    'delivery_week' => 'Lieferungen dieser Woche',
+    'delivery_today' => 'Heute',
+    'delivery_day_none' => 'Keine Lieferung',
+    'delivery_week_lines' => ':count Position(en)',
+    'widget_late_orders' => 'Verspätete Aufträge',
+    'late_orders_none' => 'Kein verspäteter Auftrag',
+    'late_orders_lines' => ':count verspätete Position(en)',
 ];

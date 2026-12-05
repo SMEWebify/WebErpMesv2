@@ -97,6 +97,62 @@ const S = {
     },
     moreWarning: { background: '#f4b000' },
     moreDanger:  { background: '#dc3545' },
+    week: {
+        border: '1px solid var(--bs-border-color)',
+        borderRadius: 12,
+        padding: '0.75rem',
+        background: 'var(--bs-tertiary-bg)',
+    },
+    weekTitle: {
+        fontWeight: 600,
+        fontSize: '0.9rem',
+        marginBottom: '0.5rem',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.4rem',
+    },
+    weekGrid: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(5, minmax(140px, 1fr))',
+        gap: '0.5rem',
+        overflowX: 'auto',
+    },
+    day: {
+        background: 'var(--bs-body-bg)',
+        border: '1px solid var(--bs-border-color)',
+        borderRadius: 10,
+        padding: '0.5rem',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '0.4rem',
+        minWidth: 0,
+    },
+    dayToday: { borderColor: '#f4b000', boxShadow: 'inset 0 3px 0 #f4b000' },
+    dayHead: {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
+        fontWeight: 600,
+        fontSize: '0.85rem',
+        textTransform: 'capitalize',
+    },
+    dayOrder: {
+        display: 'block',
+        borderLeft: '3px solid #f4b000',
+        background: 'var(--bs-tertiary-bg)',
+        borderRadius: 6,
+        padding: '0.3rem 0.45rem',
+        textDecoration: 'none',
+        color: 'var(--bs-body-color)',
+        fontSize: '0.8rem',
+        lineHeight: 1.3,
+        overflow: 'hidden',
+    },
+    dayEmpty: {
+        color: 'var(--bs-secondary-color)',
+        fontSize: '0.8rem',
+        fontStyle: 'italic',
+    },
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -119,7 +175,7 @@ function formatDate(dateStr) {
  * Format API  : { incoming, incoming_more, late, late_more }
  */
 function normalize(raw) {
-    if (!raw) return { incoming: [], incomingMore: 0, late: [], lateMore: 0 };
+    if (!raw) return { incoming: [], incomingMore: 0, late: [], lateMore: 0, week: [] };
 
     const isApi = 'incoming' in raw;
     return {
@@ -127,7 +183,24 @@ function normalize(raw) {
         incomingMore: isApi ? raw.incoming_more : (raw.incomingOrdersCount ?? 0),
         late:         isApi ? raw.late          : (raw.lateOrders ?? []),
         lateMore:     isApi ? raw.late_more     : (raw.lateOrdersCount ?? 0),
+        week:         raw.week ?? [],
     };
+}
+
+function dayLabel(dateStr, locale) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    try {
+        return new Intl.DateTimeFormat(locale || 'fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' })
+            .format(new Date(y, m - 1, d));
+    } catch {
+        return dateStr;
+    }
+}
+
+function todayStr() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 // ─── Sous-composants ──────────────────────────────────────────────────────────
@@ -197,6 +270,59 @@ function DeliveryLane({ items, more, variant, label, urlOrders, urlCalendar, url
     );
 }
 
+function WeekDeliveries({ week, locale, urlOrders, urlCalendar }) {
+    const today = todayStr();
+    const linesText = (n) => (L.delivery_week_lines ?? ':count ligne(s)').replace(':count', n);
+
+    return (
+        <div style={S.week}>
+            <a href={urlCalendar ?? '#'} style={{ ...S.weekTitle, color: 'var(--bs-body-color)', textDecoration: 'none' }}>
+                <i className="fas fa-calendar-week" />
+                {L.delivery_week ?? 'Livraisons de la semaine'}
+            </a>
+            <div style={S.weekGrid}>
+                {week.map((day) => {
+                    const isToday = day.date === today;
+                    return (
+                        <div key={day.date} style={{ ...S.day, ...(isToday ? S.dayToday : {}) }}>
+                            <div style={S.dayHead}>
+                                <span>{isToday ? (L.delivery_today ?? "Aujourd'hui") : dayLabel(day.date, locale)}</span>
+                                <span className="badge text-bg-secondary">{day.orders.length + (day.more ?? 0)}</span>
+                            </div>
+                            {day.orders.length === 0 ? (
+                                <div style={S.dayEmpty}>{L.delivery_day_none ?? 'Aucune livraison'}</div>
+                            ) : (
+                                day.orders.map((o) => (
+                                    <a
+                                        key={o.orders_id}
+                                        href={urlOrders ? `${urlOrders}${o.orders_id}` : '#'}
+                                        style={S.dayOrder}
+                                        title={[o.code, o.companie_label].filter(Boolean).join(' — ')}
+                                    >
+                                        <div className="fw-semibold text-truncate">{o.code}</div>
+                                        {o.companie_label && (
+                                            <div className="text-truncate" style={{ color: 'var(--bs-secondary-color)' }}>
+                                                {o.companie_label}
+                                            </div>
+                                        )}
+                                        <div style={{ color: 'var(--bs-secondary-color)' }}>
+                                            {linesText(o.lines)}
+                                            {o.delivery_date !== day.date && ` · ${formatDate(o.delivery_date)}`}
+                                        </div>
+                                    </a>
+                                ))
+                            )}
+                            {day.more > 0 && (
+                                <a href={urlCalendar ?? '#'} className="small fw-semibold">+{day.more}</a>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
+
 // ─── DeliveryBoardWidget ──────────────────────────────────────────────────────
 
 /**
@@ -233,6 +359,7 @@ export default function DeliveryBoardWidget({
     endpoint,
     urls = {},
     trans = {},
+    locale,
     editMode = false,
     onRemove,
 }) {
@@ -273,8 +400,9 @@ export default function DeliveryBoardWidget({
         if (initialData) setBoard(normalize(initialData));
     }, [initialData]);
 
+    // La semaine reste affichée même vide : ses 5 colonnes disent « rien à livrer ».
     const isEmpty = !loading && !error && (
-        !board || (board.incoming.length === 0 && board.late.length === 0)
+        !board || (board.week.length === 0 && board.incoming.length === 0 && board.late.length === 0)
     );
 
     return (
@@ -290,16 +418,25 @@ export default function DeliveryBoardWidget({
             onRemove={onRemove}
         >
             <div style={S.board}>
-                <DeliveryLane
-                    items={board?.incoming ?? []}
-                    more={board?.incomingMore ?? 0}
-                    variant="warning"
-                    label={trans.incoming_orders ?? 'À livrer (< 2j)'}
-                    urlOrders={urls.orders}
-                    urlCalendar={urls.calendar}
-                    urlAll={urls.ordersAll}
-                    emptyText={trans.no_coming_orders ?? 'Aucune commande imminente'}
-                />
+                {board?.week?.length > 0 ? (
+                    <WeekDeliveries
+                        week={board.week}
+                        locale={locale}
+                        urlOrders={urls.orders}
+                        urlCalendar={urls.calendar}
+                    />
+                ) : (
+                    <DeliveryLane
+                        items={board?.incoming ?? []}
+                        more={board?.incomingMore ?? 0}
+                        variant="warning"
+                        label={trans.incoming_orders ?? 'À livrer (< 2j)'}
+                        urlOrders={urls.orders}
+                        urlCalendar={urls.calendar}
+                        urlAll={urls.ordersAll}
+                        emptyText={trans.no_coming_orders ?? 'Aucune commande imminente'}
+                    />
+                )}
                 <DeliveryLane
                     items={board?.late ?? []}
                     more={board?.lateMore ?? 0}

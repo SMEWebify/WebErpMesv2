@@ -75,4 +75,11 @@ return [
     'widget_absences_to_validate' => 'Absences to approve',
     'absences_none' => 'No request to approve',
     'absences_open' => 'Review',
+    'delivery_week' => 'Deliveries this week',
+    'delivery_today' => 'Today',
+    'delivery_day_none' => 'No delivery',
+    'delivery_week_lines' => ':count line(s)',
+    'widget_late_orders' => 'Late orders',
+    'late_orders_none' => 'No late order',
+    'late_orders_lines' => ':count late line(s)',
 ];

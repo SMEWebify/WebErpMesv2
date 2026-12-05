@@ -75,4 +75,11 @@ return [
     'widget_absences_to_validate' => 'Absences à valider',
     'absences_none' => 'Aucune demande à valider',
     'absences_open' => 'Traiter',
+    'delivery_week' => 'Livraisons de la semaine',
+    'delivery_today' => 'Aujourd\'hui',
+    'delivery_day_none' => 'Aucune livraison',
+    'delivery_week_lines' => ':count ligne(s)',
+    'widget_late_orders' => 'Commandes en retard',
+    'late_orders_none' => 'Aucune commande en retard',
+    'late_orders_lines' => ':count ligne(s) en retard',
 ];

@@ -233,6 +233,7 @@ class HomeController extends Controller
                 'incomingOrdersCount' => $incomingOrdersCount,
                 'lateOrders'          => $lateOrders->map($serializeOrderLine)->values(),
                 'lateOrdersCount'     => $lateOrdersCount,
+                'week'                => $this->orderLinesService->getWeekDeliveries(),
             ],
 
             'recentOrders' => $LastOrders->map(fn ($o) => [
@@ -287,6 +288,7 @@ class HomeController extends Controller
                 'quote_rate'     => route('kpi.quotes.rate'),
                 'orders_monthly' => route('kpi.orders.monthly'),
                 'delivery_board' => route('kpi.delivery.board'),
+                'late_orders'    => route('kpi.late.orders'),
                 'recent_orders'  => route('kpi.recent.orders'),
                 'recent_quotes'      => route('kpi.recent.quotes'),
                 'recent_invoices'    => route('kpi.recent.invoices'),

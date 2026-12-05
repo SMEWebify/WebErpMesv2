@@ -75,4 +75,11 @@ return [
     'widget_absences_to_validate' => 'Assenze da approvare',
     'absences_none' => 'Nessuna richiesta da approvare',
     'absences_open' => 'Gestisci',
+    'delivery_week' => 'Consegne della settimana',
+    'delivery_today' => 'Oggi',
+    'delivery_day_none' => 'Nessuna consegna',
+    'delivery_week_lines' => ':count riga/e',
+    'widget_late_orders' => 'Ordini in ritardo',
+    'late_orders_none' => 'Nessun ordine in ritardo',
+    'late_orders_lines' => ':count riga/e in ritardo',
 ];
