@@ -1455,7 +1455,12 @@ function SubAssemblyTreeNode({ node, depth, collapsed, toggleNode, openUrlFor, c
  * sur les lignes qui n'ont pas d'arborescence multi-niveau.
  */
 function SubAssemblyTreeCard({ endpoints, context, openUrlFor, currentId }) {
-    const [expanded, setExpanded] = useState(false);
+    // Ouvre la carte d'emblée si l'URL demande ?tree=1 (clic sur le badge
+    // multi-niveau dans l'index des lignes de devis / commande).
+    const [expanded, setExpanded] = useState(() => {
+        try { return new URLSearchParams(window.location.search).get('tree') === '1'; }
+        catch { return false; }
+    });
     const [data, setData]         = useState(null);
     const [loading, setLoading]   = useState(false);
     const [error, setError]       = useState(null);
@@ -1489,6 +1494,13 @@ function SubAssemblyTreeCard({ endpoints, context, openUrlFor, currentId }) {
         setExpanded(next);
         if (next && data === null) load();
     };
+
+    // Si la carte est déjà dépliée au premier render (?tree=1), on déclenche
+    // le chargement une fois — autrement l'arbre resterait vide.
+    useEffect(() => {
+        if (expanded && data === null) load();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     // Vue arbre refusée côté serveur sur `sub_assembly_id` / `nomenclature_lines_id` /
     // `generic` : pas de racine documentaire. On n'affiche la carte que là où elle

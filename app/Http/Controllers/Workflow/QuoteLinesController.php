@@ -88,6 +88,12 @@ class QuoteLinesController extends Controller
 
         $lines = $query->paginate(15);
 
+        // Compteurs multi-niveau pour le badge « cette ligne contient un arbre » :
+        // total toutes profondeurs et profondeur max, en une CTE récursive pour
+        // toute la page (pas de N+1).
+        $summary = app(\App\Services\Planning\SubAssemblyTree::class)
+            ->descendantSummary('quote_lines_id', $lines->pluck('id')->all());
+
         return response()->json([
             'data' => $lines->map(fn ($l) => [
                 'id'                   => $l->id,
@@ -109,7 +115,9 @@ class QuoteLinesController extends Controller
                 'delivery_date'        => $l->delivery_date,
                 'statu'                => $l->statu,
                 'task_count'           => $l->task_count,
-                'sub_assembly_count'   => $l->sub_assembly_count,
+                'sub_assembly_count'   => $l->sub_assembly_count, // enfants directs (historique)
+                'sub_assembly_total'   => $summary[(int) $l->id]['count'] ?? 0, // total toutes profondeurs
+                'sub_assembly_depth'   => $summary[(int) $l->id]['depth'] ?? 0, // profondeur max
                 'task_url'             => route('task.manage', ['id_type' => 'quote_lines_id', 'id_page' => $l->quotes_id, 'id_line' => $l->id]),
             ]),
             'meta' => [
@@ -265,6 +273,14 @@ class QuoteLinesController extends Controller
         $locale   = config('app.locale', 'fr');
         // Marge de toutes les lignes en une fois (requêtes en nombre constant).
         $margins  = app(QuoteMargin::class)->forLines($lines)['lines'];
+        // Compteurs multi-niveau (total + profondeur) en une CTE pour toute la page.
+        $saSummary = app(\App\Services\Planning\SubAssemblyTree::class)
+            ->descendantSummary('quote_lines_id', $lines->pluck('id')->all());
+        $lines->each(function ($l) use ($saSummary) {
+            $s = $saSummary[(int) $l->id] ?? ['count' => 0, 'depth' => 0];
+            $l->sub_assembly_total = $s['count'];
+            $l->sub_assembly_depth = $s['depth'];
+        });
 
         return response()->json([
             'lines'       => $lines->map(fn ($l) => $this->formatLineJson($l, $currency, $locale, $margins[$l->id] ?? null)),
@@ -800,6 +816,8 @@ class QuoteLinesController extends Controller
             'statu'                => $l->statu,
             'task_count'           => $l->task_count,
             'sub_assembly_count'   => $l->sub_assembly_count,
+            'sub_assembly_total'   => $l->sub_assembly_total ?? 0,
+            'sub_assembly_depth'   => $l->sub_assembly_depth ?? 0,
             'detail_id'            => $l->QuoteLineDetails?->id,
             'picture'              => $l->QuoteLineDetails?->picture,
             'plan_file'            => $l->QuoteLineDetails?->picture ? null : LineThumbnailFile::forLine($l),

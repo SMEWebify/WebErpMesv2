@@ -48,7 +48,20 @@ function quoteLineColumns(trans, currency, locale) {
           mobile: 'subtitle', mobileOrder: 1, mobileRender: l => l.quote_code ?? l.quotes_id },
         { key: 'ordre',         label: trans.ordre,         sortable: true },
         { key: 'code',          label: trans.code,          sortable: true,
-          render: l => <code>{l.code}</code>, filter: 'text', mobile: 'subtitle', mobileRender: l => l.code },
+          render: l => (
+              <>
+                  <code>{l.code}</code>
+                  {l.sub_assembly_total > 0 && (
+                      <a href={`${l.task_url}?tree=1`}
+                         className="badge text-bg-warning ms-1"
+                         style={{ fontSize: 10, textDecoration: 'none' }}
+                         title={`${l.sub_assembly_total} sous-ensemble(s) · ${l.sub_assembly_depth} niveau(x)`}>
+                          <i className="fas fa-sitemap me-1" />
+                          {l.sub_assembly_total} · {l.sub_assembly_depth}n
+                      </a>
+                  )}
+              </>
+          ), filter: 'text', mobile: 'subtitle', mobileRender: l => l.code },
         { key: 'product',       label: trans.product,
           render: l => (l.product_url ? <a href={l.product_url} className="btn btn-sm btn-info"><i className="fas fa-eye" /></a> : '—') },
         { key: 'label',         label: trans.label,         sortable: true, bold: true, nowrap: false,

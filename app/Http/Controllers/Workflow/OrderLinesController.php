@@ -105,6 +105,11 @@ class OrderLinesController extends Controller
 
         $lines = $query->paginate(15);
 
+        // Compteurs multi-niveau pour le badge « cette ligne contient un arbre » :
+        // total toutes profondeurs et profondeur max, une CTE pour toute la page.
+        $saSummary = app(\App\Services\Planning\SubAssemblyTree::class)
+            ->descendantSummary('order_lines_id', $lines->pluck('id')->all());
+
         return response()->json([
             'data' => $lines->map(fn ($l) => [
                 'id'                   => $l->id,
@@ -134,6 +139,8 @@ class OrderLinesController extends Controller
                 'invoice_progress'     => $l->qty > 0 ? round($l->invoiced_qty / $l->qty * 100, 1) : 0,
                 'task_count'           => $l->task_count,
                 'sub_assembly_count'   => $l->sub_assembly_count,
+                'sub_assembly_total'   => $saSummary[(int) $l->id]['count'] ?? 0,
+                'sub_assembly_depth'   => $saSummary[(int) $l->id]['depth'] ?? 0,
                 'task_url'             => route('task.manage', ['id_type' => 'order_lines_id', 'id_page' => $l->orders_id, 'id_line' => $l->id]),
                 'release'              => $this->releasePayload($l),
                 'delivery_lines'       => $l->DeliveryLines->map(fn ($dl) => [
@@ -441,6 +448,14 @@ class OrderLinesController extends Controller
         $factory  = app('Factory');
         $currency = $factory->curency ?? 'EUR';
         $locale   = config('app.locale', 'fr');
+        // Compteurs multi-niveau (total + profondeur) en une CTE pour la page.
+        $saSummary = app(\App\Services\Planning\SubAssemblyTree::class)
+            ->descendantSummary('order_lines_id', $lines->pluck('id')->all());
+        $lines->each(function ($l) use ($saSummary) {
+            $s = $saSummary[(int) $l->id] ?? ['count' => 0, 'depth' => 0];
+            $l->sub_assembly_total = $s['count'];
+            $l->sub_assembly_depth = $s['depth'];
+        });
 
         return response()->json([
             'lines'        => $lines->map(fn ($l) => $this->formatLineJson($l, $currency, $locale)),
@@ -1040,6 +1055,8 @@ class OrderLinesController extends Controller
             'invoice_status'       => $l->invoice_status,
             'task_count'           => $l->task_count,
             'sub_assembly_count'   => $l->sub_assembly_count,
+            'sub_assembly_total'   => $l->sub_assembly_total ?? 0,
+            'sub_assembly_depth'   => $l->sub_assembly_depth ?? 0,
             'detail_id'            => $l->OrderLineDetails?->id,
             'picture'              => $l->OrderLineDetails?->picture,
             'plan_file'            => $l->OrderLineDetails?->picture ? null : LineThumbnailFile::forLine($l),

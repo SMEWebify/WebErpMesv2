@@ -242,4 +242,23 @@ class SubAssemblyTreeTest extends TestCase
         $this->assertContains($a->id, $ids);
         $this->assertNotContains($b->id, $ids);
     }
+
+    public function test_descendant_summary_counts_and_depths_per_root(): void
+    {
+        // Ligne 1 : A → B → C (3 niveaux)
+        $a1 = $this->root('quote_lines_id', 1);
+        $b1 = $this->child($a1->id);
+        $this->child($b1->id);
+        // Ligne 2 : D seul (1 niveau)
+        $this->root('quote_lines_id', 2);
+        // Ligne 3 : rien
+        $expected = [
+            1 => ['count' => 3, 'depth' => 3],
+            2 => ['count' => 1, 'depth' => 1],
+            3 => ['count' => 0, 'depth' => 0],
+        ];
+
+        $summary = $this->tree->descendantSummary('quote_lines_id', [1, 2, 3]);
+        $this->assertSame($expected, $summary);
+    }
 }

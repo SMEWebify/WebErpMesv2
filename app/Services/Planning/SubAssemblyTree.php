@@ -175,6 +175,61 @@ class SubAssemblyTree
     }
 
     /**
+     * Pour chaque ligne racine fournie, nombre total de sous-ensembles qui en
+     * descendent (toutes profondeurs) et profondeur maximale atteinte.
+     * Utilisé par l'index des lignes (devis / commande) pour afficher un
+     * badge « cette ligne contient N sous-ensembles sur P niveaux ».
+     *
+     * Une seule CTE récursive avec `root_id` trackée sur chaque descendant,
+     * puis GROUP BY. Les ids sans descendant sont renvoyés à 0/0 pour que
+     * l'appelant puisse juste piocher dans la map sans fallback.
+     *
+     * @param array<int,int|string> $rootIds
+     * @return array<int, array{count: int, depth: int}>  rootId => counts
+     */
+    public function descendantSummary(string $rootType, array $rootIds): array
+    {
+        if (! in_array($rootType, ['quote_lines_id', 'order_lines_id', 'products_id'], true)) {
+            throw new \InvalidArgumentException("Unsupported root type: {$rootType}");
+        }
+        $rootIds = array_values(array_unique(array_map('intval', $rootIds)));
+        if (empty($rootIds)) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($rootIds), '?'));
+        $safeDepth = self::SAFE_DEPTH;
+
+        $sql = "
+            WITH RECURSIVE sub_tree (id, root, depth) AS (
+                SELECT id, {$rootType} AS root, 1 AS depth
+                FROM sub_assemblies
+                WHERE deleted_at IS NULL
+                  AND {$rootType} IN ({$placeholders})
+                UNION ALL
+                SELECT sa.id, t.root, t.depth + 1
+                FROM sub_assemblies sa
+                INNER JOIN sub_tree t ON sa.sub_assembly_id = t.id
+                WHERE sa.deleted_at IS NULL
+                  AND t.depth < {$safeDepth}
+            )
+            SELECT root, COUNT(*) AS cnt, MAX(depth) AS dpt
+            FROM sub_tree
+            GROUP BY root
+        ";
+
+        $rows = DB::select($sql, $rootIds);
+        $result = [];
+        foreach ($rootIds as $id) {
+            $result[$id] = ['count' => 0, 'depth' => 0];
+        }
+        foreach ($rows as $r) {
+            $result[(int) $r->root] = ['count' => (int) $r->cnt, 'depth' => (int) $r->dpt];
+        }
+        return $result;
+    }
+
+    /**
      * Tous les ids de sous-ensembles qui descendent (direct ou indirect) d'une
      * ou plusieurs lignes racines — c'est la primitive dont les agrégations
      * (marge, bilan d'affaire, charts devis…) ont besoin pour voir aussi les
