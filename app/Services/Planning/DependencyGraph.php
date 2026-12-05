@@ -48,8 +48,12 @@ final class DependencyGraph
      * @param  iterable<Task>  $tasks  opérations d'une même gamme ; la relation
      *                                  `predecessorLinks` est lue si elle est chargée,
      *                                  chargée sinon
+     * @param  iterable<array{from:int,to:int}>  $virtualEdges  fin-début implicites
+     *   injectés par la hiérarchie des sous-ensembles (voir
+     *   `SubAssemblyTree::virtualAssemblyEdges()`). Comptés comme des liens posés
+     *   pour empêcher le repli « opération précédente » de les écraser.
      */
-    public static function fromTasks(iterable $tasks): self
+    public static function fromTasks(iterable $tasks, iterable $virtualEdges = []): self
     {
         $graph = new self();
         $list = [];
@@ -65,6 +69,21 @@ final class DependencyGraph
             $graph->rank[$id] = $rank;
             $graph->incoming[$id] = [];
             $graph->outgoing[$id] = [];
+        }
+
+        // Liens virtuels (hiérarchie SA) indexés par cible pour que le repli
+        // « opération précédente » sache qu'une tâche a déjà un entrant.
+        $virtualByTarget = [];
+        foreach ($virtualEdges as $edge) {
+            $from = (int) ($edge['from'] ?? 0);
+            $to = (int) ($edge['to'] ?? 0);
+            if ($from === 0 || $to === 0 || $from === $to) {
+                continue;
+            }
+            if (! isset($graph->tasks[$from]) || ! isset($graph->tasks[$to])) {
+                continue;
+            }
+            $virtualByTarget[$to][$from] = true;
         }
 
         $previous = null;
@@ -88,9 +107,19 @@ final class DependencyGraph
                 $explicit = true;
             }
 
+            // Liens virtuels (SA → parent) : fin-début sans décalage.
+            $hasVirtual = false;
+            foreach ($virtualByTarget[$id] ?? [] as $from => $_) {
+                $graph->addEdge(new DependencyEdge($from, $id, implicit: true));
+                $hasVirtual = true;
+            }
+
             if ($explicit) {
                 $graph->hasExplicitLinks = true;
-            } elseif ($previous !== null) {
+            } elseif (! $hasVirtual && $previous !== null) {
+                // Pas de repli « opération précédente » si un lien virtuel
+                // couvre déjà cette tâche : le prédécesseur de gamme serait
+                // dans un autre scope (sous-ensemble) et fausserait le graphe.
                 $graph->addEdge(new DependencyEdge($previous, $id, implicit: true));
             }
 

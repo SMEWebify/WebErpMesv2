@@ -160,6 +160,12 @@ class FiniteCapacityScheduler
      *                                         figées comprises, liens `predecessorLinks` chargés
      * @return array<int, array{task: Task, start: Carbon, end: Carbon}> opérations non figées
      */
+    /**
+     * @param  iterable<array{from:int,to:int}>  $virtualEdges  liens implicites
+     *   induits par la hiérarchie des sous-ensembles (voir
+     *   `SubAssemblyTree::virtualAssemblyEdges()`). Posés en même titre que les
+     *   liens saisis pour l'ordonnancement.
+     */
     public function chainOrderLineWithDependencies(
         OrderLines $line,
         Collection $tasks,
@@ -167,8 +173,9 @@ class FiniteCapacityScheduler
         string $mode,
         ?callable $delayFn = null,
         ?Carbon $asapFrom = null,
+        iterable $virtualEdges = [],
     ): array {
-        $graph = DependencyGraph::fromTasks($tasks);
+        $graph = DependencyGraph::fromTasks($tasks, $virtualEdges);
 
         foreach ($graph->ignoredLinks() as $link) {
             $this->conflicts[$line->id][] = sprintf(

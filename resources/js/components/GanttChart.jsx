@@ -31,6 +31,11 @@ function buildTasks(data) {
         let customClass = '';
         if (String(task.id).startsWith('order_')) customClass = 'gantt-order-root';
         else if (String(task.id).startsWith('ol_'))   customClass = 'gantt-order-line';
+        else if (String(task.id).startsWith('sa_')) {
+            // Phase 12 : vert dégradé par profondeur (1 = racine, 5 = très imbriqué).
+            const depth = Math.min(5, Math.max(1, Number(task.depth) || 1));
+            customClass = `gantt-sub-assembly gantt-sub-assembly-depth-${depth}`;
+        }
 
         return {
             id:           String(task.id),

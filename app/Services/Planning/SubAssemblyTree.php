@@ -287,6 +287,177 @@ class SubAssemblyTree
     }
 
     /**
+     * Dépendances implicites induites par la hiérarchie des sous-ensembles.
+     *
+     * Dans une nomenclature multi-niveau, l'opération d'assemblage au niveau
+     * parent (ligne de commande ou SA englobant) ne peut commencer qu'une fois
+     * terminées les opérations qui produisent les pièces, rangées dans les
+     * sous-ensembles. Sans cette règle, l'ordonnanceur ou le Gantt placeraient
+     * une Soudure MIG/TIG avant les Découpes qu'elle consomme.
+     *
+     * Règle (par sous-ensemble représenté dans `$tasks`) :
+     *   - puits(SA) = dernière tâche directe du SA (ordre max) ; si le SA n'a
+     *     que des SAs enfants, puits = puits(enfant d'ordre max), récursif ;
+     *   - consommateur(SA) = première tâche du scope parent (ligne ou SA
+     *     englobant) dont l'ordre > SA.ordre ;
+     *   - un lien implicite fin-début puits → consommateur quand les deux sont
+     *     trouvés.
+     *
+     * Un sous-ensemble sans successeur au scope parent (dernier élément) ne
+     * produit pas de lien : son puits est le point de sortie de la branche.
+     * Les tâches de scopes différents ne sont jamais comparées par leur ordre
+     * (il est local à chaque scope).
+     *
+     * Les liens retournés sont exploités par `DependencyGraph::fromTasks()`
+     * (second paramètre) : ils comptent comme les liens saisis pour empêcher
+     * le repli « opération précédente » de les ignorer ou de les doubler.
+     *
+     * @param  iterable<\App\Models\Planning\Task>  $tasks
+     * @return array<int, array{from:int,to:int}>
+     */
+    public function virtualAssemblyEdges(iterable $tasks): array
+    {
+        $taskList = [];
+        foreach ($tasks as $t) {
+            if ($t === null || (int) $t->id === 0) {
+                continue;
+            }
+            $taskList[] = $t;
+        }
+        if ($taskList === []) {
+            return [];
+        }
+
+        // Scope de chaque tâche : 'sa:{id}' si rangée sous un sous-ensemble,
+        // sinon 'ol:{id}'. Les autres (orphelines) sortent du graphe.
+        $tasksByScope = [];
+        $directSaIds = [];
+        foreach ($taskList as $t) {
+            if ($t->sub_assembly_id) {
+                $key = 'sa:' . (int) $t->sub_assembly_id;
+                $directSaIds[(int) $t->sub_assembly_id] = true;
+            } elseif ($t->order_lines_id) {
+                $key = 'ol:' . (int) $t->order_lines_id;
+            } else {
+                continue;
+            }
+            $tasksByScope[$key][] = $t;
+        }
+
+        // Toute la chaîne de SAs à partir des SAs qui portent une tâche : il
+        // peut y avoir des SAs intermédiaires sans tâche directe dont il faut
+        // connaître l'ordre et le parent pour positionner les liens.
+        $saById = [];
+        $toLoad = array_keys($directSaIds);
+        $iteration = 0;
+        while ($toLoad !== [] && $iteration++ < self::SAFE_DEPTH) {
+            $chunk = SubAssembly::whereIn('id', $toLoad)
+                ->get(['id', 'sub_assembly_id', 'order_lines_id', 'quote_lines_id', 'products_id', 'ordre'])
+                ->keyBy('id');
+            $toLoad = [];
+            foreach ($chunk as $sa) {
+                $id = (int) $sa->id;
+                if (isset($saById[$id])) {
+                    continue;
+                }
+                $saById[$id] = $sa;
+                if ($sa->sub_assembly_id && ! isset($saById[(int) $sa->sub_assembly_id])) {
+                    $toLoad[] = (int) $sa->sub_assembly_id;
+                }
+            }
+        }
+
+        // Enfants directs : indispensable pour calculer le puits d'un SA qui
+        // n'a pas de tâche directe mais contient un sous-ensemble.
+        $childrenOf = [];
+        foreach ($saById as $sa) {
+            if ($sa->sub_assembly_id) {
+                $childrenOf[(int) $sa->sub_assembly_id][] = (int) $sa->id;
+            }
+        }
+
+        // Puits d'un SA : dernière tâche directe (ordre max) ; sinon le puits
+        // du dernier enfant SA au même scope (par ordre). Mémoïsé par id.
+        $sinkCache = [];
+        $sinkOf = function (int $saId) use (&$sinkOf, &$sinkCache, $tasksByScope, $childrenOf, $saById): ?int {
+            if (array_key_exists($saId, $sinkCache)) {
+                return $sinkCache[$saId];
+            }
+            // On empile les items du scope de ce SA : tâches directes + SAs enfants.
+            $items = [];
+            foreach ($tasksByScope['sa:' . $saId] ?? [] as $t) {
+                $items[] = ['kind' => 'task', 'ordre' => (float) $t->ordre, 'id' => (int) $t->id];
+            }
+            foreach ($childrenOf[$saId] ?? [] as $childId) {
+                $child = $saById[$childId] ?? null;
+                if ($child === null) {
+                    continue;
+                }
+                $items[] = ['kind' => 'sa', 'ordre' => (float) $child->ordre, 'id' => $childId];
+            }
+            if ($items === []) {
+                return $sinkCache[$saId] = null;
+            }
+            usort($items, fn ($a, $b) => [$b['ordre'], $b['id']] <=> [$a['ordre'], $a['id']]);
+            foreach ($items as $it) {
+                if ($it['kind'] === 'task') {
+                    return $sinkCache[$saId] = $it['id'];
+                }
+                $childSink = $sinkOf($it['id']);
+                if ($childSink !== null) {
+                    return $sinkCache[$saId] = $childSink;
+                }
+                // SA enfant sans tâche nulle part : on essaie le suivant.
+            }
+            return $sinkCache[$saId] = null;
+        };
+
+        $edges = [];
+        $seen = [];
+        foreach ($saById as $sa) {
+            $saId = (int) $sa->id;
+            $sink = $sinkOf($saId);
+            if ($sink === null) {
+                continue;
+            }
+
+            if ($sa->sub_assembly_id) {
+                $parentScope = 'sa:' . (int) $sa->sub_assembly_id;
+            } elseif ($sa->order_lines_id) {
+                $parentScope = 'ol:' . (int) $sa->order_lines_id;
+            } else {
+                // SA racine devis / article (quote_lines_id / products_id) :
+                // pas de scope « ligne de commande » ici, on ignore.
+                continue;
+            }
+
+            $peers = $tasksByScope[$parentScope] ?? [];
+            if ($peers === []) {
+                continue;
+            }
+
+            $candidates = array_filter($peers, fn ($t) => (float) $t->ordre > (float) $sa->ordre);
+            if ($candidates === []) {
+                continue;
+            }
+            usort($candidates, fn ($a, $b) => [(float) $a->ordre, (int) $a->id] <=> [(float) $b->ordre, (int) $b->id]);
+            $consumer = (int) $candidates[0]->id;
+
+            if ($consumer === $sink) {
+                continue; // garde-fou : pas de boucle trivial sur soi-même
+            }
+            $key = $sink . '->' . $consumer;
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $edges[] = ['from' => $sink, 'to' => $consumer];
+        }
+
+        return $edges;
+    }
+
+    /**
      * Tous les ids de sous-ensembles qui descendent (direct ou indirect) d'une
      * ou plusieurs lignes racines — c'est la primitive dont les agrégations
      * (marge, bilan d'affaire, charts devis…) ont besoin pour voir aussi les

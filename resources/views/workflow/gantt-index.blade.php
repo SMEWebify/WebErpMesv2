@@ -74,6 +74,13 @@
     .gantt-order-root .bar {
         fill: #007bff !important;
     }
+    /* Phase 12 : barres sous-ensembles, vert dégradé par profondeur
+       (plus on descend dans la nomenclature, plus la teinte est claire). */
+    .gantt-sub-assembly-depth-1 .bar { fill: #1e7e34 !important; }
+    .gantt-sub-assembly-depth-2 .bar { fill: #2eaa52 !important; }
+    .gantt-sub-assembly-depth-3 .bar { fill: #5ec177 !important; }
+    .gantt-sub-assembly-depth-4 .bar { fill: #8ed59f !important; }
+    .gantt-sub-assembly-depth-5 .bar { fill: #c0e9c8 !important; }
     .gantt-popup {
         font-size: 0.85rem;
         min-width: 180px;

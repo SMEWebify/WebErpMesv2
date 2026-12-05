@@ -118,8 +118,23 @@ class CalculateTaskDates implements ShouldQueue
 
         // Lignes dont une opération porte un lien saisi : une seule requête. Les
         // autres gardent exactement le chaînage historique par `ordre`.
-        $linkedLines = config('planning.dependencies_enabled', true)
+        $linksEnabled = config('planning.dependencies_enabled', true);
+        $linkedLines = $linksEnabled
             ? TaskDependency::linkedOrderLineIds()
+            : [];
+
+        // Lignes qui portent un sous-ensemble : elles doivent passer par le
+        // chemin « dépendances » pour que les liens implicites puits(SA) →
+        // tâche parente soient respectés par l'ordonnanceur (sinon la Soudure
+        // part avant la Découpe des pièces qu'elle assemble).
+        $saTree = app(\App\Services\Planning\SubAssemblyTree::class);
+        $linesWithSubAssemblies = $linksEnabled
+            ? \App\Models\Planning\SubAssembly::query()
+                ->whereNotNull('order_lines_id')
+                ->distinct()
+                ->pluck('order_lines_id')
+                ->mapWithKeys(fn ($id) => [(int) $id => true])
+                ->all()
             : [];
 
         $processed = 0;
@@ -132,17 +147,26 @@ class CalculateTaskDates implements ShouldQueue
         // partent du même instant, quelle que soit la durée du calcul.
         $asapFrom     = Carbon::now();
 
-        $orderLines->lazy()->each(function ($line) use ($scheduler, $delayCallback, $direction, $capacityMode, $suffix, $asapFrom, $countLines, $linkedLines, $taskWith, &$processed, &$messages) {
-            $chained = isset($linkedLines[$line->id])
-                ? $scheduler->chainOrderLineWithDependencies(
+        $orderLines->lazy()->each(function ($line) use ($scheduler, $delayCallback, $direction, $capacityMode, $suffix, $asapFrom, $countLines, $linkedLines, $linesWithSubAssemblies, $saTree, $taskWith, &$processed, &$messages) {
+            $needsGraph = isset($linkedLines[$line->id]) || isset($linesWithSubAssemblies[$line->id]);
+
+            if ($needsGraph) {
+                $tasks = $this->dependencyTasks($line, $taskWith);
+                $virtualEdges = isset($linesWithSubAssemblies[$line->id])
+                    ? $saTree->virtualAssemblyEdges($tasks)
+                    : [];
+                $chained = $scheduler->chainOrderLineWithDependencies(
                     $line,
-                    $this->dependencyTasks($line, $taskWith),
+                    $tasks,
                     $direction,
                     $capacityMode,
                     $delayCallback,
                     $asapFrom,
-                )
-                : $scheduler->chainOrderLine($line, $direction, $capacityMode, $delayCallback, $asapFrom);
+                    $virtualEdges,
+                );
+            } else {
+                $chained = $scheduler->chainOrderLine($line, $direction, $capacityMode, $delayCallback, $asapFrom);
+            }
 
             foreach ($chained as $entry) {
                 $entry['task']->end_date   = $entry['end'];
