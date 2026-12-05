@@ -33,8 +33,18 @@ class TaskService
         $statusUpdate = Status::select('id')->where('title', 'Finished')->first();
 
         if ($statusUpdate) {
-            // Mettre à jour les tâches de la ligne de commande
-            $tasks = Task::where('order_lines_id', $orderLineId)->get();
+            // Phase 9 : inclure les tâches rangées sous un sous-ensemble descendant
+            // (toutes profondeurs). Sans ça, une ligne de commande fermée gardait
+            // ses opérations de sous-ensembles ouvertes — temps restant compté
+            // dans la charge et bilan incohérent.
+            $subAssemblyIds = app(\App\Services\Planning\SubAssemblyTree::class)
+                ->descendantIds('order_lines_id', [(int) $orderLineId]);
+            $tasks = Task::where(function ($q) use ($orderLineId, $subAssemblyIds) {
+                $q->where('order_lines_id', $orderLineId);
+                if (!empty($subAssemblyIds)) {
+                    $q->orWhereIn('sub_assembly_id', $subAssemblyIds);
+                }
+            })->get();
 
             foreach ($tasks as $task) {
                 $task->update(['status_id' => $statusUpdate->id]);

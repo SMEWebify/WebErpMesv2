@@ -137,7 +137,16 @@ class OrderLineCancellation
             return [];
         }
 
-        $tasks = Task::where('order_lines_id', $orderLineId)
+        // Phase 9 : fermer aussi les tâches rangées sous un sous-ensemble descendant
+        // (toutes profondeurs) — sinon annuler une ligne laisse des tâches SA actives.
+        $subAssemblyIds = app(\App\Services\Planning\SubAssemblyTree::class)
+            ->descendantIds('order_lines_id', [$orderLineId]);
+        $tasks = Task::where(function ($q) use ($orderLineId, $subAssemblyIds) {
+                $q->where('order_lines_id', $orderLineId);
+                if (!empty($subAssemblyIds)) {
+                    $q->orWhereIn('sub_assembly_id', $subAssemblyIds);
+                }
+            })
             ->where(fn ($q) => $q->whereNull('status_id')->orWhere('status_id', '<>', $finished))
             ->get();
 

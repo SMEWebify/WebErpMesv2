@@ -55,15 +55,29 @@ class ProductionSheetBuilder
 
         $orderUrl = route('orders.show', ['id' => $order->id]);
 
+        // Phase 9 : ajoute les tâches des sous-ensembles descendants (toutes
+        // profondeurs) aux opérations et composants de chaque ligne. Sans ça,
+        // la fiche suiveuse imprimait seulement les tâches directes et oubliait
+        // tout le travail multi-niveau.
+        $nestedTasksByLine = $this->nestedTasksForLines($lines);
+
         $batches = $this->consumedBatches(
-            $lines->flatMap(fn (OrderLines $line) => $line->TechnicalCut->concat($line->BOM))->pluck('id')
+            $lines->flatMap(fn (OrderLines $line) => $line->TechnicalCut
+                ->concat($line->BOM)
+                ->concat($nestedTasksByLine[$line->id] ?? collect()))
+                ->pluck('id')
         );
 
         // Codes de scan N2P:… (option de la fiche société) : ils remplacent le
         // code-barres « n° de tâche ». Désactivée, la fiche est celle d'avant.
         $scanCodes = (bool) optional(app('Factory'))->production_sheet_scan_codes;
 
-        $sheets = $lines->map(fn (OrderLines $line) => $this->sheet($line, $batches, $scanCodes))->values();
+        $sheets = $lines->map(fn (OrderLines $line) => $this->sheet(
+            $line,
+            $batches,
+            $scanCodes,
+            $nestedTasksByLine[$line->id] ?? collect(),
+        ))->values();
 
         return [
             'orderCode' => $order->code,
@@ -119,10 +133,76 @@ class ProductionSheetBuilder
             ])->values()->all());
     }
 
-    private function sheet(OrderLines $line, Collection $batches, bool $scanCodes = false): array
+    /**
+     * Tâches rangées sous un sous-ensemble descendant de chaque ligne, chargées
+     * en lot pour éviter N+1. Clé par id de ligne racine.
+     *
+     * @param  Collection<int, OrderLines>  $lines
+     * @return array<int, Collection<int, Task>>
+     */
+    private function nestedTasksForLines(Collection $lines): array
+    {
+        $lineIds = $lines->pluck('id')->map(fn ($x) => (int) $x)->all();
+        if (empty($lineIds)) {
+            return [];
+        }
+
+        $descendantIds = app(\App\Services\Planning\SubAssemblyTree::class)
+            ->descendantIds('order_lines_id', $lineIds);
+        if (empty($descendantIds)) {
+            return [];
+        }
+
+        // Map sub_assembly_id → ligne racine (remontée de la chaîne).
+        $saById = \App\Models\Planning\SubAssembly::whereIn('id', $descendantIds)
+            ->get(['id', 'sub_assembly_id', 'order_lines_id'])
+            ->keyBy('id');
+        $rootLineBySaId = [];
+        foreach ($saById as $sa) {
+            $current = $sa;
+            $depth = 0;
+            while ($current !== null && $depth++ < 50) {
+                if ($current->order_lines_id) {
+                    $rootLineBySaId[$sa->id] = (int) $current->order_lines_id;
+                    break;
+                }
+                $current = $saById->get($current->sub_assembly_id);
+            }
+        }
+
+        $nested = Task::with([
+            'service:id,code,label,color',
+            'machineResource:methods_ressources.id,code,label',
+            'weldingProcedure:id,code,revision,label',
+            'Component:id,code,label',
+        ])->whereIn('sub_assembly_id', $descendantIds)->get();
+
+        $byLine = [];
+        foreach ($nested as $task) {
+            $lineId = $rootLineBySaId[(int) $task->sub_assembly_id] ?? null;
+            if ($lineId === null) {
+                continue;
+            }
+            $byLine[$lineId] ??= collect();
+            $byLine[$lineId]->push($task);
+        }
+        return $byLine;
+    }
+
+    private function sheet(OrderLines $line, Collection $batches, bool $scanCodes = false, Collection $nestedTasks = null): array
     {
         $details = $line->OrderLineDetails;
-        $operations = $line->TechnicalCut;
+        $nestedTasks = $nestedTasks ?? collect();
+        // Tâches productives (type 1 et 7) de la ligne + descendants, triées par ordre global.
+        $operations = $line->TechnicalCut
+            ->concat($nestedTasks->filter(fn (Task $t) => in_array((int) $t->type, [1, 7], true)))
+            ->sortBy('ordre')
+            ->values();
+        // Composants matière (type 2-6, 8) : même concaténation.
+        $components = $line->BOM
+            ->concat($nestedTasks->filter(fn (Task $t) => in_array((int) $t->type, [2, 3, 4, 5, 6, 8], true)))
+            ->sortBy('ordre')
+            ->values();
 
         return [
             'ordre' => $line->ordre,
@@ -170,7 +250,7 @@ class ProductionSheetBuilder
                     ? trim($task->weldingProcedure->reference() . ' ' . $task->weldingProcedure->label)
                     : null,
             ] + ($scanCodes ? $this->scanCode($task) : []))->values()->all(),
-            'components' => $line->BOM->map(fn (Task $task) => [
+            'components' => $components->map(fn (Task $task) => [
                 'ordre' => $task->ordre,
                 'label' => $task->label,
                 'component' => trim(($task->Component?->code ?? '') . ' ' . ($task->Component?->label ?? '')),
