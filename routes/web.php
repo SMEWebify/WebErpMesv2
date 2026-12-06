@@ -478,7 +478,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         // Avenants : la création rouvre la revue, le visa de la revue clôt l'avenant (OrderAmendments)
         Route::post('/{id}/json/amendments',                     'App\Http\Controllers\Workflow\OrderContractReviewController@storeAmendment')->name('orders.json.amendments.store');
         Route::post('/{id}/json/amendments/{amendment}/cancel',  'App\Http\Controllers\Workflow\OrderContractReviewController@cancelAmendment')->name('orders.json.amendments.cancel');
-        Route::post('/{order}/calculate-task-dates', 'App\Http\Controllers\Workflow\OrdersController@calculateTaskDates')->name('orders.calculate.task.dates');
+        Route::post('/{order}/calculate-task-dates', 'App\Http\Controllers\Workflow\OrdersController@calculateTaskDates')->middleware('permission:scheduling-menu')->name('orders.calculate.task.dates');
         //order line
         Route::post('/{idOrder}/edit-detail-lines/{id}', 'App\Http\Controllers\Workflow\OrderLinesController@update')->name('orders.update.detail.line');
         Route::post('/{idOrder}/edit-detail-lines/{id}/image', 'App\Http\Controllers\Workflow\OrderLinesController@StoreImage')->name('orders.update.detail.picture');

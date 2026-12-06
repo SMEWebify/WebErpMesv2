@@ -359,6 +359,7 @@ if (!$orderHasInvoicedLines) {
                         <a href="{{ route('print.manufacturing.instruction', ['Document' => $Order->id])}}" rel="noopener" target="_blank" class="btn btn-info btn-sm"><i class="fas fa-print"></i>Print</a>
                       </td>
                     </tr>
+                    @can('scheduling-menu')
                     <tr>
                       <td style="width:50%">{{ __('general_content.calculate_date_task_trans_key') }}</td>
                       <td>
@@ -370,6 +371,7 @@ if (!$orderHasInvoicedLines) {
                         </form>
                       </td>
                     </tr>
+                    @endcan
                     @if($Order->statu != 1 && $nest2prodUrl !== '')
                     <tr>
                       <td style="width:50%">Nest2Prod</td>
