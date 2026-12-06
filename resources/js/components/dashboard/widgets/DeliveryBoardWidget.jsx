@@ -402,7 +402,7 @@ export default function DeliveryBoardWidget({
 
     // La semaine reste affichée même vide : ses 5 colonnes disent « rien à livrer ».
     const isEmpty = !loading && !error && (
-        !board || (board.week.length === 0 && board.incoming.length === 0 && board.late.length === 0)
+        !board || (board.week.length === 0 && board.incoming.length === 0)
     );
 
     return (
@@ -437,16 +437,7 @@ export default function DeliveryBoardWidget({
                         emptyText={trans.no_coming_orders ?? 'Aucune commande imminente'}
                     />
                 )}
-                <DeliveryLane
-                    items={board?.late ?? []}
-                    more={board?.lateMore ?? 0}
-                    variant="danger"
-                    label={trans.late_orders ?? 'En retard'}
-                    urlOrders={urls.orders}
-                    urlCalendar={urls.calendar}
-                    urlAll={urls.ordersAll}
-                    emptyText={trans.no_late_orders ?? 'Aucun retard'}
-                />
+                {/* Les commandes en retard ont leur propre widget (LateOrdersWidget). */}
             </div>
         </WidgetCard>
     );

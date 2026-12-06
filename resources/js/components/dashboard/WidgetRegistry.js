@@ -372,7 +372,8 @@ export const WIDGET_MAP = Object.fromEntries(REGISTRY.map(w => [w.id, w]));
 
 export const DEFAULT_LAYOUT = [
     { i: 'kpi_stats',      x: 0, y: 0,  w: 12, h: 2 },
-    { i: 'delivery_board', x: 0, y: 2,  w: 12, h: 6 },
+    { i: 'delivery_board', x: 0, y: 2,  w: 8,  h: 6 },
+    { i: 'late_orders',    x: 8, y: 2,  w: 4,  h: 6 },
     { i: 'monthly_stats',  x: 0, y: 8,  w: 12, h: 2 },
     { i: 'recent_orders',  x: 0, y: 10, w: 4,  h: 5 },
     { i: 'orders_monthly', x: 4, y: 10, w: 8,  h: 5 },
