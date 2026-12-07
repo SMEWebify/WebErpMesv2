@@ -1023,6 +1023,13 @@ Piste et opportunité (`EmailController::WITHOUT_PDF`) : aucun PDF joint, `leads
   `{signature}`, sinon en fin de message ; sans signature, message inchangé.
 - `emails/document` n'affiche plus le titre « Quotes #id » (nom de classe et id interne).
 - Pas de modèle par utilisateur ni de logo en CID (image collée = data URI, souvent bloquée).
+- **Copie (Cc) et copie cachée (Cci)** : champs repliés sous le destinataire (lien « Cc / Cci » et
+  « Me mettre en copie »), Tom Select avec saisie rapide (soi-même, collègues, contacts de la société
+  du document, `App\Services\Mail\MailRecipients::suggestions()`) et toute adresse tapée ; sans JS,
+  adresses séparées par `,` `;` ou espace. 20 au plus par champ, une invalide → rien n'est envoyé ;
+  destinataire retiré des copies, Cc retiré du Cci. `email_logs.cc` / `bcc` (JSON, nuls avant), repris
+  par le renvoi du journal, affichés dans « Email attachés ». Relances de factures : pas de copie.
+  Tests : `tests/Feature/Mail/DocumentMailCopyTest.php`.
 - **Relire un envoi** : carte « Email attachés » des fiches (`include/email-list`, liste + fenêtre du
   message nettoyé par `SafeHtml`). Le PDF du document est **gardé tel qu'il est parti**
   (`EmailLog::archivePdf`, colonnes `pdf_path` / `pdf_name`, stockage privé `email-logs/{aaaa}/{mm}`) à

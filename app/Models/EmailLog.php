@@ -19,6 +19,8 @@ class EmailLog extends Model
 
     protected $fillable = [
         'to',
+        'cc',
+        'bcc',
         'subject',
         'message',
         'attachment',
@@ -31,6 +33,8 @@ class EmailLog extends Model
 
     protected $casts = [
         'sent_at' => 'datetime',
+        'cc'      => 'array',
+        'bcc'     => 'array',
     ];
 
     public function emailable()

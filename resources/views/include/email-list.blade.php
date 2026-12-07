@@ -51,6 +51,14 @@
                     <dl class="row mb-0">
                         <dt class="col-sm-3">{{ __('general_content.to_trans_key') }}</dt>
                         <dd class="col-sm-9">{{ $email->to }}</dd>
+                        @if($email->cc)
+                            <dt class="col-sm-3">{{ __('email_copy.cc') }}</dt>
+                            <dd class="col-sm-9">{{ implode(', ', $email->cc) }}</dd>
+                        @endif
+                        @if($email->bcc)
+                            <dt class="col-sm-3">{{ __('email_copy.bcc') }}</dt>
+                            <dd class="col-sm-9">{{ implode(', ', $email->bcc) }}</dd>
+                        @endif
                         <dt class="col-sm-3">{{ __('general_content.date_trans_key') }}</dt>
                         <dd class="col-sm-9">{{ ($email->sent_at ?? $email->created_at)?->format('d/m/Y H:i') }}</dd>
                         <dt class="col-sm-3">{{ __('general_content.by_trans_key') }}</dt>

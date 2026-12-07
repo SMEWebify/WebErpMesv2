@@ -35,8 +35,38 @@
     <form action="{{ route('email.send', ['type' => $type, 'id' => $model->id]) }}" method="POST" enctype="multipart/form-data">
         <x-adminlte-card title="{{ __('general_content.new_mail_trans_key') }}" theme="primary" maximizable>
             @csrf
+            @php
+                $copyOpen = old('cc') || old('bcc') || $errors->hasAny(['cc', 'bcc']);
+            @endphp
             <div class="mb-3">
                 <input type="email" name="to" class="form-control" placeholder="" value="{{ old('to', $contactMail) }}" required>
+                <div class="d-flex gap-3 mt-1 small">
+                    <a href="#email-copy" class="link-secondary text-decoration-none" data-bs-toggle="collapse"
+                       role="button" aria-expanded="{{ $copyOpen ? 'true' : 'false' }}" aria-controls="email-copy">
+                        <i class="fas fa-user-plus me-1"></i>{{ __('email_copy.show') }}
+                    </a>
+                    @if(auth()->user()?->email)
+                        <a href="#" class="link-secondary text-decoration-none" id="email-copy-me" data-email="{{ auth()->user()->email }}">
+                            <i class="fas fa-user me-1"></i>{{ __('email_copy.add_me') }}
+                        </a>
+                    @endif
+                </div>
+            </div>
+            {{-- Saisie rapide (Tom Select) : soi-même, collègues, contacts de la société ;
+                 toute autre adresse se tape. Sans JavaScript : adresses séparées par des virgules. --}}
+            <div class="collapse {{ $copyOpen ? 'show' : '' }}" id="email-copy">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label for="email-cc" class="form-label small mb-1">{{ __('email_copy.cc') }}</label>
+                        <input type="text" name="cc" id="email-cc" class="form-control @error('cc') is-invalid @enderror"
+                               value="{{ old('cc') }}" placeholder="{{ __('email_copy.placeholder') }}" autocomplete="off">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="email-bcc" class="form-label small mb-1">{{ __('email_copy.bcc') }}</label>
+                        <input type="text" name="bcc" id="email-bcc" class="form-control @error('bcc') is-invalid @enderror"
+                               value="{{ old('bcc') }}" placeholder="{{ __('email_copy.placeholder') }}" autocomplete="off">
+                    </div>
+                </div>
             </div>
             <div class="mb-3">
                 <input type="text" name="subject" class="form-control" placeholder="{{ __('general_content.object_trans_key') }} :" value="{{ old('subject', $object) }}" required>
@@ -133,7 +163,11 @@
                     @foreach($model->emailLogs()->latest()->get() as $log)
                         <tr>
                             <td>{{ $log->created_at?->format('d/m/Y H:i') }}</td>
-                            <td>{{ $log->to }}</td>
+                            <td>
+                                {{ $log->to }}
+                                @if($log->cc)<small class="d-block text-body-secondary">Cc : {{ implode(', ', $log->cc) }}</small>@endif
+                                @if($log->bcc)<small class="d-block text-body-secondary">{{ __('email_copy.bcc') }} : {{ implode(', ', $log->bcc) }}</small>@endif
+                            </td>
                             <td>{{ \Illuminate\Support\Str::limit($log->subject, 60) }}</td>
                             <td>{{ $log->sender->name ?? '—' }}</td>
                             <td>
@@ -166,4 +200,55 @@
 @section('js')
     {{-- « Réécrire sans fautes » sous l'éditeur (lib/aiRewrite.js). --}}
     @vite(['resources/js/app.js'])
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const suggestions = @json($copySuggestions ?? []);
+            const groups = [
+                { value: 'colleagues', label: @json(__('email_copy.colleagues')) },
+                { value: 'contacts', label: @json(__('email_copy.contacts')) },
+            ];
+            const emailPattern = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+            const fields = ['email-cc', 'email-bcc'].map((id) => document.getElementById(id)).filter(Boolean);
+
+            if (window.TomSelect) {
+                fields.forEach((input) => new TomSelect(input, {
+                    options: suggestions.map((s) => ({ ...s })),
+                    optgroups: groups,
+                    optgroupField: 'group',
+                    valueField: 'value',
+                    labelField: 'text',
+                    searchField: ['text', 'value'],
+                    delimiter: ',',
+                    persist: false,
+                    create: (value) => ({ value: value.trim(), text: value.trim() }),
+                    createFilter: (value) => emailPattern.test(value.trim()),
+                    createOnBlur: true,
+                    splitOn: /[\s,;]+/,
+                    plugins: ['remove_button'],
+                    render: {
+                        option: (item, escape) => item.text && item.text !== item.value
+                            ? `<div>${escape(item.text)} <small class="text-body-secondary">${escape(item.value)}</small></div>`
+                            : `<div>${escape(item.value)}</div>`,
+                        item: (item, escape) => `<div title="${escape(item.value)}">${escape(item.text || item.value)}</div>`,
+                    },
+                }));
+            }
+
+            // « Me mettre en copie » : ouvre le bloc Cc / Cci et ajoute sa propre adresse en Cc.
+            document.getElementById('email-copy-me')?.addEventListener('click', (event) => {
+                event.preventDefault();
+                const mail = event.currentTarget.dataset.email;
+                const cc = document.getElementById('email-cc');
+                window.bootstrap?.Collapse.getOrCreateInstance(document.getElementById('email-copy'), { toggle: false }).show();
+                if (cc.tomselect) {
+                    if (!cc.tomselect.options[mail]) {
+                        cc.tomselect.addOption({ value: mail, text: mail });
+                    }
+                    cc.tomselect.addItem(mail);
+                } else if (!cc.value.split(/[\s,;]+/).includes(mail)) {
+                    cc.value = cc.value ? `${cc.value}, ${mail}` : mail;
+                }
+            });
+        });
+    </script>
 @stop

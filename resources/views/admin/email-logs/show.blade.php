@@ -24,6 +24,14 @@
                 <dl class="row">
                     <dt class="col-sm-3">{{ __('general_content.to_trans_key') }}</dt>
                     <dd class="col-sm-9">{{ $log->to }}</dd>
+                    @if($log->cc)
+                        <dt class="col-sm-3">{{ __('email_copy.cc') }}</dt>
+                        <dd class="col-sm-9">{{ implode(', ', $log->cc) }}</dd>
+                    @endif
+                    @if($log->bcc)
+                        <dt class="col-sm-3">{{ __('email_copy.bcc') }}</dt>
+                        <dd class="col-sm-9">{{ implode(', ', $log->bcc) }}</dd>
+                    @endif
 
                     <dt class="col-sm-3">{{ __('general_content.date_trans_key') }}</dt>
                     <dd class="col-sm-9">{{ $log->created_at?->format('d/m/Y H:i:s') }}</dd>

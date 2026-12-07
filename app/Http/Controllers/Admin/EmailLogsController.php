@@ -38,6 +38,8 @@ class EmailLogsController extends Controller
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($qq) use ($search) {
                     $qq->where('to', 'like', "%{$search}%")
+                       ->orWhere('cc', 'like', "%{$search}%")
+                       ->orWhere('bcc', 'like', "%{$search}%")
                        ->orWhere('subject', 'like', "%{$search}%");
                 });
             })
@@ -118,7 +120,7 @@ class EmailLogsController extends Controller
 
         $user = Auth::user();
         try {
-            Mail::to($log->to)->send(new DocumentMail(
+            Mail::to($log->to)->cc($log->cc ?? [])->bcc($log->bcc ?? [])->send(new DocumentMail(
                 document:            $document,
                 subjectText:         $log->subject,
                 messageContent:      $log->message,
@@ -136,6 +138,8 @@ class EmailLogsController extends Controller
             // Passer par la relation : emailable_type/id ne sont pas fillable.
             $document->emailLogs()->create([
                 'to'                       => $log->to,
+                'cc'                       => $log->cc,
+                'bcc'                      => $log->bcc,
                 'subject'                  => $log->subject,
                 'message'                  => $log->message,
                 'attachment'               => $log->attachment,
@@ -150,6 +154,8 @@ class EmailLogsController extends Controller
         } catch (Throwable $e) {
             $document->emailLogs()->create([
                 'to'              => $log->to,
+                'cc'              => $log->cc,
+                'bcc'             => $log->bcc,
                 'subject'         => $log->subject,
                 'message'         => $log->message,
                 'status'          => 'failed',

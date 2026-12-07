@@ -6,6 +6,7 @@ use App\Mail\DocumentMail;
 use App\Models\Admin\EmailTemplate;
 use App\Services\Documents\DocumentPdfService;
 use App\Services\Mail\MailPersonalization;
+use App\Services\Mail\MailRecipients;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -68,8 +69,9 @@ class EmailController extends Controller
 
         $hasPdf = ! isset(self::WITHOUT_PDF[$type]);
         $pdfPreviewUrl = $hasPdf ? $this->pdfPreviewUrl($type, $model) : null;
+        $copySuggestions = MailRecipients::suggestions($model, Auth::user());
 
-        return view('emails.create', compact('model', 'type', 'object', 'message', 'contactMail', 'pdfPreviewUrl', 'hasPdf'));
+        return view('emails.create', compact('model', 'type', 'object', 'message', 'contactMail', 'pdfPreviewUrl', 'hasPdf', 'copySuggestions'));
     }
 
     /**
@@ -90,11 +92,29 @@ class EmailController extends Controller
 
         $validated = $request->validate([
             'to'          => 'required|email',
+            'cc'          => 'nullable|string|max:5000',
+            'bcc'         => 'nullable|string|max:5000',
             'subject'     => 'required|string',
             'message'     => 'required|string',
             'attachment'  => 'nullable|file|max:5120',
             'attach_pdf'  => 'nullable|boolean',
         ]);
+
+        // Le destinataire n'est pas recopié en Cc, ni un Cc en Cci.
+        $cc  = MailRecipients::without(MailRecipients::parse($validated['cc'] ?? null), [$validated['to']]);
+        $bcc = MailRecipients::without(MailRecipients::parse($validated['bcc'] ?? null), [$validated['to'], ...$cc]);
+        $copyErrors = [];
+        foreach (['cc' => $cc, 'bcc' => $bcc] as $field => $addresses) {
+            $label = __('email_copy.' . $field);
+            if (count($addresses) > MailRecipients::MAX_PER_FIELD) {
+                $copyErrors[$field] = __('email_copy.too_many', ['field' => $label, 'max' => MailRecipients::MAX_PER_FIELD]);
+            } elseif ($invalid = MailRecipients::invalid($addresses)) {
+                $copyErrors[$field] = __('email_copy.invalid', ['field' => $label, 'addresses' => implode(', ', $invalid)]);
+            }
+        }
+        if ($copyErrors) {
+            return redirect()->back()->withInput()->withErrors($copyErrors);
+        }
 
         $manualPath = null;
         $manualName = null;
@@ -123,6 +143,8 @@ class EmailController extends Controller
 
         $log = $model->emailLogs()->create([
             'to'                       => $validated['to'],
+            'cc'                       => $cc ?: null,
+            'bcc'                      => $bcc ?: null,
             'subject'                  => $validated['subject'],
             'message'                  => $validated['message'],
             'attachment'               => $manualPath,
@@ -136,7 +158,7 @@ class EmailController extends Controller
         $fromName = (string) config('mail.from.name');
 
         try {
-            Mail::to($validated['to'])->send(new DocumentMail(
+            Mail::to($validated['to'])->cc($cc)->bcc($bcc)->send(new DocumentMail(
                 document:            $model,
                 subjectText:         $validated['subject'],
                 messageContent:      $validated['message'],
