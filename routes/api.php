@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\InboundLeadController;
 use App\Http\Controllers\Api\InboundNestController;
 use App\Http\Controllers\Api\InboundProspectController;
 use App\Http\Controllers\Api\RemnantController;
+use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\Integrations\IntegrationInboundController;
 use App\Http\Controllers\Api\Integrations\PdpIntegrationController;
 use App\Http\Controllers\Api\Integrations\QontoIntegrationController;
@@ -127,6 +128,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('api.ability:invoices:read')->group(function () {
         Route::get('invoices',           [InvoiceController::class, 'index'])->name('api.invoices.index');
         Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('api.invoices.show');
+    });
+    // Données de référence : entreprise utilisatrice, conditions et modes de règlement.
+    Route::middleware('api.ability:settings:read')->prefix('settings')->group(function () {
+        Route::get('company',            [SettingsController::class, 'company'])->name('api.settings.company');
+        Route::get('payment-conditions', [SettingsController::class, 'paymentConditions'])->name('api.settings.payment-conditions');
+        Route::get('payment-methods',    [SettingsController::class, 'paymentMethods'])->name('api.settings.payment-methods');
     });
     Route::get('stock', [StockController::class, 'index'])->middleware('api.ability:stock:read,strict')->name('api.stock.index');
 

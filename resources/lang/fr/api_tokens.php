@@ -24,6 +24,7 @@ return [
         'tasks:read'           => ['label' => 'Lire les opérations de production', 'hint' => 'GET /tasks, /tasks/{id}'],
         'deliveries:read'      => ['label' => 'Lire les bons de livraison', 'hint' => 'GET /deliveries, /deliveries/{id}'],
         'invoices:read'        => ['label' => 'Lire les factures', 'hint' => 'GET /invoices, /invoices/{id}'],
+        'settings:read'        => ['label' => 'Lire l\'entreprise et les conditions de règlement', 'hint' => 'GET /settings/company, /settings/payment-conditions, /settings/payment-methods'],
         'energy:write'         => ['label' => 'Relevés de consommation d\'énergie', 'hint' => 'GET / POST /energy-consumptions'],
         'integrations:manage'  => ['label' => 'Qonto / facturation électronique (interne)', 'hint' => '/integrations/qonto/*, /integrations/pdp/*'],
         'mcp:read'             => ['label' => 'Connecteur IA (MCP), lecture seule', 'hint' => 'POST /mcp/erp — Claude Desktop, Claude Code… avec les droits du propriétaire'],

@@ -3409,6 +3409,164 @@
                 }
             }
         },
+        "/settings/company": {
+            "get": {
+                "operationId": "settings.company",
+                "summary": "Identit\u00e9 de l'entreprise ; `?with_logo=1` ajoute le logo en base64",
+                "tags": [
+                    "Settings"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`FactoryResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/FactoryResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/settings/payment-conditions": {
+            "get": {
+                "operationId": "settings.payment-conditions",
+                "summary": "Conditions de r\u00e8glement (ids attendus par `POST /quote`). D\u00e9faut en premier",
+                "tags": [
+                    "Settings"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "number_of_month": {
+                                                        "type": "integer"
+                                                    },
+                                                    "number_of_day": {
+                                                        "type": "integer"
+                                                    },
+                                                    "month_end": {
+                                                        "type": "boolean",
+                                                        "description": "1 = oui ; 2 (\u00e9cran comptable) ou 0 (assistant d'installation) = non."
+                                                    },
+                                                    "default": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "code",
+                                                    "label",
+                                                    "number_of_month",
+                                                    "number_of_day",
+                                                    "month_end",
+                                                    "default"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/settings/payment-methods": {
+            "get": {
+                "operationId": "settings.payment-methods",
+                "summary": "Modes de r\u00e8glement (ids attendus par `POST /quote`). D\u00e9faut en premier",
+                "tags": [
+                    "Settings"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "default": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "code",
+                                                    "label",
+                                                    "default"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/n2p/sheet-lots/{ref}/stock": {
             "get": {
                 "operationId": "n2p.sheet-lots.stock",
@@ -4214,6 +4372,183 @@
                     "updated_at"
                 ],
                 "title": "EnergyConsumption"
+            },
+            "FactoryResource": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "address": {
+                        "type": "string"
+                    },
+                    "zipcode": {
+                        "type": "string"
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "region": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "country": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "phone_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "mail": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "web_site": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "siren": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "national_registration_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "vat_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "share_capital": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "currency": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "electronic_address": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "electronic_address_scheme": {
+                        "type": "string"
+                    },
+                    "default_vat": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "label": {
+                                "type": "string"
+                            },
+                            "rate": {
+                                "type": "number"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "label",
+                            "rate"
+                        ]
+                    },
+                    "logo_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "logo_base64": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "logo_mime": {
+                        "type": [
+                            "string",
+                            "object",
+                            "null"
+                        ]
+                    },
+                    "bank": {
+                        "type": "object",
+                        "properties": {
+                            "iban": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "bic": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "iban",
+                            "bic"
+                        ]
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "name",
+                    "address",
+                    "zipcode",
+                    "city",
+                    "region",
+                    "country",
+                    "phone_number",
+                    "mail",
+                    "web_site",
+                    "siren",
+                    "national_registration_number",
+                    "vat_number",
+                    "share_capital",
+                    "currency",
+                    "electronic_address",
+                    "electronic_address_scheme",
+                    "default_vat",
+                    "logo_url",
+                    "logo_mime",
+                    "updated_at"
+                ],
+                "title": "FactoryResource"
             },
             "InvoiceResource": {
                 "type": "object",
@@ -5356,6 +5691,13 @@
                             "$ref": "#/components/schemas/TaskResource"
                         }
                     },
+                    "sub_assemblies": {
+                        "type": "array",
+                        "description": "Sous-ensembles rattach\u00e9s \u00e0 la ligne (arborescence compl\u00e8te). Format\nminimal (id, ordre, code, label, sub_assemblies) : l'appelant a d\u00e9j\u00e0\ntout le reste c\u00f4t\u00e9 payload, il lui manque surtout les ids pour pouvoir\nd\u00e9poser ses fichiers sur chaque SA (fileable_type=sub-assembly).",
+                        "items": {
+                            "$ref": "#/components/schemas/SubAssemblyApiResource"
+                        }
+                    },
                     "created_at": {
                         "type": [
                             "string",
@@ -5519,6 +5861,7 @@
                             "quote-line",
                             "order",
                             "order-line",
+                            "sub-assembly",
                             "delivery",
                             "invoice",
                             "credit-note",
@@ -5618,6 +5961,36 @@
                     "files"
                 ],
                 "title": "StoreFilesRequest"
+            },
+            "SubAssemblyApiResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "ordre": {
+                        "type": "integer"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "sub_assemblies": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SubAssemblyApiResource"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "ordre",
+                    "code",
+                    "label"
+                ],
+                "title": "SubAssemblyApiResource"
             },
             "TaskDependencyLagUnit": {
                 "type": "string",
@@ -5921,6 +6294,7 @@
                             "quote-line",
                             "order",
                             "order-line",
+                            "sub-assembly",
                             "delivery",
                             "invoice",
                             "credit-note",
@@ -7040,6 +7414,171 @@
                                                     "null"
                                                 ],
                                                 "maxLength": 2
+                                            },
+                                            "ind": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "description": "Indice du plan et rep\u00e8res d'\u00e9quipement (nucl\u00e9aire) : sym\u00e9trique\naux lignes de devis. R\u00e9cursif dans les niveaux inf\u00e9rieurs (r\u00e8gles\nappliqu\u00e9es par le service c\u00f4t\u00e9 serveur).",
+                                                "maxLength": 50
+                                            },
+                                            "equipment_tag": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "detail": {
+                                                "type": [
+                                                    "object",
+                                                    "null"
+                                                ],
+                                                "description": "D\u00e9tails techniques : cotes, mati\u00e8re, plans CAO/CAM, commentaires,\nexigences. M\u00eames champs que `lines.*.detail`, structure identique.",
+                                                "properties": {
+                                                    "x_size": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "y_size": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "z_size": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "x_oversize": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "y_oversize": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "z_oversize": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "diameter": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "diameter_oversize": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "material": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 255
+                                                    },
+                                                    "thickness": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "finishing": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 255
+                                                    },
+                                                    "weight": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "bend_count": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "material_loss_rate": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "cad_file": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 255
+                                                    },
+                                                    "cam_file": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 255
+                                                    },
+                                                    "cad_file_path": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 255
+                                                    },
+                                                    "cam_file_path": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "maxLength": 255
+                                                    },
+                                                    "internal_comment": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "external_comment": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "custom_requirements": {
+                                                        "type": [
+                                                            "array",
+                                                            "null"
+                                                        ],
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "picture_base64": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Vignette de pi\u00e8ce comme sur une ligne (m\u00eame traitement c\u00f4t\u00e9 API).\nEnregistr\u00e9e par savePictureFromBase64 puis attach\u00e9e au SubAssemblyDetail."
+                                                    }
+                                                }
                                             },
                                             "tasks": {
                                                 "type": [

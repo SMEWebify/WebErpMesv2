@@ -90,6 +90,7 @@ Accept: application/json
 | `tasks:read` | `GET /tasks`, `GET /tasks/{id}` | Planification |
 | `deliveries:read` | `GET /deliveries`, `GET /deliveries/{id}` | Livraisons |
 | `invoices:read` | `GET /invoices`, `GET /invoices/{id}` | Factures |
+| `settings:read` | `GET /settings/company`, `GET /settings/payment-conditions`, `GET /settings/payment-methods` | Aucun (IBAN / BIC : Factures) |
 | `energy:write` | `GET` et `POST /energy-consumptions` | Méthodes |
 | `mcp:read` | `POST /mcp/erp` (hors préfixe `/api`) : connecteur IA, voir [docs/mcp.md](mcp.md) | Celui de chaque outil (menus Commandes, Devis, Factures…) |
 
@@ -1360,6 +1361,8 @@ peut pas recevoir d'appel de l'ERP : c'est lui qui vient relire, à intervalles 
 | `GET /deliveries`, `GET /deliveries/{id}` | `deliveries:read` | `code`, `companies_id`, `order_id`, `statu` | BL et lignes (ligne de commande livrée, quantité) |
 | `GET /invoices`, `GET /invoices/{id}` | `invoices:read` | `code`, `companies_id`, `order_id`, `statu`, `invoice_type` (1 facture, 4 acompte) | Facture, lignes et totaux HT / TVA / TTC |
 | `GET /stock` | `stock:read` | `product_code`, `products_id`, `stock_locations_id` | Quantité en stock par article et emplacement |
+| `GET /settings/company` | `settings:read` | `with_logo` | Entreprise utilisatrice (section ci-dessous) |
+| `GET /settings/payment-conditions`, `GET /settings/payment-methods` | `settings:read` | — | Conditions et modes de règlement |
 
 Chaque route exige aussi le droit métier de l'utilisateur du jeton (devis, commandes, BL,
 factures, articles, sociétés, stock…), même pour un jeton créé avant les capacités.
@@ -1413,6 +1416,47 @@ Accept: application/json
 `from`), `status` (entier), `include_lines` (booléen), `date_format` (`Y-m-d` par défaut,
 `d/m/Y`, `m/d/Y`, `d.m.Y`) et `datetime_format` (`Y-m-d H:i:s` par défaut, `Y-m-d H:i`,
 `d/m/Y H:i:s`, `d/m/Y H:i`).
+
+### Entreprise utilisatrice et règlements
+
+Capacité `settings:read`. Ce que l'ERP imprime sur chaque document : aucun droit métier exigé,
+sauf pour les coordonnées bancaires. Réponses `{"data": …}`, sans pagination.
+
+`GET /settings/company` : l'entreprise qui utilise l'ERP (pas un client).
+
+```json
+{
+  "data": {
+    "name": "Tôlerie Exemple", "address": "1 rue de la Forge", "zipcode": "35000", "city": "Rennes",
+    "region": null, "country": "France", "phone_number": "02 99 00 00 00", "mail": "contact@exemple.fr",
+    "web_site": "https://exemple.fr", "siren": "123456789", "national_registration_number": "12345678900012",
+    "vat_number": "FR32123456789", "share_capital": "10000", "currency": "EUR",
+    "electronic_address": "123456789", "electronic_address_scheme": "0225",
+    "default_vat": { "id": 1, "label": "TVA 20 %", "rate": 20 },
+    "logo_url": "https://erp.exemple.fr/images/factory/logo.png", "logo_mime": "image/png",
+    "bank": { "iban": "FR76…", "bic": "BDFEFRPPXXX" },
+    "updated_at": "2026-12-08T09:12:00+01:00"
+  }
+}
+```
+
+- `national_registration_number` : numéro saisi dans « Numéro de registre national » (SIRET en France).
+- `logo_url` : adresse publique du logo, `null` sans logo ; `?with_logo=1` ajoute `logo_base64`
+  (contenu du fichier).
+- `bank` : présent seulement si l'utilisateur du jeton a le droit Factures.
+- Jamais renvoyés : réglages d'impression (thème, CSS), d'atelier, de délai.
+
+`GET /settings/payment-conditions` et `GET /settings/payment-methods` : listes complètes, valeur
+par défaut en premier. Les `id` sont ceux attendus par `accounting_payment_conditions_id` /
+`accounting_payment_methods_id` de `POST /quote`.
+
+```json
+{ "data": [ { "id": 3, "code": "30FM", "label": "30 jours fin de mois", "number_of_month": 0,
+              "number_of_day": 30, "month_end": true, "default": true } ] }
+```
+
+Échéance d'une condition : date du document + `number_of_month` mois + `number_of_day` jours, puis
+fin du mois si `month_end`. Un mode de règlement porte `id`, `code`, `label`, `default`.
 
 ### Consommations d'énergie
 

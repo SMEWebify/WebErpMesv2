@@ -37,6 +37,9 @@ return [
         'tasks:read'      => ['permission' => 'scheduling-menu', 'legacy' => false],
         'deliveries:read' => ['permission' => 'deliverys-menu', 'legacy' => false],
         'invoices:read'   => ['permission' => 'invoices-menu', 'legacy' => false],
+        // Données de référence imprimées sur chaque document : aucun droit métier
+        // (IBAN / BIC seulement avec invoices-menu, FactoryResource).
+        'settings:read'   => ['permission' => null, 'legacy' => false],
         'energy:write'    => ['permission' => 'methods-menu', 'legacy' => false],
         // Interne : routes Qonto / PDP (doublons des écrans), réservées à l'administration.
         'integrations:manage' => ['permission' => 'your-company-menu', 'legacy' => false],

@@ -488,13 +488,15 @@ listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remp
     la ligne n'est **jamais** rapproché d'un article (codes de pièce générés, codes CSV). Même test.
 - **Lectures par jeton** (2026-12-02) : `companies`, `product`, `quote`, `order`, `exports/sales-orders`,
   `tasks`, `deliveries`, `invoices`, `stock`, `energy-consumptions` (paginé aussi), une capacité chacune (permission
-  toujours vérifiée ; `clients:read` / `stock:read` en `,strict`). Trait `Api\Concerns\ListsForApi` :
+  toujours vérifiée ; `clients:read` / `stock:read` en `,strict`) ; `settings/company`,
+  `settings/payment-conditions`, `settings/payment-methods` (`settings:read`, sans droit métier sauf
+  IBAN / BIC sous `invoices-menu`, `Api\SettingsController`, `FactoryResource`). Trait `Api\Concerns\ListsForApi` :
   `cursorPaginate` par id, `per_page` ≤ 100, `updated_since`, filtres d'égalité déclarés.
   `DeliveryResource` / `InvoiceResource` (totaux depuis les lignes) sans commentaire interne ;
   `StockController` sans coût moyen, quantités en une requête. **Garde `api` et groupe `auth:api`
   supprimés** (`users.api_token` n'a jamais existé) ; Qonto / PDP de l'API sous `integrations:manage`
   (doublons internes des écrans). `authenticateApiUser()` des tests = Sanctum + droits de toutes les
-  capacités. Tests : `tests/Feature/Api/ApiReadTest.php`.
+  capacités. Tests : `tests/Feature/Api/ApiReadTest.php`, `ApiSettingsTest.php`.
 - **Webhooks sortants** (`config('integrations.webhooks')`) : endpoints **sortants** de l'écran
   Intégrations → Endpoints dont le `system_code` n'est pas réservé (`reserved_systems` : `n2p`, dont
   les envois restent ceux de `N2PClient`), événements cochés (`quote.created|updated|accepted`,
