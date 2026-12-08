@@ -385,8 +385,15 @@ un message dans `warnings`.
 | `qty` | nombre | non | ≥ 0, défaut 1 |
 | `unit_cost`, `unit_price` | nombre | non | Coût et prix unitaires, ≥ 0 |
 | `origin` | texte | non | Code d'origine, 2 car. max. Défaut `8` (Nest4Quote) |
+| `detail` | objet | non | Détail technique (cotes, matière, commentaires, plans) — mêmes clés que `lines[].detail` dont `picture_base64` (vignette, voir ci-dessous) |
 | `tasks` | tableau | non | Nomenclature matières de ce sous-ensemble, même format que `lines[].tasks[]` |
 | `sub_assemblies` | tableau | non | Sous-sous-ensembles, récursif |
+
+`detail.picture_base64` suit la même règle que sur une ligne : chaîne base64 (préfixe
+`data:image/...;base64,` admis, PNG/JPEG/GIF, 10 Mo max). L'ERP enregistre l'image dans
+`public/images/quote-lines` et renseigne `detail.picture` ; un format non reconnu ou un
+poids excessif donne `picture = null` (sans erreur) et un avertissement dans les logs.
+Les images sont **masquées dans les logs d'import** (remplacées par leur taille).
 
 Les sous-ensembles d'un devis **absents** d'un nouvel envoi complet sont soft-deletés (même
 règle que les lignes), uniquement au niveau racine. Dans la chaîne en-dessous, un payload
@@ -499,6 +506,23 @@ Réponse `201` (extrait) :
             "...": "..."
           }
         ],
+        "sub_assemblies": [
+          {
+            "id": 310,
+            "ordre": 10,
+            "code": "SA-ROOT",
+            "label": "Châssis",
+            "sub_assemblies": [
+              {
+                "id": 311,
+                "ordre": 5,
+                "code": "SA-PIECE",
+                "label": "Patte",
+                "sub_assemblies": []
+              }
+            ]
+          }
+        ],
         "created_at": "2026-11-27T09:00:00.000000Z",
         "updated_at": "2026-11-27T09:00:00.000000Z"
       }
@@ -510,6 +534,12 @@ Réponse `201` (extrait) :
 À côté de `data`, la réponse peut porter `warnings` (tableau de textes) : lignes de
 nomenclature enregistrées **sans article** faute d'article matière trouvé ou unique
 (`component`). Rien n'est refusé ; la clé est absente quand il n'y a rien à signaler.
+
+Chaque ligne porte aussi `sub_assemblies[]` : arborescence des sous-ensembles effectivement
+créés, avec leurs `id`. Format minimal — `id`, `ordre`, `code`, `label`, `sub_assemblies[]` —
+car l'appelant a déjà envoyé tout le reste. Il sert à **retrouver chaque sous-ensemble après
+coup** (par son chemin d'ordres ou par son `code`) pour y déposer un fichier via la GED (voir
+`POST /files/json/store` : `fileable_type=sub-assembly`, `fileable_id=<id>`).
 
 Dans la réponse, `companies_id`, `companies_contacts_id`, `companies_addresses_id` et les trois
 champs `accounting_*` sont des **objets** (pas des identifiants), et le temps de réglage

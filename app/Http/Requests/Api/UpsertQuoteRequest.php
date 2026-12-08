@@ -186,6 +186,9 @@ class UpsertQuoteRequest extends FormRequest
             'lines.*.sub_assemblies.*.detail.internal_comment'     => 'nullable|string',
             'lines.*.sub_assemblies.*.detail.external_comment'     => 'nullable|string',
             'lines.*.sub_assemblies.*.detail.custom_requirements'  => 'nullable|array',
+            // Vignette de pièce comme sur une ligne (même traitement côté API).
+            // Enregistrée par savePictureFromBase64 puis attachée au SubAssemblyDetail.
+            'lines.*.sub_assemblies.*.detail.picture_base64'       => 'nullable|string',
             'lines.*.sub_assemblies.*.tasks'              => 'nullable|array',
             'lines.*.sub_assemblies.*.sub_assemblies'     => 'nullable|array',
         ];

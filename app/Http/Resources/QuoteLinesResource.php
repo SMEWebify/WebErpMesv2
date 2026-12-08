@@ -33,6 +33,11 @@ class QuoteLinesResource extends JsonResource
             'pdf_package'           => (int) $this->pdf_package,
             'detail'                => $this->whenLoaded('QuoteLineDetails'),
             'tasks'                 => TaskResource::collection($this->whenLoaded('Task')),
+            // Sous-ensembles rattachés à la ligne (arborescence complète). Format
+            // minimal (id, ordre, code, label, sub_assemblies) : l'appelant a déjà
+            // tout le reste côté payload, il lui manque surtout les ids pour pouvoir
+            // déposer ses fichiers sur chaque SA (fileable_type=sub-assembly).
+            'sub_assemblies'        => SubAssemblyApiResource::collection($this->whenLoaded('SubAssembly')),
             'created_at'            => $this->created_at,
             'updated_at'            => $this->updated_at,
         ];

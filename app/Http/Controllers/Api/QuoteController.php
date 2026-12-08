@@ -72,9 +72,29 @@ class QuoteController extends Controller
 
     public function show(Quotes $quote)
     {
-        $quote->load(['companie', 'contact', 'adresse', 'QuoteLines.QuoteLineDetails', 'QuoteLines.Task.predecessorLinks.predecessor']);
+        $this->loadQuoteForResponse($quote);
 
         return new QuoteResource($quote);
+    }
+
+    /**
+     * Charge l'arborescence lue par la réponse API : lignes + détails + tâches +
+     * sous-ensembles sur toute la profondeur (SubAssemblyTree::MAX_DEPTH).
+     * Eager-load niveau par niveau — N+1 borné à MAX_DEPTH requêtes quelle que
+     * soit la largeur. Les tâches / détails de chaque SA ne sont PAS chargés :
+     * l'appelant (Nest4Quote) a déjà envoyé tout ça et n'a besoin que des ids
+     * pour déposer ses fichiers via /api/files/json/store.
+     */
+    private function loadQuoteForResponse(Quotes $quote): void
+    {
+        $saChain = str_repeat('.SubAssembly', SubAssemblyTree::MAX_DEPTH);
+
+        $quote->load([
+            'companie', 'contact', 'adresse',
+            'QuoteLines.QuoteLineDetails',
+            'QuoteLines.Task.predecessorLinks.predecessor',
+            'QuoteLines' . $saChain,
+        ]);
     }
 
     public function store(UpsertQuoteRequest $request, DocumentCodeGenerator $codeGenerator)
@@ -150,7 +170,7 @@ class QuoteController extends Controller
                 }
                 $lines ??= [];
 
-                $quote->load(['companie', 'contact', 'adresse', 'QuoteLines.QuoteLineDetails', 'QuoteLines.Task.predecessorLinks.predecessor']);
+                $this->loadQuoteForResponse($quote);
 
                 return [$quote, count($lines)];
             });
@@ -249,7 +269,7 @@ class QuoteController extends Controller
                 }
                 $lines ??= [];
 
-                $quote->load(['companie', 'contact', 'adresse', 'QuoteLines.QuoteLineDetails', 'QuoteLines.Task.predecessorLinks.predecessor']);
+                $this->loadQuoteForResponse($quote);
 
                 return [$quote, count($lines)];
             });
@@ -358,18 +378,47 @@ class QuoteController extends Controller
 
     /**
      * Payload pour les logs : sans mot de passe et sans images base64 (remplacées par leur taille).
+     * Masque aussi les vignettes des sous-ensembles, à toute profondeur.
      */
     private function loggablePayload(\Illuminate\Http\Request $request): array
     {
         $payload = $request->except(['password']);
 
         foreach ($payload['lines'] ?? [] as $i => $line) {
-            if (is_array($line) && !empty($line['detail']['picture_base64']) && is_string($line['detail']['picture_base64'])) {
+            if (! is_array($line)) {
+                continue;
+            }
+            if (!empty($line['detail']['picture_base64']) && is_string($line['detail']['picture_base64'])) {
                 $payload['lines'][$i]['detail']['picture_base64'] = '[' . strlen($line['detail']['picture_base64']) . ' caractères]';
+            }
+            if (!empty($line['sub_assemblies']) && is_array($line['sub_assemblies'])) {
+                $payload['lines'][$i]['sub_assemblies'] = $this->maskSubAssemblyPictures($line['sub_assemblies']);
             }
         }
 
         return $payload;
+    }
+
+    /**
+     * Récursif : remplace `picture_base64` par sa taille dans tout l'arbre des
+     * sous-ensembles. Sans ça, un gros arbre avec une vignette par SA ferait
+     * exploser `quote_import.log` (une image = ~200 Ko base64).
+     */
+    private function maskSubAssemblyPictures(array $subAssemblies): array
+    {
+        foreach ($subAssemblies as $k => $sa) {
+            if (! is_array($sa)) {
+                continue;
+            }
+            if (!empty($sa['detail']['picture_base64']) && is_string($sa['detail']['picture_base64'])) {
+                $subAssemblies[$k]['detail']['picture_base64'] = '[' . strlen($sa['detail']['picture_base64']) . ' caractères]';
+            }
+            if (!empty($sa['sub_assemblies']) && is_array($sa['sub_assemblies'])) {
+                $subAssemblies[$k]['sub_assemblies'] = $this->maskSubAssemblyPictures($sa['sub_assemblies']);
+            }
+        }
+
+        return $subAssemblies;
     }
 
     /** Réponse du devis ; `warnings` (à côté de `data`) seulement s'il y en a. */
@@ -741,15 +790,26 @@ class QuoteController extends Controller
             // Détail technique (cotes, matière, plans, commentaires…). Même sémantique
             // que QuoteLineDetails sur une ligne : absent = inchangé, présent = upsert.
             if (\array_key_exists('detail', $saData) && is_array($saData['detail'])) {
+                $detailPayload = collect($saData['detail'])->only([
+                    'x_size', 'y_size', 'z_size', 'x_oversize', 'y_oversize', 'z_oversize',
+                    'diameter', 'diameter_oversize', 'material', 'thickness', 'finishing',
+                    'weight', 'bend_count', 'material_loss_rate',
+                    'cad_file', 'cam_file', 'cad_file_path', 'cam_file_path', 'picture',
+                    'internal_comment', 'external_comment', 'custom_requirements',
+                ])->all();
+
+                // Vignette : même traitement que sur QuoteLineDetails (savePictureFromBase64).
+                // Valable à tous les niveaux d'imbrication puisque syncSubAssemblies récurse.
+                if (!empty($saData['detail']['picture_base64'])) {
+                    $filename = $this->savePictureFromBase64($saData['detail']['picture_base64']);
+                    if ($filename) {
+                        $detailPayload['picture'] = $filename;
+                    }
+                }
+
                 SubAssemblyDetail::updateOrCreate(
                     ['sub_assemblies_id' => $sa->id],
-                    collect($saData['detail'])->only([
-                        'x_size', 'y_size', 'z_size', 'x_oversize', 'y_oversize', 'z_oversize',
-                        'diameter', 'diameter_oversize', 'material', 'thickness', 'finishing',
-                        'weight', 'bend_count', 'material_loss_rate',
-                        'cad_file', 'cam_file', 'cad_file_path', 'cam_file_path', 'picture',
-                        'internal_comment', 'external_comment', 'custom_requirements',
-                    ])->all()
+                    $detailPayload
                 );
             }
 

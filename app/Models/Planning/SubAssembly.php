@@ -3,6 +3,7 @@
 namespace App\Models\Planning;
 
 use App\Models\Concerns\HasEquipmentTags;
+use App\Models\File;
 use App\Models\Products\Products;
 use App\Models\Workflow\OrderLines;
 use App\Models\Workflow\QuoteLines;
@@ -147,6 +148,14 @@ class SubAssembly extends Model
     public function SubAssembly()
     {
         return $this->hasMany(SubAssembly::class, 'sub_assembly_id')->orderBy('ordre');
+    }
+
+    // GED — plans DXF, images, SVG, PDF... attachés au sous-ensemble via le
+    // pivot polymorphe fileable. Alias `sub-assembly` dans FileableRegistry :
+    // permet le dépôt de fichiers par /files/json/store et /api/files/json/store.
+    public function files()
+    {
+        return $this->morphToMany(File::class, 'fileable')->withPivot(['role', 'is_primary']);
     }
 
     public function getAllTaskCountAttribute()
