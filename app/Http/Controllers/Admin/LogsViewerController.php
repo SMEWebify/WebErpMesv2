@@ -3,18 +3,58 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Products\Products;
 use App\Models\User;
+use App\Models\Workflow\CreditNotes;
+use App\Models\Workflow\Deliverys;
+use App\Models\Workflow\Invoices;
+use App\Models\Workflow\Opportunities;
+use App\Models\Workflow\Orders;
+use App\Models\Workflow\Quotes;
 use App\Services\Audit\AccessLogger;
 use Illuminate\Http\Request;
 use Spatie\Activitylog\Models\Activity;
 
+/**
+ * Historique des modifications. L'écran complet (Votre société → Logs) exige
+ * `your-company-menu` ; les fiches qui montent le composant (`logs-viewer-mount`)
+ * ne lisent que l'historique de leur document, avec le droit de la fiche.
+ */
 class LogsViewerController extends Controller
 {
-    public function meta()
+    /** Documents dont la fiche affiche l'historique => permission de la fiche (null = aucune). */
+    private const SUBJECTS = [
+        Quotes::class        => null,
+        Orders::class        => null,
+        Deliverys::class     => null,
+        Invoices::class      => null,
+        CreditNotes::class   => null,
+        Opportunities::class => null,
+        Products::class      => 'products-menu',
+    ];
+
+    public function meta(Request $request)
     {
+        if ($request->user()->can('your-company-menu')) {
+            return response()->json([
+                'available_models' => Activity::select('subject_type')->distinct()->pluck('subject_type'),
+                'available_users'  => User::select('id', 'name')->get(),
+            ]);
+        }
+
+        [$type, $id] = $this->authorizedSubject($request);
+
+        // Seuls les auteurs des modifications de ce document.
+        $causerIds = Activity::query()
+            ->where('subject_type', $type)
+            ->where('subject_id', $id)
+            ->where('causer_type', (new User)->getMorphClass())
+            ->distinct()
+            ->pluck('causer_id');
+
         return response()->json([
-            'available_models' => Activity::select('subject_type')->distinct()->pluck('subject_type'),
-            'available_users'  => User::select('id', 'name')->get(),
+            'available_models' => [],
+            'available_users'  => User::whereIn('id', $causerIds)->select('id', 'name')->get(),
         ]);
     }
 
@@ -29,8 +69,13 @@ class LogsViewerController extends Controller
             'model'       => 'nullable|string',
         ]);
 
+        if (! $request->user()->can('your-company-menu')) {
+            $this->authorizedSubject($request);
+            $validated['model'] = null;
+        }
+
         // Les consultations (log_name `access`) ne sont lisibles que par l'Admin, sur
-        // l'écran Journal des consultations : cet historique est ouvert à tous.
+        // l'écran Journal des consultations : elles n'apparaissent jamais ici.
         $query = Activity::query()->where(function ($q) {
             $q->whereNull('log_name')->orWhere('log_name', '!=', AccessLogger::logName());
         });
@@ -64,5 +109,23 @@ class LogsViewerController extends Controller
         });
 
         return response()->json(['logs' => $logs]);
+    }
+
+    /**
+     * Document visé par une fiche, lisible par l'utilisateur, sinon 403.
+     *
+     * @return array{0: string, 1: int}
+     */
+    private function authorizedSubject(Request $request): array
+    {
+        $type = (string) $request->query('subjectType', '');
+        $id = (int) $request->query('subjectId', 0);
+
+        abort_unless($id > 0 && array_key_exists($type, self::SUBJECTS), 403);
+
+        $permission = self::SUBJECTS[$type];
+        abort_if($permission !== null && ! $request->user()->can($permission), 403);
+
+        return [$type, $id];
     }
 }

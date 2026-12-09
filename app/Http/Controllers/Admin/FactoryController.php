@@ -16,12 +16,28 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use App\Models\Admin\CustomFieldValue;
+use App\Models\Products\Products;
+use App\Models\Purchases\Purchases;
+use App\Models\Workflow\Deliverys;
+use App\Models\Workflow\Invoices;
+use App\Models\Workflow\Orders;
+use App\Models\Workflow\Quotes;
 use App\Http\Requests\Admin\UpdateFactoryRequest;
 use App\Http\Requests\Admin\StoreCustomFieldRequest;
 use App\Http\Requests\Admin\StoreAnnouncementRequest;
 
 class FactoryController extends Controller
 {
+    /** Types de document acceptés par storeOrUpdateCustomField (= `related_type`). */
+    private const CUSTOM_FIELD_ENTITIES = [
+        'quote'    => Quotes::class,
+        'order'    => Orders::class,
+        'delivery' => Deliverys::class,
+        'invoice'  => Invoices::class,
+        'purchase' => Purchases::class,
+        'product'  => Products::class,
+    ];
+
     protected $SelectDataService;
 
     public function __construct(SelectDataService $SelectDataService)
@@ -235,16 +251,31 @@ class FactoryController extends Controller
     */
     public function storeOrUpdateCustomField(Request $request, $id, $type)
     {
+        // Route hors `your-company-menu` (formulaire des fiches) : type en liste
+        // blanche, document existant, champs de ce type seulement.
+        $model = self::CUSTOM_FIELD_ENTITIES[$type] ?? null;
+        abort_if($model === null, 404);
+
         // Les champs personnalisés d'un article font partie de la base article.
         abort_if($type === 'product' && ! ProductCatalogAccess::canEdit($request->user()), 403);
 
+        $entities = $model === Quotes::class ? Quotes::withTemplates() : $model::query();
+        abort_unless($entities->whereKey($id)->exists(), 404);
+
         // Validate the form data
         $validatedData = $request->validate([
-            'custom_fields' => 'nullable|array', // You can add additional validation rules here
+            'custom_fields'   => 'nullable|array',
+            'custom_fields.*' => 'nullable|string',
         ]);
 
+        $validIds = CustomField::where('related_type', $type)->pluck('id')->all();
+
         // Loop through the data submitted by the form and create or update custom field values
-        $submittedFields = $validatedData['custom_fields'] ?? [];
+        $submittedFields = array_filter(
+            $validatedData['custom_fields'] ?? [],
+            fn ($fieldId) => in_array((int) $fieldId, $validIds, true),
+            ARRAY_FILTER_USE_KEY
+        );
 
         foreach ($submittedFields as $fieldId => $fieldValue) {
             // Check if the custom field value already exists in the database

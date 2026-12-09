@@ -69,7 +69,12 @@ export default function LogsViewer({ endpoints, subjectType, subjectId, trans })
     const t = (key) => trans?.[key] ?? key;
 
     useEffect(() => {
-        apiFetch(endpoints.meta).then(setMeta).catch(console.error);
+        // Sur une fiche, le serveur n'autorise que l'historique de ce document.
+        const params = new URLSearchParams();
+        if (subjectType) params.set('subjectType', subjectType);
+        if (subjectId)   params.set('subjectId',   subjectId);
+        const query = params.toString();
+        apiFetch(query ? `${endpoints.meta}?${query}` : endpoints.meta).then(setMeta).catch(console.error);
     }, []);
 
     async function handleSubmit(e) {

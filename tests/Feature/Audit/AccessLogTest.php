@@ -208,6 +208,8 @@ class AccessLogTest extends TestCase
     public function test_the_shared_history_viewer_does_not_expose_accesses(): void
     {
         app(AccessLogger::class)->record($this->user, 'quote', 7, 'quotes.show', '10.0.0.2');
+        // L'historique complet (sans document) est réservé à Votre société.
+        $this->user->givePermissionTo('your-company-menu');
 
         $response = $this->getJson(route('admin.logs-viewer.json.list', [
             'startDate' => now()->subDay()->toDateString(),
