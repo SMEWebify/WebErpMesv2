@@ -165,6 +165,8 @@ class LineThumbnailFileTest extends TestCase
             return $queries;
         };
 
+        // Premier appel à froid : charge le cache des permissions (4 requêtes de plus).
+        $count();
         $before = $count();
 
         foreach (range(2, 6) as $ordre) {

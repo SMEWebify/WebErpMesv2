@@ -135,7 +135,8 @@ jobs:
           LARAVEL_BYPASS_ENV_CHECK: 1
 
       - name: Run PHPUnit
-        timeout-minutes: 10
+        # 275 s le 2026-11-02 ; plus de 10 min début décembre (≈ 2 200 tests).
+        timeout-minutes: 25
         # Tests run on SQLite in-memory (see phpunit.xml / .env.testing): fast
         # and deterministic. The job-level DB_CONNECTION=mysql only drives the
         # "Run migrations" step above, which validates migrations on MySQL.

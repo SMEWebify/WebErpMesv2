@@ -50,6 +50,7 @@ class N2PPayloadBuilderTest extends TestCase
 
         $task = Mockery::mock('App\Models\Planning\Task')->makePartial();
         $task->shouldReceive('TotalTime')->andReturn(1.5);
+        $task->type = 1;
         $task->code = 'CUT';
         $task->ordre = 20;
         $task->label = 'Laser cut';
@@ -198,7 +199,7 @@ class N2PPayloadBuilderTest extends TestCase
         $line->setRelation('SubAssembly', new Collection());
         $line->setRelation('Product', null);
 
-        $task = (new Task())->forceFill(['id' => 9, 'code' => 'PLI', 'ordre' => 0]);
+        $task = (new Task())->forceFill(['id' => 9, 'type' => 1, 'code' => 'PLI', 'ordre' => 0]);
         $task->setRelation('service', null);
         $task->setRelation('MethodsTools', null);
         $line->setRelation('Task', new Collection([$task]));
