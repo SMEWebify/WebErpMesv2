@@ -17,6 +17,7 @@ import QuoteDictationModal from './quotes/QuoteDictationModal.jsx';
 import DpgfImportModal from './quotes/DpgfImportModal.jsx';
 import ConfiguratorButton from './configurators/ConfiguratorButton.jsx';
 import { fmt } from '../lib/i18n.js';
+import SubAssemblyBadge from './table/SubAssemblyBadge';
 
 // Textes de l'écran (resources/lang/*/sales_lines.php), posés par QuoteLinesPage
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -901,7 +902,7 @@ function LineRow({
             </td>
 
             {/* Code */}
-            <td className="small">{line.code || '—'}{line.ind ? <span className="badge text-bg-light ms-1" title={L.drawing_index_title ?? 'Indice du plan'}>{L.ind_short ?? 'ind.'} {line.ind}</span> : null}</td>
+            <td className="small">{line.code || '—'}{line.ind ? <span className="badge text-bg-light ms-1" title={L.drawing_index_title ?? 'Indice du plan'}>{L.ind_short ?? 'ind.'} {line.ind}</span> : null}<SubAssemblyBadge line={line} L={L} /></td>
 
             {/* Product link */}
             <td style={{ width: 36 }}>
