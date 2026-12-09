@@ -1092,6 +1092,12 @@ signature et relances appellent `DocumentPdfService::render($doc)` sans modèle,
 - **Achats** : `pdf.purchase`, `pdf.purchase.quotation` et `pdf.receipt` passent aussi par
   `DocumentPdfService` (`?lang=`, fournisseur étranger) : menu `<x-pdf-print-menu base="print/pdf-purchases">`
   sur les fiches commande d'achat et réception, liste de langues à côté du bouton PDF de la demande de prix (React).
+  Commande d'achat : modèle par défaut libellé « Livraison chez nous », et modèle **« Livraison directe chez le
+  client »** (`print/layouts/direct-delivery`, `with: ["customer_delivery"]`, achat-revente) : adresse et contact de
+  la commande de vente servie (`App\Services\Purchases\PurchaseCustomerDelivery` : opérations des lignes, sous-ensembles
+  remontés, commande rattachée à l'en-tête). Plusieurs adresses → rien n'est choisi, « adresse à préciser ». Vue
+  standard : bloc en tête de `<main>` sous `@isset` (rendu par défaut identique) ; une vue `print/custom/{client}`
+  l'affiche si elle teste `$customerDelivery` et que `layouts/direct-delivery/pdf-purchases` l'inclut.
 - **Langue** : tout le rendu (titre compris) dans `withLocale`, `config('pdf.languages')`. Une vue
   `print/custom` aux textes écrits en dur reste dans sa langue.
 - Tests : `tests/Feature/PdfLayoutTest.php`.
@@ -1420,8 +1426,15 @@ ni sous-ensemble sur l'article ni sur la ligne) : poste de l'article s'il est de
 premier poste « Fourniture » (6) ; composant = l'article, qté 1 par pièce, coût = `purchased_price`,
 prix = coût × (1 + marge du poste), premier statut. Aucun poste possible = rien créé.
 - Appelé par l'ajout manuel d'une ligne (`orders.lines.json.store`) et la conversion de devis
-  quand la ligne de devis n'a pas de gamme. Pas encore : import CSV, API, configurateurs,
+  quand la ligne de devis n'a pas de gamme. Pas encore : import CSV, API,
   « lier aux articles ». Prix de vente de la ligne jamais touché.
+- **Configurateurs** (`ConfiguredLineWriter`) : ligne de commande avec article → `provision()` ;
+  ligne **sans article** (devis ou commande) dont le résultat porte `supplier` ou `purchase_price`
+  → `provisionConfigured()` : tâche **sans composant**, poste Fourniture, coût = `purchase_price`
+  (sinon 0), libellé de la ligne ; recopiée à la conversion du devis avec la gamme. La ligne
+  d'achat créée depuis la tâche reprend la référence / désignation du fabricant
+  (`ResaleSupplyTask::supplierReference()`, `PurchaseOrderService::createPurchaseOrderLine`) ;
+  la demande de prix non (pas de colonne). Sans article : ni stock ni statistiques article.
 - Tests : `tests/Feature/Workflow/ResaleSupplyTaskTest.php`.
 
 affichage** BPF (colonne, bandeau, badges).
@@ -2062,8 +2075,9 @@ le fournisseur, texte libre), `supplier_offer_date`, `supplier_offer_validity`, 
   à l'en-tête. Un seul client sur la commande → code en en-tête ; plusieurs → sous la référence
   fournisseur de chaque ligne ; sans code → rien.
 - **PDF** `print/pdf-purchases` : `printCustomerCodesCaption()` / `printCustomerCodeForLine()` en
-  **écho** (chaîne vide sans code : `PurchasePdfLegacyRenderingTest` inchangé). Ni la demande de prix
-  ni une vue `print/custom/pdf-purchases` ne les affichent.
+  **écho** (chaîne vide sans code : `PurchasePdfLegacyRenderingTest` inchangé). La demande de prix ne
+  les affiche pas ; une vue `print/custom/pdf-purchases` seulement si elle les reprend
+  (`customerCodeParts()` = les deux codes séparés, pour les placer elle-même).
 - Tests : `tests/Feature/Companies/CustomerSupplierCodesTest.php`.
 
 ## Fournisseur qualifié obligatoire (commandes d'achat)
@@ -2616,8 +2630,8 @@ de la Liste rouge UICN France des papillons de jour de métropole
 (https://uicn.fr/wp-content/uploads/2012/03/Liste_rouge_France_Papillons_de_jour_de_metropole.pdf),
 en commençant par les plus menacés (RE, CR, EN, VU, puis NT).
 - Titre : `vX.Y.Z - Genre espèce` (nom latin seul), ex. `v2.0.1 - Parnassius mnemosyne`.
-- Dernier utilisé : *Lycaena helle* (v3.0.0). Suivants : *Maculinea alcon*,
-  *Polyommatus dorylas*.
+- Dernier utilisé : *Maculinea alcon* (v3.1.0). Suivant : *Polyommatus dorylas*, puis
+  reprendre la liste UICN à cet endroit.
 - Mettre à jour cette ligne à chaque release, ainsi que `config/app.php` → `version`
   (affichée sur les écrans de connexion).
 - Numérotation : correctif seul → Z (2.0.1) ; nouvelles fonctionnalités → Y (2.1.0).
