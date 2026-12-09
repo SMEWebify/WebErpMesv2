@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\SeedLocale;
 use Illuminate\Database\Seeder;
 use App\Models\Methods\MethodsFamilies;
 use App\Models\Methods\MethodsServices;
@@ -25,23 +26,23 @@ class MethodsFamiliesSeeder extends Seeder
     
             // The article families to insert
             $families = [
-                ['code' => 'VIS', 'label' => 'Screws'],
-                ['code' => 'TOL', 'label' => 'Sheet Metal'],
-                ['code' => 'BAR', 'label' => 'Bar'],
-                ['code' => 'RAC', 'label' => 'Fitting'],
-                ['code' => 'TUB', 'label' => 'Tube'],
-                ['code' => 'PRO', 'label' => 'Profile'],
-                ['code' => 'PLA', 'label' => 'Plate'],
-                ['code' => 'CAB', 'label' => 'Cable'],
-                ['code' => 'ROU', 'label' => 'Bearing'],
-                ['code' => 'RES', 'label' => 'Spring'],
+                ['code' => 'VIS'],
+                ['code' => 'TOL'],
+                ['code' => 'BAR'],
+                ['code' => 'RAC'],
+                ['code' => 'TUB'],
+                ['code' => 'PRO'],
+                ['code' => 'PLA'],
+                ['code' => 'CAB'],
+                ['code' => 'ROU'],
+                ['code' => 'RES'],
             ];
     
             // Insert the article families with the service 'COMPO'
             foreach ($families as $family) {
                 MethodsFamilies::create([
                     'code' => $family['code'],
-                    'label' => $family['label'],
+                    'label' => SeedLocale::text('families.' . $family['code']),
                     'methods_services_id' => $compoService->id,
                 ]);
             }

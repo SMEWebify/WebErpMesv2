@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\SeedLocale;
 use Illuminate\Database\Seeder;
 use App\Models\Methods\MethodsServices;
 
@@ -18,7 +19,6 @@ class MethodsServicesTableSeeder extends Seeder
                 array(
                     'code' => 'MAT', 
                     'ordre' => '1', 
-                    'label' => 'MATERIAL',
                     'type' => '3', 
                     'hourly_rate' => '0', 
                     'margin' => '10',
@@ -27,7 +27,6 @@ class MethodsServicesTableSeeder extends Seeder
                 array(
                     'code' => 'LAS', 
                     'ordre' => '2', 
-                    'label' => 'LASER',
                     'type' => '1', 
                     'hourly_rate' => '210', 
                     'margin' => '10',
@@ -36,7 +35,6 @@ class MethodsServicesTableSeeder extends Seeder
                 array(
                     'code' => 'BEND', 
                     'ordre' => '3', 
-                    'label' => 'BENDING',
                     'type' => '1', 
                     'hourly_rate' => '50', 
                     'margin' => '0',
@@ -45,7 +43,6 @@ class MethodsServicesTableSeeder extends Seeder
                 array(
                     'code' => 'WELD', 
                     'ordre' => '4', 
-                    'label' => 'WELDING',
                     'type' => '1', 
                     'hourly_rate' => '50', 
                     'margin' => '50',
@@ -54,7 +51,6 @@ class MethodsServicesTableSeeder extends Seeder
                 array(
                     'code' => 'PAINT', 
                     'ordre' => '5', 
-                    'label' => 'PAINTING',
                     'type' => '7', 
                     'hourly_rate' => '0', 
                     'margin' => '15',
@@ -63,7 +59,6 @@ class MethodsServicesTableSeeder extends Seeder
                 array(
                     'code' => 'PUR', 
                     'ordre' => '6', 
-                    'label' => 'PURCHASE',
                     'type' => '6', 
                     'hourly_rate' => '0', 
                     'margin' => '15',
@@ -72,7 +67,6 @@ class MethodsServicesTableSeeder extends Seeder
                 array(
                     'code' => 'COMPO', 
                     'ordre' => '7', 
-                    'label' => 'COMPONANT',
                     'type' => '8', 
                     'hourly_rate' => '0', 
                     'margin' => '0',
@@ -84,7 +78,7 @@ class MethodsServicesTableSeeder extends Seeder
             MethodsServices::create([
                 'code' => $service['code'],
                 'ordre' => $service['ordre'],
-                'label' => $service['label'],
+                'label' => SeedLocale::text('services.' . $service['code']),
                 'type' => $service['type'],
                 'hourly_rate' => $service['hourly_rate'],
                 'margin' => $service['margin'],

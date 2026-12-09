@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Methods\MethodsSection;
+use Database\Seeders\Concerns\SeedLocale;
 use Illuminate\Database\Seeder;
 
 class MethodsSectionTableSeeder extends Seeder
@@ -22,28 +23,24 @@ class MethodsSectionTableSeeder extends Seeder
             array(
                 'code' => 'ADM', 
                 'ordre' => '3', 
-                'label' => 'Administrative personnal',
                 'user_id' => '1', 
                 'color' => '#1af50a',
             ),
             array(
                 'code' => 'WELDWORK', 
                 'ordre' => '4', 
-                'label' => 'Welding WorkShop',
                 'user_id' => '1', 
                 'color' => '#f40101',
             ),
             array(
                 'code' => 'BENDWORK', 
                 'ordre' => '5', 
-                'label' => 'Bending WorkShop',
                 'user_id' => '1', 
                 'color' => '#411fea',
             ),
             array(
                 'code' => 'LASERWORK', 
                 'ordre' => '6', 
-                'label' => 'Laser WorkShop',
                 'user_id' => '1', 
                 'color' => '#ed07e6',
             ),
@@ -53,7 +50,7 @@ class MethodsSectionTableSeeder extends Seeder
         MethodsSection::create([
             'ordre' => $section['ordre'],
             'code' => $section['code'],
-            'label' => $section['label'],
+            'label' => SeedLocale::text('sections.' . $section['code']),
             'user_id' => $section['user_id'],
             'color' => $section['color'],
         ]);

@@ -111,7 +111,11 @@ return [
     |
     */
 
-    'faker_locale' => 'en_US',
+    'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
+
+    // Langue des libellés de référence écrits par les seeders (unités, postes,
+    // types de congé, trames de devis…). Vide = `locale`. Voir Database\Seeders\Concerns\SeedLocale.
+    'seed_locale' => env('SEED_LOCALE'),
 
     /*
     |--------------------------------------------------------------------------

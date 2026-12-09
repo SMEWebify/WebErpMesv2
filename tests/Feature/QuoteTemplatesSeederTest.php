@@ -27,6 +27,8 @@ class QuoteTemplatesSeederTest extends TestCase
     {
         parent::setUp();
 
+        config(['app.seed_locale' => 'fr']);
+
         User::factory()->create();
         $contact = CompaniesContacts::factory()->create();
         CompaniesAddresses::factory()->create(['companies_id' => $contact->companies_id]);
@@ -58,6 +60,20 @@ class QuoteTemplatesSeederTest extends TestCase
         $quote  = $templates->firstWhere('label', 'Sous-traitance laser – découpe acier S235');
         $margin = app(QuoteMargin::class)->forQuote($quote);
         $this->assertNotEmpty($margin);
+    }
+
+    public function test_it_writes_the_templates_in_the_seed_language(): void
+    {
+        config(['app.seed_locale' => 'en']);
+
+        $this->seed(QuoteTemplatesSeeder::class);
+
+        $this->assertSame(15, Quotes::onlyTemplates()->count());
+        $this->assertTrue(Quotes::onlyTemplates()->where('label', 'Laser subcontracting – S235 steel cutting')->exists());
+        // Poste créé par la trame : libellé dans la langue du seed ; poste existant inchangé.
+        $this->assertSame('Bending', MethodsServices::where('code', 'BEND')->value('label'));
+        $this->assertSame('Laser maison', MethodsServices::where('code', 'LAS')->value('label'));
+        $this->assertSame('Linear metre', MethodsUnits::where('code', 'ML')->value('label'));
     }
 
     public function test_it_can_be_run_twice(): void

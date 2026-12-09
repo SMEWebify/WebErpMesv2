@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\SeedLocale;
 use Illuminate\Database\Seeder;
 use App\Models\Accounting\VatRegime;
 use App\Models\Accounting\VatNature;
@@ -79,38 +80,22 @@ class VatMatrixSeeder extends Seeder
     {
         $standard = AccountingVat::where('rate', 20)->orderByDesc('default')->first()
             ?? AccountingVat::create([
-                'code' => 'TVA20', 'label' => 'TVA 20 %', 'rate' => 20, 'en16931_category' => 'S',
+                'code' => 'TVA20', 'label' => $this->vatText('TVA20')[0], 'rate' => 20, 'en16931_category' => 'S',
             ]);
 
+        // Libellé et mention légale dans la langue du seed (resources/lang/*/seeders.php).
         $exempt = [
-            'K' => [
-                'code'                  => 'TVA0-UE',
-                'label'                 => 'Livraison intracommunautaire (0 %)',
-                'exemption_reason_code' => 'VATEX-EU-IC',
-                'exemption_reason_text' => 'Exonération de TVA, article 262 ter I du CGI',
-            ],
-            'G' => [
-                'code'                  => 'TVA0-EXP',
-                'label'                 => 'Export hors UE (0 %)',
-                'exemption_reason_code' => 'VATEX-EU-G',
-                'exemption_reason_text' => 'Exonération de TVA, article 262 I du CGI',
-            ],
-            'AE' => [
-                'code'                  => 'TVA0-AL',
-                'label'                 => 'Autoliquidation (0 %)',
-                'exemption_reason_code' => 'VATEX-EU-AE',
-                'exemption_reason_text' => 'Autoliquidation',
-            ],
-            'E' => [
-                'code'                  => 'TVA0-275',
-                'label'                 => 'Franchise sur attestation, art. 275 (0 %)',
-                'exemption_reason_code' => null,
-                'exemption_reason_text' => 'Achats en franchise de TVA, article 275 du CGI',
-            ],
+            'K'  => ['code' => 'TVA0-UE',  'exemption_reason_code' => 'VATEX-EU-IC'],
+            'G'  => ['code' => 'TVA0-EXP', 'exemption_reason_code' => 'VATEX-EU-G'],
+            'AE' => ['code' => 'TVA0-AL',  'exemption_reason_code' => 'VATEX-EU-AE'],
+            'E'  => ['code' => 'TVA0-275', 'exemption_reason_code' => null],
         ];
 
         $codes = ['S' => $standard];
         foreach ($exempt as $category => $attributes) {
+            [$label, $mention] = $this->vatText($attributes['code']);
+            $attributes += ['label' => $label, 'exemption_reason_text' => $mention];
+
             $codes[$category] = AccountingVat::firstOrCreate(
                 ['code' => $attributes['code']],
                 $attributes + [
@@ -122,6 +107,12 @@ class VatMatrixSeeder extends Seeder
         }
 
         return $codes;
+    }
+
+    /** @return array{0: string, 1: ?string} libellé, mention légale */
+    private function vatText(string $code): array
+    {
+        return __('seeders.vat_codes.' . $code, [], SeedLocale::locale());
     }
 
     /**

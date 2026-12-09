@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Times\WorkShiftPattern;
+use Database\Seeders\Concerns\SeedLocale;
 use Illuminate\Database\Seeder;
 
 /**
@@ -20,49 +21,43 @@ class WorkShiftPatternSeeder extends Seeder
         $patterns = [
             [
                 'code' => 'JOURNEE',
-                'label' => 'Journée (08h00-18h00)',
                 'color' => '#3c8dbc',
-                'comment' => 'Horaires historiques : une seule plage continue, du lundi au vendredi.',
-                'slots' => [['08:00:00', '18:00:00', 'Journée']],
+                'slots' => [['08:00:00', '18:00:00', 'day']],
             ],
             [
                 'code' => '1X8',
-                'label' => '1×8',
                 'color' => '#00a65a',
-                'comment' => 'Une équipe : 06h00-14h00.',
-                'slots' => [['06:00:00', '14:00:00', 'Matin']],
+                'slots' => [['06:00:00', '14:00:00', 'morning']],
             ],
             [
                 'code' => '2X8',
-                'label' => '2×8',
                 'color' => '#f39c12',
-                'comment' => 'Deux équipes : 06h00-14h00 et 14h00-22h00.',
                 'slots' => [
-                    ['06:00:00', '14:00:00', 'Matin'],
-                    ['14:00:00', '22:00:00', 'Après-midi'],
+                    ['06:00:00', '14:00:00', 'morning'],
+                    ['14:00:00', '22:00:00', 'afternoon'],
                 ],
             ],
             [
                 'code' => '3X8',
-                'label' => '3×8',
                 'color' => '#dd4b39',
-                'comment' => 'Trois équipes, la nuit franchissant minuit : 22h00-06h00.',
                 'slots' => [
-                    ['06:00:00', '14:00:00', 'Matin'],
-                    ['14:00:00', '22:00:00', 'Après-midi'],
-                    ['22:00:00', '06:00:00', 'Nuit'],
+                    ['06:00:00', '14:00:00', 'morning'],
+                    ['14:00:00', '22:00:00', 'afternoon'],
+                    ['22:00:00', '06:00:00', 'night'],
                 ],
             ],
         ];
 
         foreach ($patterns as $definition) {
+            [$label, $comment] = __('seeders.shift_patterns.' . $definition['code'], [], SeedLocale::locale());
+
             $pattern = WorkShiftPattern::firstOrCreate(
                 ['code' => $definition['code']],
                 [
-                    'label' => $definition['label'],
+                    'label' => $label,
                     'is_default' => false,
                     'color' => $definition['color'],
-                    'comment' => $definition['comment'],
+                    'comment' => $comment,
                 ]
             );
 
@@ -71,12 +66,12 @@ class WorkShiftPatternSeeder extends Seeder
             }
 
             foreach (self::WORKING_WEEK as $weekday) {
-                foreach ($definition['slots'] as [$start, $end, $label]) {
+                foreach ($definition['slots'] as [$start, $end, $slot]) {
                     $pattern->slots()->create([
                         'weekday' => $weekday,
                         'start_time' => $start,
                         'end_time' => $end,
-                        'label' => $label,
+                        'label' => SeedLocale::text('shift_slots.' . $slot),
                     ]);
                 }
             }

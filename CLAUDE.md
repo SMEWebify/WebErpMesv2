@@ -586,6 +586,23 @@ sans écriture (`products.catalog.json.preview`), puis création des codes coch�
   (€/kg du catalogue) seulement sur demande, sinon 0.
 - Tests : `tests/Feature/Products/ProductCatalogTest.php`, `resources/js/tests/lib/productCatalog.test.js`.
 
+## Langue des seeders
+
+`php artisan db:seed` écrit les données de référence dans une langue choisie :
+`$env:SEED_LOCALE='fr'; php artisan db:seed` (ou `SEED_LOCALE=fr` dans le `.env`, config
+`app.seed_locale`), à défaut `app.locale`. `Database\Seeders\Concerns\SeedLocale` :
+- libellés courts par code (unités, postes, sections, familles, ressources, horaires, congés,
+  catégories d'affaire, imputations, régimes / natures / codes de TVA) :
+  `resources/lang/{fr,en}/seeders.php`, `SeedLocale::text('units.KG')` ;
+- contenus longs (trames de devis, grille d'audit ISO 9001) : `database/seeders/data/{nom}.{langue}.php`,
+  `SeedLocale::data()`, **même structure et mêmes chiffres** dans chaque langue.
+Langue sans traduction → anglais. Les **codes ne changent jamais**, seul le libellé suit la langue ;
+écrit une fois en base (changer la langue ensuite ne traduit rien). Les seeders idempotents par
+libellé (trames, audit) recréent leur contenu si on les relance dans une autre langue.
+Faker (sociétés, contacts, adresses de démo) : `APP_FAKER_LOCALE` (`fr_FR`, `en_US`…).
+Un nouveau libellé seedé : clé dans les deux langues (`SeedLocaleTest` compare les clés).
+Non traduit : seeder de démo négoce (profil JSON), messages console.
+
 ## Guides utilisateur (menu « Guides »)
 
 `/guides` liste les pas à pas illustrés, `/guides/{slug}` en affiche un. **Un guide = un dossier**

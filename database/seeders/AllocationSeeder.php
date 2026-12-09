@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\SeedLocale;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use App\Models\Accounting\AccountingVat;
@@ -25,7 +26,7 @@ class AllocationSeeder extends Seeder
             // Exonéré de TVA (0%) - Vente
             [
                 'account' => '707000',
-                'label' => 'Vente Exonérée de TVA',
+                'label' => SeedLocale::text('allocations.sale_0'),
                 'accounting_vats_id' => $vat0->id,  // Utilisation de l'ID de la TVA 0
                 'vat_account' => '445700',
                 'code_account' => '701',
@@ -34,7 +35,7 @@ class AllocationSeeder extends Seeder
             // Exonéré de TVA (0%) - Achat
             [
                 'account' => '607000',
-                'label' => 'Achat Exonéré de TVA',
+                'label' => SeedLocale::text('allocations.purchase_0'),
                 'accounting_vats_id' => $vat0->id,  // Utilisation de l'ID de la TVA 0
                 'vat_account' => '445700',
                 'code_account' => '601 ',
@@ -43,7 +44,7 @@ class AllocationSeeder extends Seeder
             // TVA 5% - Vente
             [
                 'account' => '707002',
-                'label' => 'Vente à taux réduit (5%)',
+                'label' => SeedLocale::text('allocations.sale_5'),
                 'accounting_vats_id' => $vat5->id,  // Utilisation de l'ID de la TVA 5
                 'vat_account' => '445711',
                 'code_account' => '701',
@@ -52,7 +53,7 @@ class AllocationSeeder extends Seeder
             // TVA 5% - Achat
             [
                 'account' => '607002',
-                'label' => 'Achat à taux réduit (5%)',
+                'label' => SeedLocale::text('allocations.purchase_5'),
                 'accounting_vats_id' => $vat5->id,  // Utilisation de l'ID de la TVA 5
                 'vat_account' => '445711',
                 'code_account' => '601 ',
@@ -61,7 +62,7 @@ class AllocationSeeder extends Seeder
             // TVA 10% - Vente
             [
                 'account' => '707010',
-                'label' => 'Vente à taux intermédiaire (10%)',
+                'label' => SeedLocale::text('allocations.sale_10'),
                 'accounting_vats_id' => $vat10->id,  // Utilisation de l'ID de la TVA 10
                 'vat_account' => '445712',
                 'code_account' => '701',
@@ -70,7 +71,7 @@ class AllocationSeeder extends Seeder
             // TVA 10% - Achat
             [
                 'account' => '607010',
-                'label' => 'Achat à taux intermédiaire (10%)',
+                'label' => SeedLocale::text('allocations.purchase_10'),
                 'accounting_vats_id' => $vat10->id,  // Utilisation de l'ID de la TVA 10
                 'vat_account' => '445712',
                 'code_account' => '601 ',
@@ -79,7 +80,7 @@ class AllocationSeeder extends Seeder
             // TVA 20% - Vente
             [
                 'account' => '707020',
-                'label' => 'Vente à taux normal (20%)',
+                'label' => SeedLocale::text('allocations.sale_20'),
                 'accounting_vats_id' => $vat20->id,  // Utilisation de l'ID de la TVA 20
                 'vat_account' => '445713',
                 'code_account' => '701',
@@ -88,7 +89,7 @@ class AllocationSeeder extends Seeder
             // TVA 20% - Achat
             [
                 'account' => '607020',
-                'label' => 'Achat à taux normal (20%)',
+                'label' => SeedLocale::text('allocations.purchase_20'),
                 'accounting_vats_id' => $vat20->id,  // Utilisation de l'ID de la TVA 20
                 'vat_account' => '445713',
                 'code_account' => '601 ',

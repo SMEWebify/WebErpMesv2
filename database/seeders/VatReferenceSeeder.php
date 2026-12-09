@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\SeedLocale;
 use Illuminate\Database\Seeder;
 use App\Models\Accounting\VatRegime;
 use App\Models\Accounting\VatNature;
@@ -15,28 +16,12 @@ class VatReferenceSeeder extends Seeder
 {
     public function run(): void
     {
-        $regimes = [
-            'FR'        => 'France (assujetti)',
-            'FRANCHISE' => 'Franchise sur attestation (art. 275 CGI)',
-            'UE'        => 'Union européenne (B2B)',
-            'EXPORT'    => 'Export hors UE',
-            'AUTOLIQ'   => 'Autoliquidation',
-        ];
+        $regimes = __('seeders.vat_regimes', [], SeedLocale::locale());
         foreach ($regimes as $code => $label) {
             VatRegime::firstOrCreate(['code' => $code], ['label' => $label]);
         }
 
-        $natures = [
-            'fabrication'    => 'Fabrication (matière + usinage, bien)',
-            'prestation'     => 'Prestation (façon sur matière client, service)',
-            'port'           => 'Port / frais de transport',
-            'acompte'        => 'Acompte',
-            'matiere'        => 'Matière',
-            'marchandise'    => 'Marchandise',
-            'sous_traitance' => 'Sous-traitance',
-            'frais'          => 'Frais / prestation ponctuelle',
-            'immobilisation' => 'Immobilisation',
-        ];
+        $natures = __('seeders.vat_natures', [], SeedLocale::locale());
         foreach ($natures as $code => $label) {
             VatNature::firstOrCreate(['code' => $code], ['label' => $label]);
         }

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Workflow\AffairCategory;
+use Database\Seeders\Concerns\SeedLocale;
 use Illuminate\Database\Seeder;
 
 /**
@@ -17,15 +18,15 @@ class AffairCategorySeeder extends Seeder
     public function run(): void
     {
         $categories = [
-            ['code' => 'DEBIT',   'label' => 'Débitmétrie',      'ordre' => 10],
-            ['code' => 'PYRO',    'label' => 'Pyrométrie',       'ordre' => 20],
-            ['code' => 'ACCESS',  'label' => 'Accessoire',       'ordre' => 30],
-            ['code' => 'MECA',    'label' => 'Mécanique',        'ordre' => 40],
-            ['code' => 'SPECIAL', 'label' => 'Affaire spéciale', 'ordre' => 50],
+            ['code' => 'DEBIT',   'ordre' => 10],
+            ['code' => 'PYRO',    'ordre' => 20],
+            ['code' => 'ACCESS',  'ordre' => 30],
+            ['code' => 'MECA',    'ordre' => 40],
+            ['code' => 'SPECIAL', 'ordre' => 50],
         ];
 
         foreach ($categories as $category) {
-            AffairCategory::firstOrCreate(['code' => $category['code']], $category + ['active' => true]);
+            AffairCategory::firstOrCreate(['code' => $category['code']], $category + ['label' => SeedLocale::text('affair_categories.' . $category['code']), 'active' => true]);
         }
     }
 }

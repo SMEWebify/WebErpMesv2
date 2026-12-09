@@ -3,8 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\Methods\MethodsUnits;
+use Database\Seeders\Concerns\SeedLocale;
 use Illuminate\Database\Seeder;
-use SebastianBergmann\CodeCoverage\Report\Xml\Unit;
 
 class MethodsUnitTableSeeder extends Seeder
 {
@@ -17,26 +17,23 @@ class MethodsUnitTableSeeder extends Seeder
     {
         $units = array(
                 array(
-                    'code' => 'KG',  
-                    'label' => 'Kilogramme',
-                    'type' => '1', 
+                    'code' => 'KG',
+                    'type' => '1',
                 ),
                 array(
-                    'code' => 'MM', 
-                    'label' => 'Millimeter',
-                    'type' => '2', 
+                    'code' => 'MM',
+                    'type' => '2',
                 ),
                 array(
-                    'code' => 'UNIT', 
-                    'label' => 'Unit',
-                    'type' => '5', 
+                    'code' => 'UNIT',
+                    'type' => '5',
                 ),
         );
-        
+
         foreach ($units as $unit) {
             MethodsUnits::create([
                 'code' => $unit['code'],
-                'label' => $unit['label'],
+                'label' => SeedLocale::text('units.' . $unit['code']),
                 'type' => $unit['type'],
             ]);
         }
