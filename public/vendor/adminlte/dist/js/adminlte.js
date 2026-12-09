@@ -1,5 +1,5 @@
 /*!
- * AdminLTE v4.10.1 (https://adminlte.io)
+ * AdminLTE v4.10.4 (https://adminlte.io)
  * Copyright 2014-2026 Colorlib <https://colorlib.com>
  * Licensed under MIT (https://github.com/ColorlibHQ/AdminLTE/blob/master/LICENSE)
  */
@@ -238,6 +238,7 @@
         }
         _parent;
         _config;
+        _removing = false;
         constructor(element, config = {}) {
             super(element);
             this._parent = element.closest(SELECTOR_CARD);
@@ -292,18 +293,22 @@
             }, this._config.animationSpeed);
         }
         remove() {
-            if (!this._parent) {
+            if (!this._parent || this._removing) {
                 return;
             }
             if (dispatchCustomEvent(this._parent, EVENT_REMOVE, { cancelable: true }).defaultPrevented) {
                 return;
             }
+            this._removing = true;
             const parent = this._parent;
             slideUp(parent, this._config.animationSpeed);
             setTimeout(() => {
                 dispatchCustomEvent(parent, EVENT_REMOVED);
                 parent.remove();
                 this.dispose();
+                if (!document.querySelector(`${SELECTOR_CARD}.${CLASS_NAME_MAXIMIZED}`)) {
+                    document.documentElement.classList.remove(CLASS_NAME_MAXIMIZED);
+                }
             }, this._config.animationSpeed);
         }
         toggle() {
@@ -515,8 +520,7 @@
             const childElement = menuItem.querySelector(SELECTOR_TREEVIEW_MENU$1);
             if (childElement) {
                 slideDown(childElement, 0);
-                const event = new Event(EVENT_LOAD_DATA_API);
-                menuItem.dispatchEvent(event);
+                dispatchCustomEvent(menuItem, EVENT_LOAD_DATA_API);
             }
         });
         document.querySelectorAll(SELECTOR_DATA_TOGGLE$2).forEach(root => {
@@ -709,15 +713,15 @@
             dispatchCustomEvent(this._element, EVENT_COLLAPSED);
         }
         toggle() {
-            const isCollapsed = this.isCollapsed();
-            if (isCollapsed) {
+            const wasCollapsed = this.isCollapsed();
+            if (wasCollapsed) {
                 this.expand();
             }
             else {
                 this.collapse();
             }
-            if (this._config.enablePersistence) {
-                this.saveSidebarState(isCollapsed ? CLASS_NAME_SIDEBAR_OPEN : CLASS_NAME_SIDEBAR_COLLAPSE);
+            if (this._config.enablePersistence && this.isCollapsed() !== wasCollapsed) {
+                this.saveSidebarState(this.isCollapsed() ? CLASS_NAME_SIDEBAR_COLLAPSE : CLASS_NAME_SIDEBAR_OPEN);
             }
         }
         setupSidebarBreakPoint() {
@@ -1380,14 +1384,71 @@
                     htmlInput.addEventListener('invalid', () => {
                         this.handleFormError(htmlInput);
                     }, { signal: this.signal });
+                    const clear = () => {
+                        if (htmlInput.validity?.valid) {
+                            this.clearFormError(htmlInput);
+                        }
+                    };
+                    htmlInput.addEventListener('input', clear, { signal: this.signal });
+                    htmlInput.addEventListener('change', clear, { signal: this.signal });
                 }
             });
+        }
+        findOwnFeedback(input, generatedId) {
+            const isFeedback = (element) => element instanceof HTMLElement &&
+                element.id !== generatedId &&
+                element.matches('.invalid-feedback, .invalid-tooltip');
+            const describedIds = (input.getAttribute('aria-describedby') || '').split(/\s+/);
+            for (const id of describedIds) {
+                const described = id ? document.getElementById(id) : null;
+                if (isFeedback(described)) {
+                    return described;
+                }
+            }
+            const containers = [input.parentElement, input.closest('.input-group, .form-check')?.parentElement];
+            for (const container of containers) {
+                const children = container ? Array.from(container.children) : [];
+                const feedback = children.find(child => isFeedback(child));
+                if (feedback) {
+                    return feedback;
+                }
+            }
+            return null;
+        }
+        clearFormError(input) {
+            if (input.dataset.lteInvalid !== undefined) {
+                delete input.dataset.lteInvalid;
+                input.classList.remove('is-invalid');
+            }
+            const errorId = `${input.id || input.name}-error`;
+            const errorElement = document.getElementById(errorId);
+            if (!errorElement) {
+                return;
+            }
+            errorElement.textContent = '';
+            const describedBy = (input.getAttribute('aria-describedby') || '')
+                .split(/\s+/)
+                .filter(id => id && id !== errorId);
+            input.setAttribute('aria-describedby', describedBy.join(' '));
+            if (describedBy.length === 0) {
+                input.removeAttribute('aria-describedby');
+            }
         }
         handleFormError(input) {
             if (!input.id && !input.name) {
                 input.id = accessibilityUtils.generateId('field');
             }
             const errorId = `${input.id || input.name}-error`;
+            const ownFeedback = this.findOwnFeedback(input, errorId);
+            if (ownFeedback) {
+                if (!input.classList.contains('is-invalid')) {
+                    input.dataset.lteInvalid = '';
+                    input.classList.add('is-invalid');
+                }
+                const message = ownFeedback.textContent?.trim() || input.validationMessage;
+                this.announce(`Error in ${input.labels?.[0]?.textContent || input.name}: ${message}`, 'assertive');
+                return;
+            }
             let errorElement = document.getElementById(errorId);
             if (!errorElement) {
                 errorElement = document.createElement('div');
@@ -1402,7 +1463,10 @@
                 describedBy.push(errorId);
             }
             input.setAttribute('aria-describedby', describedBy.join(' '));
-            input.classList.add('is-invalid');
+            if (!input.classList.contains('is-invalid')) {
+                input.dataset.lteInvalid = '';
+                input.classList.add('is-invalid');
+            }
             this.announce(`Error in ${input.labels?.[0]?.textContent || input.name}: ${input.validationMessage}`, 'assertive');
         }
         initModalFocusManagement() {
@@ -1424,13 +1488,29 @@
             }, { signal: this.signal });
         }
         initDropdownFocusManagement() {
+            let openedByKeyboard = false;
+            document.addEventListener('keydown', (event) => {
+                openedByKeyboard = (event.key === 'Enter' || event.key === ' ') &&
+                    event.target instanceof Element &&
+                    event.target.closest('[data-bs-toggle="dropdown"]') !== null;
+            }, { capture: true, signal: this.signal });
+            document.addEventListener('pointerdown', () => {
+                openedByKeyboard = false;
+            }, { capture: true, signal: this.signal });
             document.addEventListener('shown.bs.dropdown', (event) => {
-                const dropdown = event.target;
-                const menu = dropdown.querySelector('.dropdown-menu');
-                const firstItem = menu?.querySelector('a, button');
-                if (firstItem) {
-                    firstItem.focus();
+                if (!openedByKeyboard) {
+                    return;
                 }
+                openedByKeyboard = false;
+                const toggle = event.target;
+                const menu = (toggle.nextElementSibling?.matches('.dropdown-menu') ? toggle.nextElementSibling : null) ??
+                    toggle.parentElement?.querySelector(':scope > .dropdown-menu');
+                if (!menu || menu.contains(document.activeElement)) {
+                    return;
+                }
+                const items = Array.from(menu.querySelectorAll('.dropdown-item, a[href], button, input, select, textarea'));
+                const firstItem = items.find(item => !item.matches(':disabled, .disabled, [aria-disabled="true"]') && item.getClientRects().length > 0);
+                firstItem?.focus();
             }, { signal: this.signal });
         }
         announce(message, priority = 'polite') {
