@@ -1468,6 +1468,15 @@ class TaskManageApiController extends Controller
             return [];
         }
 
+        // Type réel du document racine : pour une ligne directe c'est $idType ;
+        // pour un sous-ensemble c'est la clé portée par la racine du SA (devis,
+        // commande ou article). Sans ça, le breadcrumb d'un SA renvoyait vers
+        // `quotes.show($idPage)` quelle que soit la réalité : une commande
+        // convertie depuis un devis affichait donc « Retour au devis » alors
+        // que les tâches ont bien été rebranchées sur la commande.
+        $rootDocType = $idType;
+        $rootDocId   = (int) $idPage;
+
         // 1. Remontée de la chaîne sub_assembly_id → ancêtres sous-ensembles, puis racine documentaire.
         $chain = [];
         if ($idType === 'sub_assembly_id') {
@@ -1486,6 +1495,14 @@ class TaskManageApiController extends Controller
                         : ($current->order_lines_id !== null ? 'order_lines_id' : 'products_id');
                     $rootLineId = (int) ($current->quote_lines_id ?? $current->order_lines_id ?? $current->products_id);
                     $chain[] = $this->rootLineBreadcrumbStep($rootType, $rootLineId, false);
+                    // Remplace l'id de document implicite par celui déduit de la racine.
+                    $rootDocType = $rootType;
+                    $rootDocId   = match ($rootType) {
+                        'quote_lines_id' => (int) (QuoteLines::find($rootLineId)?->quotes_id ?? $idPage),
+                        'order_lines_id' => (int) (OrderLines::find($rootLineId)?->orders_id ?? $idPage),
+                        'products_id'    => $rootLineId,
+                        default          => (int) $idPage,
+                    };
                     break;
                 }
                 $current = $current->sub_assembly_id ? SubAssembly::find($current->sub_assembly_id) : null;
@@ -1497,7 +1514,7 @@ class TaskManageApiController extends Controller
 
         // 2. Ajouter en tête l'entrée du document parent (devis / commande / article) :
         //    sans elle, aucun lien de retour dans le breadcrumb.
-        $chain[] = $this->documentRootBreadcrumbStep($idType, $idPage);
+        $chain[] = $this->documentRootBreadcrumbStep($rootDocType, $rootDocId);
 
         return array_reverse(array_filter($chain));
     }
@@ -1530,21 +1547,17 @@ class TaskManageApiController extends Controller
      */
     private function documentRootBreadcrumbStep(string $idType, string|int $idPage): ?array
     {
+        // Appelé avec le rootType résolu depuis la chaîne SA par buildBreadcrumb :
+        // ne doit plus voir `sub_assembly_id` (voir rootDocType dans la méthode
+        // amont). Si ça arrive quand même, on ne tente plus de deviner avec
+        // $idPage : c'est toujours ambigu et ça renvoyait l'utilisateur sur le
+        // mauvais document (symptôme : « retour au devis » après conversion).
         [$routeName, $model] = match ($idType) {
-            'quote_lines_id', 'sub_assembly_id' => ['quotes.show', \App\Models\Workflow\Quotes::find($idPage)],
+            'quote_lines_id' => ['quotes.show', \App\Models\Workflow\Quotes::find($idPage)],
             'order_lines_id' => ['orders.show', \App\Models\Workflow\Orders::find($idPage)],
             'products_id'    => ['products.show', Products::find($idPage)],
             default          => [null, null],
         };
-        // sub_assembly_id peut descendre d'une commande ou d'un article : on affine.
-        if ($idType === 'sub_assembly_id' && $model === null) {
-            $model = \App\Models\Workflow\Orders::find($idPage);
-            if ($model !== null) { $routeName = 'orders.show'; }
-            else {
-                $model = Products::find($idPage);
-                if ($model !== null) { $routeName = 'products.show'; }
-            }
-        }
         if ($routeName === null || $model === null) {
             return null;
         }

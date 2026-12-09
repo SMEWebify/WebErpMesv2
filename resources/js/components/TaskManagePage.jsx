@@ -1609,7 +1609,10 @@ const LazyFileManager = React.lazy(() => import('./files/FileManager.jsx'));
 
 function SubAssemblyFilesModal({ open, subAssembly, filesConfig, canEdit, onClose }) {
     if (!open || !subAssembly || !filesConfig) return null;
-    const target = { alias: 'sub-assembly', id: subAssembly.id };
+    // Le FileManager lit `target.type` (alias du FileableRegistry) côté
+    // files/api.js. L'ancienne clé `alias` partait en undefined dans la
+    // requête `fileable_type` → 404 sur la GED du sous-ensemble.
+    const target = { type: 'sub-assembly', id: subAssembly.id };
     const titleLabel = subAssembly.code
         ? `${subAssembly.code} — ${subAssembly.label ?? ''}`
         : (subAssembly.label ?? `#${subAssembly.id}`);
