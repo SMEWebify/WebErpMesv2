@@ -237,9 +237,9 @@ class SubAssemblyTree
      * Utilisé par l'index des lignes (devis / commande) pour afficher un
      * badge « cette ligne contient N sous-ensembles sur P niveaux ».
      *
-     * Une seule CTE récursive avec `root_id` trackée sur chaque descendant,
-     * puis GROUP BY. Les ids sans descendant sont renvoyés à 0/0 pour que
-     * l'appelant puisse juste piocher dans la map sans fallback.
+     * Descente par niveau (`walk()`), racine suivie sur chaque descendant.
+     * Les ids sans descendant sont renvoyés à 0/0 pour que l'appelant puisse
+     * juste piocher dans la map sans fallback.
      *
      * @param array<int,int|string> $rootIds
      * @return array<int, array{count: int, depth: int}>  rootId => counts
@@ -254,34 +254,13 @@ class SubAssemblyTree
             return [];
         }
 
-        $placeholders = implode(',', array_fill(0, count($rootIds), '?'));
-        $safeDepth = self::SAFE_DEPTH;
-
-        $sql = "
-            WITH RECURSIVE sub_tree (id, root, depth) AS (
-                SELECT id, {$rootType} AS root, 1 AS depth
-                FROM sub_assemblies
-                WHERE deleted_at IS NULL
-                  AND {$rootType} IN ({$placeholders})
-                UNION ALL
-                SELECT sa.id, t.root, t.depth + 1
-                FROM sub_assemblies sa
-                INNER JOIN sub_tree t ON sa.sub_assembly_id = t.id
-                WHERE sa.deleted_at IS NULL
-                  AND t.depth < {$safeDepth}
-            )
-            SELECT root, COUNT(*) AS cnt, MAX(depth) AS dpt
-            FROM sub_tree
-            GROUP BY root
-        ";
-
-        $rows = DB::select($sql, $rootIds);
         $result = [];
         foreach ($rootIds as $id) {
             $result[$id] = ['count' => 0, 'depth' => 0];
         }
-        foreach ($rows as $r) {
-            $result[(int) $r->root] = ['count' => (int) $r->cnt, 'depth' => (int) $r->dpt];
+        foreach ($this->walk($rootType, $rootIds) as $node) {
+            $result[$node['root']]['count']++;
+            $result[$node['root']]['depth'] = max($result[$node['root']]['depth'], $node['depth']);
         }
         return $result;
     }
@@ -463,10 +442,9 @@ class SubAssemblyTree
      * (marge, bilan d'affaire, charts devis…) ont besoin pour voir aussi les
      * tâches rattachées aux sous-ensembles.
      *
-     * Une seule requête SQL quel que soit le nombre de racines et la profondeur :
-     * CTE récursive côté MySQL (≥ 8) et SQLite (≥ 3.8.3, les tests l'utilisent).
-     * Garde-fou de profondeur applicative à SAFE_DEPTH sur la CTE pour couper
-     * une boucle en cas de donnée corrompue.
+     * Une requête par niveau quel que soit le nombre de racines (`walk()`),
+     * sans CTE récursive pour rester compatible MySQL 5.7. Garde-fou de
+     * profondeur à SAFE_DEPTH pour couper une boucle en cas de donnée corrompue.
      *
      * @param array<int,int|string> $rootIds
      * @return array<int,int> Ids distincts (racines exclues — ce sont des lignes,
@@ -483,28 +461,49 @@ class SubAssemblyTree
             return [];
         }
 
-        $placeholders = implode(',', array_fill(0, count($rootIds), '?'));
-        $safeDepth = self::SAFE_DEPTH;
+        return array_keys($this->walk($rootType, $rootIds));
+    }
 
-        // CTE récursive : niveau 1 = sous-ensembles racines (clé document posée),
-        // puis descente par sub_assembly_id tant qu'on reste sous SAFE_DEPTH.
-        $sql = "
-            WITH RECURSIVE sub_assembly_tree (id, depth) AS (
-                SELECT id, 1 AS depth
-                FROM sub_assemblies
-                WHERE deleted_at IS NULL
-                  AND {$rootType} IN ({$placeholders})
-                UNION ALL
-                SELECT sa.id, t.depth + 1
-                FROM sub_assemblies sa
-                INNER JOIN sub_assembly_tree t ON sa.sub_assembly_id = t.id
-                WHERE sa.deleted_at IS NULL
-                  AND t.depth < {$safeDepth}
-            )
-            SELECT DISTINCT id FROM sub_assembly_tree
-        ";
+    /**
+     * Descente niveau par niveau depuis les lignes racines : une requête par
+     * profondeur (5 au plus en usage normal), coupée à SAFE_DEPTH. Pas de CTE
+     * récursive : MySQL 5.7 ne la connaît pas. Un sous-ensemble déjà vu n'est
+     * pas repris (boucle en base sans effet).
+     *
+     * @param array<int,int> $rootIds
+     * @return array<int, array{root: int, depth: int}>  sa_id => racine, profondeur
+     */
+    private function walk(string $rootType, array $rootIds): array
+    {
+        $nodes = [];
+        $level = DB::table('sub_assemblies')
+            ->whereNull('deleted_at')
+            ->whereIn($rootType, $rootIds)
+            ->get(['id', $rootType . ' as root']);
 
-        $rows = DB::select($sql, $rootIds);
-        return array_map(fn ($r) => (int) $r->id, $rows);
+        $depth = 1;
+        while ($level->isNotEmpty() && $depth <= self::SAFE_DEPTH) {
+            $parents = [];
+            foreach ($level as $row) {
+                $id = (int) $row->id;
+                if (isset($nodes[$id])) {
+                    continue;
+                }
+                $nodes[$id] = ['root' => (int) $row->root, 'depth' => $depth];
+                $parents[$id] = (int) $row->root;
+            }
+            if ($parents === []) {
+                break;
+            }
+
+            $level = DB::table('sub_assemblies')
+                ->whereNull('deleted_at')
+                ->whereIn('sub_assembly_id', array_keys($parents))
+                ->get(['id', 'sub_assembly_id'])
+                ->map(fn ($row) => (object) ['id' => $row->id, 'root' => $parents[(int) $row->sub_assembly_id]]);
+            $depth++;
+        }
+
+        return $nodes;
     }
 }
