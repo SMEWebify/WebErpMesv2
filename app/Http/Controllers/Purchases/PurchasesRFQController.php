@@ -176,8 +176,14 @@ class PurchasesRFQController extends Controller
                 }
             })
             ->whereIn('type', [2, 3, 4, 5, 6, 7])
+            // Fournisseur : préféré de l'article, ou vendeur du poste (tâche sans
+            // composant : poinçon configuré, sous-traitance).
             ->when($companyId, function ($query) use ($companyId) {
-                $query->whereHas('Component.preferredSuppliers', fn($q) => $q->where('companies_id', $companyId));
+                $query->where(function ($q) use ($companyId) {
+                    $q->whereHas('Component.preferredSuppliers', fn ($s) => $s->where('companies_id', $companyId))
+                        ->orWhereHas('service.Suppliers', fn ($s) => $s->where('companies.id', $companyId))
+                        ->orWhereHas('service', fn ($s) => $s->where('companies_id', $companyId));
+                });
             })
             ->with([
                 'OrderLines.order:id,code,companies_id',

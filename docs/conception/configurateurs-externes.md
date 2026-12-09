@@ -249,6 +249,7 @@ Le résultat complet. Seuls les champs marqués « requis » sont obligatoires.
 | `lines[].product_code` | non | Code d'un article existant de l'ERP ; inconnu = ligne sans article. **Le configurateur ne crée jamais d'article.** |
 | `lines[].unit` | non | Code d'unité de l'ERP, sinon l'unité par défaut de l'ERP. |
 | `lines[].supplier` | non | Code et désignation chez le fabricant, repris sur la commande fournisseur. |
+| `lines[].purchase_price` | non | Prix d'achat HT unitaire chez le fabricant. Avec `supplier`, il marque la ligne comme achetée : sans `product_code`, l'ERP crée une tâche de fourniture sans article (coût = ce prix), qui apparaît dans la Demande d'achat. |
 | `lines[].routing` | non | Réservé au lot 3 (§ 9) : opérations et composants pour une gamme paramétrée. Ignoré tant que le lot n'est pas fait. |
 | `files[].role` | non | Rôle de la GED : `plan`, `modele_3d`, `vectoriel`, `photo`, `cam`, `certificat`, `controle`, `autre`. Inconnu = `autre`. |
 
@@ -290,7 +291,8 @@ fin de document. La correspondance avec les tables :
 | `detail.*` | `quote_line_details` / `order_line_details` : `material`, `thickness`, `x_size`, `y_size`, `z_size`, `diameter`, `finishing`, `weight` |
 | `options[]`, `dimensions[]`, `requirements[]` | **Lignes structurées** dans `line_configuration_items` (§ 8), et non du texte libre |
 | `comment_internal`, `comment_external` | `internal_comment`, `external_comment` du détail |
-| `supplier` | Copie sur la ligne de configuration, reprise par la future commande fournisseur |
+| `supplier` | Copie sur la ligne de configuration ; référence et désignation reprises sur la ligne de commande d'achat créée depuis la Demande d'achat |
+| `purchase_price` | Coût de la tâche de fourniture (ligne sans article, voir § 4.5) |
 | `files[]` | GED de la ligne de devis ou de commande (alias `quote-line` / `order-line`), avec le rôle donné ; le premier plan est principal |
 | Fichiers du résultat (`files` de premier niveau) | GED du document (`quote` / `order`) |
 | `configuration_ref`, `configuration_url` | Marque de la ligne (§ 8) |

@@ -14,6 +14,7 @@ use App\Models\Workflow\QuoteLines;
 use App\Models\Workflow\Quotes;
 use App\Services\Files\FileRole;
 use App\Services\Files\FileStorageService;
+use App\Services\Workflow\ResaleSupplyTask;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 
@@ -80,6 +81,16 @@ class ConfiguredLineWriter
 
             foreach ($data['items'] as $sort => $item) {
                 $line->configurationItems()->create($item + ['sort' => $sort]);
+            }
+
+            // Achat-revente : tâche de fourniture pour la Demande d'achat. Sans article,
+            // tâche sans composant ; avec un article acheté, règle ordinaire (sur un devis,
+            // c'est la conversion en commande qui la pose).
+            $supply = app(ResaleSupplyTask::class);
+            if (! $line->product_id) {
+                $supply->provisionConfigured($line, $data['purchase_price'] ?? null);
+            } elseif (! $isQuote) {
+                $supply->provision($line);
             }
 
             $created[] = $line;

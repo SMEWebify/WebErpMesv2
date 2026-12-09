@@ -8,8 +8,12 @@ use App\Models\Companies\CompaniesAddresses;
 use App\Models\Companies\CompaniesContacts;
 use App\Models\Integrations\ConfiguratorSession;
 use App\Models\Integrations\ExternalConfigurator;
+use App\Models\Methods\MethodsServices;
 use App\Models\Methods\MethodsUnits;
+use App\Models\Planning\Status;
+use App\Models\Planning\Task;
 use App\Models\Products\Products;
+use App\Models\Purchases\PurchaseLines;
 use App\Models\User;
 use App\Models\Workflow\LineConfigurationItem;
 use App\Models\Workflow\OrderLines;
@@ -18,6 +22,7 @@ use App\Models\Workflow\QuoteLines;
 use App\Models\Workflow\Quotes;
 use App\Services\Configurators\ConfiguratorScreen;
 use App\Services\Files\FileRole;
+use App\Services\Quotes\QuoteLineToOrderLineConverter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
@@ -117,7 +122,7 @@ class ExternalConfiguratorTest extends TestCase
     {
         return $this->postJson(route('configurators.open', ['type' => $type, 'documentId' => $documentId ?? $this->quote->id]), [
             'configurator_id' => $this->configurator->id,
-            'product_id'      => Products::factory()->create(['code' => 'PC-1'])->id,
+            'product_id'      => Products::factory()->create(['code' => 'PC-1', 'purchased' => 0])->id,
             'quantity'        => 2,
         ]);
     }
@@ -323,6 +328,129 @@ class ExternalConfiguratorTest extends TestCase
         $line = OrderLines::where('orders_id', $order->id)->firstOrFail();
         $this->assertEquals(2, $line->delivered_remaining_qty);
         $this->assertSame(1, $line->configurationItems()->where('kind', 'option')->count());
+    }
+
+    // ------------------------------------------------------------------
+    // Achat-revente : tâche de fourniture sans composant
+    // ------------------------------------------------------------------
+
+    /** Résultat d'une ligne sans article de l'ERP (poinçon configuré), acheté chez le fabricant. */
+    private function resaleResult(array $line = []): array
+    {
+        $base = $this->configuredResult()['lines'][0];
+        unset($base['product_code']);
+
+        return $this->configuredResult(['lines' => [array_replace($base, ['purchase_price' => 121], $line)]]);
+    }
+
+    /** Statuts du Kanban et poste « Fourniture » qu'utilise l'achat-revente. */
+    private function supplySetup(): MethodsServices
+    {
+        Status::create(['title' => 'Open', 'order' => 0]);
+        Status::create(['title' => 'Supplied', 'order' => 1]);
+
+        return MethodsServices::factory()->create(['type' => MethodsServices::TYPE_SUPPLIES, 'margin' => 20]);
+    }
+
+    private function applyResult(array $result, string $type = 'quote', ?int $documentId = null): void
+    {
+        $this->fakeConfigurator($result);
+        $session = $this->open($type, $documentId)->assertOk()->json('session');
+        $this->postJson(route('configurators.result', ['session' => $session]), ['result_id' => 'res-1'])->assertOk();
+        $this->postJson(route('configurators.apply', ['session' => $session]))->assertCreated();
+    }
+
+    public function test_a_configured_order_line_without_article_reaches_the_purchase_order(): void
+    {
+        $service = $this->supplySetup();
+        $order = Orders::factory()->create([
+            'companies_id' => $this->company->id, 'type' => 1, 'statu' => 1,
+            'companies_contacts_id'  => $this->quote->companies_contacts_id,
+            'companies_addresses_id' => $this->quote->companies_addresses_id,
+        ]);
+
+        $this->applyResult($this->resaleResult(), 'order', $order->id);
+
+        $line = OrderLines::where('orders_id', $order->id)->firstOrFail();
+        $this->assertNull($line->product_id);
+        $task = Task::where('order_lines_id', $line->id)->firstOrFail();
+        $this->assertNull($task->component_id);
+        $this->assertSame($service->id, (int) $task->methods_services_id);
+        $this->assertSame('Poinçon rectangle long plat 30 × 5', $task->label);
+        $this->assertEquals(121, $task->unit_cost);
+        $this->assertEquals(145.2, $task->unit_price);
+
+        // Visible dans la Demande d'achat, puis commandé avec la référence du fabricant.
+        $ids = collect($this->getJson(route('purchases.request.tasks'))->assertOk()->json('tasks'))->pluck('id')->all();
+        $this->assertContains($task->id, $ids);
+
+        $supplier = Companies::factory()->create(['statu_supplier' => 2]);
+        CompaniesContacts::factory()->create(['companies_id' => $supplier->id, 'default' => 1]);
+        CompaniesAddresses::factory()->create(['companies_id' => $supplier->id, 'default' => 1]);
+
+        // Tri par fournisseur : la tâche sans article suit le vendeur du poste.
+        $byOther = $this->getJson(route('purchases.request.tasks', ['company_id' => $supplier->id]))->json('tasks');
+        $this->assertSame([], $byOther);
+        $service->Suppliers()->attach($supplier->id);
+        $bySupplier = collect($this->getJson(route('purchases.request.tasks', ['company_id' => $supplier->id]))->json('tasks'))->pluck('id')->all();
+        $this->assertSame([$task->id], $bySupplier);
+
+        $this->postJson(route('purchases.request.store'), [
+            'document_type' => 'PU', 'code' => 'PU-CFG-1', 'label' => 'Poinçons',
+            'companies_id'  => $supplier->id, 'task_ids' => [$task->id],
+        ])->assertOk();
+
+        $purchaseLine = PurchaseLines::where('tasks_id', $task->id)->firstOrFail();
+        $this->assertNull($purchaseLine->product_id);
+        $this->assertSame('25825', $purchaseLine->supplier_ref);
+        $this->assertSame('PUNCH RECT LP', $purchaseLine->supplier_label);
+        $this->assertEquals(2, $purchaseLine->qty);
+        $this->assertEquals(121, $purchaseLine->selling_price);
+    }
+
+    public function test_a_configured_quote_line_keeps_its_supply_task_through_conversion(): void
+    {
+        $this->supplySetup();
+        $this->applyResult($this->resaleResult());
+
+        $quoteLine = QuoteLines::where('quotes_id', $this->quote->id)->firstOrFail();
+        $quoteTask = Task::where('quote_lines_id', $quoteLine->id)->firstOrFail();
+        $this->assertNull($quoteTask->component_id);
+
+        $ids = collect($this->getJson(route('purchases.request.tasks', ['source' => 'quotes']))->assertOk()->json('tasks'))
+            ->pluck('id')->all();
+        $this->assertContains($quoteTask->id, $ids);
+
+        $order = Orders::factory()->create(['companies_id' => $this->company->id, 'type' => 1, 'statu' => 1]);
+        $orderLine = app(QuoteLineToOrderLineConverter::class)->convert($quoteLine, $order->id, 0);
+
+        // La gamme du devis est recopiée : une seule tâche, sans composant, sur la commande.
+        $orderTasks = Task::where('order_lines_id', $orderLine->id)->get();
+        $this->assertCount(1, $orderTasks);
+        $this->assertNull($orderTasks[0]->component_id);
+        $this->assertEquals(121, $orderTasks[0]->unit_cost);
+    }
+
+    public function test_no_supply_task_without_supplier_nor_purchase_price(): void
+    {
+        $this->supplySetup();
+
+        // Ni référence fournisseur ni prix d'achat : rien ne dit que la ligne s'achète.
+        $this->applyResult($this->resaleResult(['purchase_price' => null, 'supplier' => null]));
+
+        $this->assertSame(1, QuoteLines::where('quotes_id', $this->quote->id)->count());
+        $this->assertSame(0, Task::count());
+    }
+
+    public function test_no_supply_task_on_a_quote_line_with_article(): void
+    {
+        $this->supplySetup();
+
+        // Ligne avec article sur un devis : c'est la conversion en commande qui décide.
+        $this->applyResult($this->configuredResult());
+
+        $this->assertNotNull(QuoteLines::where('quotes_id', $this->quote->id)->value('product_id'));
+        $this->assertSame(0, Task::count());
     }
 
     public function test_a_locked_quote_accepts_no_configuration(): void

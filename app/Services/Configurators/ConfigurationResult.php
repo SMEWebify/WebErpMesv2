@@ -92,6 +92,8 @@ class ConfigurationResult
         }
 
         $lead = is_numeric($row['lead_time_days'] ?? null) && $row['lead_time_days'] >= 0 ? (int) $row['lead_time_days'] : null;
+        // Prix d'achat chez le fabricant : coût de la tâche de fourniture (achat-revente).
+        $purchasePrice = is_numeric($row['purchase_price'] ?? null) && $row['purchase_price'] >= 0 ? round((float) $row['purchase_price'], 4) : null;
 
         $detail = [];
         $rawDetail = is_array($row['detail'] ?? null) ? $row['detail'] : [];
@@ -145,7 +147,8 @@ class ConfigurationResult
             'discount'         => $discount,
             'net_total'        => round($qty * $price * (1 - $discount / 100), 2),
             'lead_time_days'   => $lead,
-            'detail'           => $detail,
+            'purchase_price'   => $purchasePrice,
+            'detail'         => $detail,
             'items'            => array_slice($items, 0, 200),
             'comment_internal' => self::text($row['comment_internal'] ?? null, 5000),
             'comment_external' => $commentExternal,

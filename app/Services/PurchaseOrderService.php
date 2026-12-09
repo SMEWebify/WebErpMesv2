@@ -11,6 +11,7 @@ use App\Models\Accounting\AccountingVat;
 use App\Models\Companies\CompaniesContacts;
 use App\Models\Companies\CompaniesAddresses;
 use App\Models\Purchases\PurchaseQuotationLines;
+use App\Services\Workflow\ResaleSupplyTask;
 
 class PurchaseOrderService
 {
@@ -87,6 +88,8 @@ class PurchaseOrderService
     public function createPurchaseOrderLine($purchaseOrder, $task, $accountingVat, $ordre , $purchasePrice = null, $discount = 0)
     {
         $finalPrice = (!empty($purchasePrice)) ? $purchasePrice : $task->unit_cost;
+        // Référence du fabricant donnée par un configurateur externe (achat-revente)
+        $supplier = ResaleSupplyTask::supplierReference($task);
         return PurchaseLines::create([
             'purchases_id' => $purchaseOrder,
             'tasks_id' => $task->id,
@@ -95,7 +98,8 @@ class PurchaseOrderService
             'ind' => $task->OrderLines?->ind ?? $task->QuoteLines?->ind,
             'product_id' => $task->component_id,
             'label' => $task->label,
-            //'supplier_ref' => , can be null
+            'supplier_ref' => $supplier['reference'] ?? null,
+            'supplier_label' => $supplier['label'] ?? null,
             'qty' => $task->purchaseQty(),
             'selling_price' => $finalPrice,
             'discount' => $discount,
