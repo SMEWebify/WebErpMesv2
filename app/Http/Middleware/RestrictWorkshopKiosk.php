@@ -14,8 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class RestrictWorkshopKiosk
 {
-    /** Routes ouvertes au compte de poste : l'écran de scan et la déconnexion. */
-    private const ALLOWED = ['workshop.scan', 'workshop.scan.store', 'logout', 'login'];
+    /** Routes ouvertes au compte de poste : l'écran de scan, la badgeuse d'entrée et la déconnexion. */
+    private const ALLOWED = ['workshop.scan', 'workshop.scan.store', 'attendance.index', 'attendance.store', 'logout', 'login'];
 
     public function handle(Request $request, Closure $next): Response
     {

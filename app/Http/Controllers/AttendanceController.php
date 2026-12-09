@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
+use App\Models\User;
+use App\Services\Production\ScanStation;
 use Illuminate\Http\Request;
 use App\Services\SelectDataService;
 
@@ -16,13 +18,26 @@ class AttendanceController extends Controller
     }
 
     /**
-     * Display the public attendance form.
+     * Badgeuse d'entrée : le poste partagé (compte workshop-kiosk) ou les RH
+     * pointent pour n'importe quel salarié ; tout autre compte pour lui-même.
+     */
+    public static function punchesForEveryone(?User $user): bool
+    {
+        return $user !== null
+            && (ScanStation::isKiosk($user) || $user->can('human-resources-menu'));
+    }
+
+    /**
+     * Display the attendance form.
      *
      * @return \Illuminate\Contracts\View\View
      */
-    public function index()
+    public function index(Request $request)
     {
-        $userSelect = $this->SelectDataService->getUsers();
+        $user = $request->user();
+        $userSelect = self::punchesForEveryone($user)
+            ? $this->SelectDataService->getUsers()
+            : collect([$user->only(['id', 'name'])])->map(fn ($u) => (object) $u);
 
         return view('attendance.index', [
             'userSelect' => $userSelect,
@@ -41,6 +56,11 @@ class AttendanceController extends Controller
             'user_id' => ['required', 'exists:users,id'],
             'direction' => ['required', 'in:in,out'],
         ]);
+
+        abort_unless(
+            self::punchesForEveryone($request->user()) || (int) $validated['user_id'] === (int) $request->user()->id,
+            403
+        );
 
         Attendance::create([
             'user_id' => $validated['user_id'],

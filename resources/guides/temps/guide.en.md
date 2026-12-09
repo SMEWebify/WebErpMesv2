@@ -235,7 +235,9 @@ count clock-ins never closed, double entries and orphan exits.
 ![Attendance report](img/14-presence.png)
 
 > 💡 The time clock is the **/pointage** page of your instance, to open on a computer at the
-> workshop entrance: the employee picks their name, then In or Out.
+> workshop entrance: the employee picks their name, then In or Out. Sign the computer in once
+> with a **workstation account** (permission *workshop-kiosk*): it lists every employee. Any
+> other account only clocks for itself.
 
 **Payroll export** (Human resources): the month's variables for your payroll software.
 

@@ -2587,6 +2587,14 @@ chemin d'affectation, de lancement de tâche ni d'ordonnancement : `taskAlerts()
 couvert. Une habilitation périmée ne doit jamais arrêter une machine — c'est couvert par un
 test dédié (`SkillsMatrixTest::a_missing_authorisation_does_not_prevent_assigning_the_task`).
 
+### Badgeuse d'entrée (`/pointage`)
+Écran partagé à l'entrée : le salarié choisit son nom puis Entrée / Sortie (`attendances`,
+source `public`). **Jamais anonyme** (GHSA-gjf3-jqcj-wpwf) : `auth` + `throttle:30,1`. Le poste
+est connecté une fois avec un compte de poste (`workshop-kiosk`, autorisé par
+`RestrictWorkshopKiosk`) ; lui et les RH (`human-resources-menu`) listent et pointent pour tous
+(`AttendanceController::punchesForEveryone`), tout autre compte pour lui-même seulement (403).
+Tests : `tests/Feature/HumanResources/AttendanceKioskTest.php`.
+
 ### Temps travaillé — agrégation partagée
 `AttendanceAggregator` apparie les événements bruts en temps travaillé, pour les pointages
 badgeuse (`attendances`, in/out) comme pour l'activité de production (`task_activities`,
@@ -2664,8 +2672,6 @@ en commençant par les plus menacés (RE, CR, EN, VU, puis NT).
   routes de congés ajoutées la portent, les routes historiques (fiches salarié, contrats,
   notes de frais) restent à durcir — voir aussi `HumanResourcesController@UpdateUser` qui
   attribue un rôle sans contrôle
-- **`/pointage` public** : hors groupe `auth`, sans throttle, avec la liste de tous les
-  salariés dans un select
 - Sélects dynamiques précommande (client/adresse/contact)
 - Accessors Eloquent sans cache (formatted_price, TotalTime, Margin)
 - Try/catch sans logging

@@ -234,7 +234,9 @@ orphelines.
 ![Rapport de présence](img/14-presence.png)
 
 > 💡 La badgeuse est la page **/pointage** de votre instance, à ouvrir sur un poste à
-> l'entrée de l'atelier : le salarié choisit son nom, puis Entrée ou Sortie.
+> l'entrée de l'atelier : le salarié choisit son nom, puis Entrée ou Sortie. Connectez une
+> fois ce poste avec un **compte de poste** (droit *workshop-kiosk*) : il liste tous les
+> salariés. Un autre compte ne pointe que pour lui-même.
 
 **Export paie** (Ressources humaines) : les variables du mois pour votre logiciel de paie.
 

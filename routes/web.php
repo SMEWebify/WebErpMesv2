@@ -44,8 +44,11 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
     });
     Route::get('/integrations/qonto/callback', [\App\Http\Controllers\Integrations\QontoSettingsController::class, 'callback'])->name('admin.integrations.qonto.callback');
 
-    Route::get('/pointage', [AttendanceController::class, 'index'])->name('attendance.index');
-    Route::post('/pointage', [AttendanceController::class, 'store'])->name('attendance.store');
+    // Badgeuse d'entrée : poste connecté avec un compte de poste (workshop-kiosk), jamais anonyme.
+    Route::middleware(['auth', 'throttle:30,1'])->group(function () {
+        Route::get('/pointage', [AttendanceController::class, 'index'])->name('attendance.index');
+        Route::post('/pointage', [AttendanceController::class, 'store'])->name('attendance.store');
+    });
     //Rating
     Route::post('/order/ratings', 'App\Http\Controllers\Workflow\OrdersRatingController@store')->middleware('throttle:10,1')->name('order.ratings.store');
 
