@@ -143,7 +143,8 @@ class ResaleSupplyTaskTest extends TestCase
     {
         $laser   = MethodsServices::factory()->create(['type' => MethodsServices::TYPE_PRODUCTIVE]);
         $product = $this->product(['methods_services_id' => $laser->id]);
-        $this->supplies->delete();
+        // Tous les postes Fourniture : la fabrique de famille en crée un de type aléatoire.
+        MethodsServices::where('type', MethodsServices::TYPE_SUPPLIES)->delete();
 
         $lineId = $this->storeLine($product)->assertCreated()->json('line.id');
 
