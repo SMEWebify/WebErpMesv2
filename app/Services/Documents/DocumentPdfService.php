@@ -19,6 +19,7 @@ use App\Services\OrderCalculatorService;
 use App\Services\OrderConfirmationCalculatorService;
 use App\Services\PdfThemeResolver;
 use App\Services\PurchaseCalculatorService;
+use App\Services\Purchases\PurchaseCustomerDelivery;
 use App\Services\Purchases\PurchaseQualityClauses;
 use App\Services\QuoteCalculatorService;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
@@ -196,7 +197,12 @@ class DocumentPdfService
             ? $this->packingList->build($document->Lines ?? collect(), $document->packaging)
             : null;
 
-        return [$layout->view, $data + compact('layout', 'layoutRows', 'estimates', 'packingList')];
+        // Livraison directe (achat-revente) : client final des lignes d'achat.
+        $customerDelivery = $layout->wants(PdfLayout::WITH_CUSTOMER_DELIVERY) && $document instanceof Purchases
+            ? app(PurchaseCustomerDelivery::class)->for($document)
+            : null;
+
+        return [$layout->view, $data + compact('layout', 'layoutRows', 'estimates', 'packingList', 'customerDelivery')];
     }
 
     /**

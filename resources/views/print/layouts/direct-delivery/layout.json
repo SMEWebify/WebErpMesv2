@@ -1,0 +1,6 @@
+{
+    "label": "pdf_layouts.purchase_direct_delivery",
+    "prices": true,
+    "with": ["customer_delivery"],
+    "order": 10
+}

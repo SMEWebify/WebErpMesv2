@@ -35,7 +35,10 @@ class PdfLayoutRegistry
     public const PRICELESS = ['print/pdf-sales'];
 
     /** Libellé du modèle par défaut quand « Court » ne veut rien dire pour ce document. */
-    private const DEFAULT_LABELS = ['print/pdf-delivery' => 'packing_list.delivery_note'];
+    private const DEFAULT_LABELS = [
+        'print/pdf-delivery'  => 'packing_list.delivery_note',
+        'print/pdf-purchases' => 'pdf_layouts.purchase_delivery_factory',
+    ];
 
     private const NAME = '/^[a-z0-9][a-z0-9_-]{0,39}$/';
 

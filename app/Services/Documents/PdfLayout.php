@@ -15,6 +15,7 @@ final class PdfLayout
     public const WITH_PLANS     = 'plans';      // vignette du plan principal
     public const WITH_ESTIMATES = 'estimates';  // blocs « estimation de projet » cochés pour le PDF (devis)
     public const WITH_PACKAGES  = 'packages';   // colis, contenu, hors colis et totaux (BL, PackingList)
+    public const WITH_CUSTOMER_DELIVERY = 'customer_delivery'; // adresse du client final (achat, PurchaseCustomerDelivery)
 
     /**
      * @param  string|array<string,string>|null  $label  clé de traduction, texte, ou textes par langue

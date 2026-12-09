@@ -104,6 +104,9 @@
         </footer>
 
         <main>
+@isset($customerDelivery)
+            <table style="width: 100%; margin-bottom: 10px;"><tr><td style="border: 1px solid {{ $Factory->pdf_header_font_color }}; padding: 6px;">@include('print.partials.purchase-customer-delivery')</td></tr></table>
+@endisset
             <table style="width: 100%; " >
                 <thead>
                     <tr>

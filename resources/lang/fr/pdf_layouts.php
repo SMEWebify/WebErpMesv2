@@ -22,4 +22,13 @@ return [
     'estimate_warranty_clause'    => 'Clause de garantie',
     'estimate_presentation'       => 'Présentation',
     'estimate_cost_not_included'  => 'non compris dans le total',
+
+    // Commandes d'achat : livraison chez nous (défaut) ou directe chez le client
+    'purchase_delivery_factory'  => 'Livraison chez nous',
+    'purchase_direct_delivery'   => 'Livraison directe chez le client',
+    'delivery_address'           => 'Adresse de livraison',
+    'direct_delivery_title'      => 'Livraison directe chez notre client',
+    'direct_delivery_orders'     => 'Commande client',
+    'direct_delivery_ambiguous'  => 'Plusieurs adresses client sur cette commande : adresse à préciser',
+    'direct_delivery_missing'    => 'Aucune commande client liée : adresse à préciser',
 ];

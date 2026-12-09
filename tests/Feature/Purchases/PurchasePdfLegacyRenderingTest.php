@@ -7,11 +7,17 @@ use App\Models\Admin\Factory;
 use App\Models\Companies\Companies;
 use App\Models\Companies\CompaniesAddresses;
 use App\Models\Companies\CompaniesContacts;
+use App\Models\Companies\CustomerSupplierCode;
 use App\Models\Methods\MethodsUnits;
+use App\Models\Planning\Task;
 use App\Models\Purchases\PurchaseLines;
 use App\Models\Purchases\Purchases;
 use App\Models\User;
+use App\Models\Workflow\OrderLines;
+use App\Models\Workflow\Orders;
 use App\Services\Documents\DocumentPdfService;
+use App\Services\Documents\PdfLayoutRegistry;
+use App\Services\Purchases\PurchaseCustomerDelivery;
 use App\Services\PdfThemeResolver;
 use App\Services\PurchaseCalculatorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -117,6 +123,109 @@ class PurchasePdfLegacyRenderingTest extends TestCase
         $this->assertStringContainsString('Purchase Order', app(DocumentPdfService::class)->html($purchase->fresh(), null, 'en'));
         $this->assertStringContainsString('Commande achat', app(DocumentPdfService::class)->html($purchase->fresh(), null, 'fr'));
         $this->assertSame($locale, app()->getLocale(), "La langue de l'utilisateur est rétablie.");
+    }
+
+    // ------------------------------------------------------------------
+    // Modèle « Livraison directe chez le client » (achat-revente)
+    // ------------------------------------------------------------------
+
+    /** Rattache la première ligne d'achat à une opération d'une commande client livrée à cette adresse. */
+    private function serveCustomerOrder(Purchases $purchase, string $code, CompaniesAddresses $address, int $ordre = 1): void
+    {
+        $order = Orders::factory()->create([
+            'code' => $code, 'type' => 1, 'statu' => 1,
+            'companies_id' => $address->companies_id, 'companies_addresses_id' => $address->id,
+            'companies_contacts_id' => CompaniesContacts::factory()->create(['companies_id' => $address->companies_id, 'name' => 'Martin', 'first_name' => 'Paul', 'civility' => 'M.'])->id,
+        ]);
+        $line = OrderLines::factory()->create(['orders_id' => $order->id]);
+        $task = Task::factory()->create(['order_lines_id' => $line->id, 'quote_lines_id' => null, 'products_id' => null, 'sub_assembly_id' => null]);
+
+        PurchaseLines::where('purchases_id', $purchase->id)->where('ordre', $ordre)->update(['tasks_id' => $task->id]);
+    }
+
+    private function customerAddress(string $city): CompaniesAddresses
+    {
+        $customer = Companies::factory()->create(['label' => 'Agrimeca Industrie']);
+
+        return CompaniesAddresses::factory()->create([
+            'companies_id' => $customer->id, 'adress' => '3 rue de la Mécanique',
+            'zipcode' => '35500', 'city' => $city, 'country' => 'France',
+        ]);
+    }
+
+    public function test_the_direct_delivery_layout_prints_the_customer_address(): void
+    {
+        $purchase = $this->makePurchase();
+        $this->serveCustomerOrder($purchase, 'OR-141', $this->customerAddress('Vitré'));
+
+        $this->assertSame(__('pdf_layouts.purchase_delivery_factory'), app(PdfLayoutRegistry::class)->available('print/pdf-purchases')['short']->label());
+        $this->assertArrayHasKey('direct-delivery', app(PdfLayoutRegistry::class)->available('print/pdf-purchases'));
+
+        $html = app(DocumentPdfService::class)->html($purchase->fresh(), 'direct-delivery');
+        $this->assertStringContainsString(__('pdf_layouts.direct_delivery_title'), $html);
+        $this->assertStringContainsString('Agrimeca Industrie', $html);
+        $this->assertStringContainsString('3 rue de la Mécanique', $html);
+        $this->assertStringContainsString('VITRÉ', $html);
+        $this->assertStringContainsString('M. Paul Martin', $html);
+        $this->assertStringContainsString('OR-141', $html);
+
+        // Modèle par défaut : livraison chez nous, rien du client final.
+        $this->assertStringNotContainsString('Agrimeca Industrie', app(DocumentPdfService::class)->html($purchase->fresh()));
+
+        // Même modèle en anglais (fournisseur étranger).
+        $this->assertStringContainsString('Direct delivery to our customer', app(DocumentPdfService::class)->html($purchase->fresh(), 'direct-delivery', 'en'));
+    }
+
+    public function test_the_direct_delivery_order_prints_both_customer_codes(): void
+    {
+        $purchase = $this->makePurchase();
+        $address  = $this->customerAddress('Vitré');
+        $this->serveCustomerOrder($purchase, 'OR-141', $address);
+        $purchase->companie->forceFill(['supplier_account_code' => 'ZIN-0042'])->save();
+        CustomerSupplierCode::create(['customer_id' => $address->companies_id, 'supplier_id' => $purchase->companies_id, 'code' => 'WT-778']);
+
+        $this->assertSame(['account' => 'ZIN-0042', 'customer' => 'WT-778'], $purchase->fresh()->customerCodeParts());
+
+        $html = app(DocumentPdfService::class)->html($purchase->fresh(), 'direct-delivery');
+        $this->assertStringContainsString('ZIN-0042', $html);
+        $this->assertStringContainsString('WT-778', $html);
+    }
+
+    public function test_the_standard_view_also_prints_the_customer_address(): void
+    {
+        config(['pdf.custom_layouts_path' => 'print/__no_custom_layouts', 'pdf.custom_client' => null]);
+        app()->forgetInstance(PdfLayoutRegistry::class);
+        app()->forgetInstance(DocumentPdfService::class);
+
+        $purchase = $this->makePurchase();
+        $this->serveCustomerOrder($purchase, 'OR-141', $this->customerAddress('Vitré'));
+
+        $html = app(DocumentPdfService::class)->html($purchase->fresh(), 'direct-delivery');
+        $this->assertStringContainsString('Agrimeca Industrie', $html);
+        $this->assertStringContainsString('Aciers de l&#039;Ouest', $html); // fournisseur toujours imprimé
+    }
+
+    public function test_several_customer_addresses_are_never_guessed(): void
+    {
+        $purchase = $this->makePurchase();
+        $this->serveCustomerOrder($purchase, 'OR-141', $this->customerAddress('Vitré'), 1);
+        $this->serveCustomerOrder($purchase, 'OR-142', $this->customerAddress('Fougères'), 2);
+
+        $delivery = app(PurchaseCustomerDelivery::class)->for($purchase);
+        $this->assertTrue($delivery['ambiguous']);
+        $this->assertNull($delivery['address']);
+        $this->assertSame(['OR-141', 'OR-142'], $delivery['orders']);
+
+        $html = app(DocumentPdfService::class)->html($purchase->fresh(), 'direct-delivery');
+        $this->assertStringContainsString(__('pdf_layouts.direct_delivery_ambiguous'), $html);
+        $this->assertStringNotContainsString('Vitré', $html);
+    }
+
+    public function test_a_purchase_without_customer_order_asks_for_the_address(): void
+    {
+        $html = app(DocumentPdfService::class)->html($this->makePurchase()->fresh(), 'direct-delivery');
+
+        $this->assertStringContainsString(__('pdf_layouts.direct_delivery_missing'), $html);
     }
 
     private function render(string $view, Purchases $Document): string

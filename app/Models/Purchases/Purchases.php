@@ -225,6 +225,24 @@ class Purchases extends Model
     }
 
     /**
+     * Les deux codes séparés, pour une vue qui les place elle-même (print/custom) :
+     * notre code client chez le fournisseur, et celui du client final quand la
+     * commande n'en sert qu'un (sinon null : code par ligne, printCustomerCodeForLine()).
+     *
+     * @return array{account: ?string, customer: ?string}
+     */
+    public function customerCodeParts(): array
+    {
+        $account = trim((string) $this->companie?->supplier_account_code);
+        $header  = trim((string) $this->customerCodes()['header']);
+
+        return [
+            'account'  => $account !== '' ? $account : null,
+            'customer' => $header !== '' ? $header : null,
+        ];
+    }
+
+    /**
      * Lignes « Notre code client : … » (companies.supplier_account_code) et
      * « Code de votre client : … » (PurchaseCustomerCodes, un seul client sur la
      * commande) du PDF, chacune précédée de son saut de ligne ; chaîne vide sans
