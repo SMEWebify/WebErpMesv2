@@ -72,6 +72,64 @@ class ApiTokenController extends Controller
         ]);
     }
 
+    /**
+     * Corrige un jeton existant sans en changer le secret : l'intégration qui l'utilise
+     * continue de fonctionner. Champ absent = inchangé ; `abilities` remplace la liste
+     * (un jeton « * » devient ainsi restreint, jamais l'inverse) ; `duration` repart
+     * d'aujourd'hui.
+     */
+    public function update(Request $request, PersonalAccessToken $token)
+    {
+        $abilities = array_keys(config('api_tokens.abilities'));
+
+        $validated = $request->validate([
+            'name'        => 'sometimes|required|string|max:100',
+            'user_id'     => ['sometimes', 'required', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at')],
+            'abilities'   => 'sometimes|required|array|min:1',
+            'abilities.*' => ['string', 'distinct', Rule::in($abilities)],
+            'duration'    => ['sometimes', 'required', Rule::in(array_keys(config('api_tokens.durations')))],
+        ]);
+
+        $before = $this->present($token->loadMissing('tokenable'));
+
+        if (array_key_exists('name', $validated)) {
+            $token->name = $validated['name'];
+        }
+        if (array_key_exists('user_id', $validated)) {
+            $token->tokenable_type = User::class;
+            $token->tokenable_id = $validated['user_id'];
+        }
+        if (array_key_exists('abilities', $validated)) {
+            $token->abilities = array_values($validated['abilities']);
+        }
+        if (array_key_exists('duration', $validated)) {
+            $months = config('api_tokens.durations')[$validated['duration']];
+            $token->expires_at = $months === null ? null : now()->addMonthsNoOverflow($months);
+        }
+        $token->save();
+
+        $owner = User::findOrFail($token->tokenable_id);
+        $token->setRelation('tokenable', $owner);
+        $after = $this->present($token);
+
+        $changes = collect(['name', 'user_id', 'abilities', 'expires_at'])
+            ->filter(fn ($key) => $before[$key] !== $after[$key])
+            ->mapWithKeys(fn ($key) => [$key => ['old' => $before[$key], 'new' => $after[$key]]]);
+
+        if ($changes->isNotEmpty()) {
+            activity()
+                ->causedBy($request->user())
+                ->performedOn($owner)
+                ->withProperties(['token_id' => $token->id, 'changes' => $changes->all()])
+                ->log('api_token_updated');
+        }
+
+        return response()->json([
+            'token'    => $after,
+            'warnings' => $after['legacy'] ? [] : $this->missingPermissions($owner, $after['abilities']),
+        ]);
+    }
+
     public function destroy(Request $request, PersonalAccessToken $token)
     {
         activity()

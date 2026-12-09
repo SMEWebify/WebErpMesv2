@@ -118,6 +118,10 @@ class AdministrationAccessTest extends TestCase
 
         $this->assertDatabaseMissing('roles', ['name' => 'Pwned']);
         $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        $token = User::factory()->create()->createToken('existant', ['*'])->accessToken;
+        $this->patch(route('admin.api-tokens.update', $token->id), ['abilities' => ['clients:read']])->assertForbidden();
+        $this->assertSame(['*'], $token->fresh()->abilities);
     }
 
     public function test_routes_used_by_regular_screens_stay_reachable(): void

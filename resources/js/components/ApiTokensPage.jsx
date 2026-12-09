@@ -29,6 +29,11 @@ export default function ApiTokensPage({ initialTokens, users, abilities, duratio
     const [copied, setCopied] = useState(false);
     const [revoking, setRevoking] = useState(null);
     const [error, setError] = useState(null);
+    // Modification d'un jeton existant (même secret) : un seul à la fois.
+    const [edit, setEdit] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const [editError, setEditError] = useState(null);
+    const [editWarnings, setEditWarnings] = useState({});
 
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
     const owner = useMemo(() => users.find(u => String(u.id) === String(userId)), [users, userId]);
@@ -84,6 +89,142 @@ export default function ApiTokensPage({ initialTokens, users, abilities, duratio
         } finally {
             setRevoking(null);
         }
+    }
+
+    function startEdit(token) {
+        setEditError(null);
+        setEdit({
+            id: token.id,
+            legacy: token.legacy,
+            name: token.name,
+            userId: String(token.user_id ?? ''),
+            // Jeton « * » : rien de coché = garder toutes les capacités.
+            abilities: token.legacy ? [] : [...(token.abilities ?? [])],
+            duration: '',
+        });
+    }
+
+    function toggleEdit(key) {
+        setEdit(prev => ({
+            ...prev,
+            abilities: prev.abilities.includes(key) ? prev.abilities.filter(k => k !== key) : [...prev.abilities, key],
+        }));
+    }
+
+    async function handleUpdate(e) {
+        e.preventDefault();
+        if (!edit.legacy && edit.abilities.length === 0) {
+            setEditError('Cochez au moins une capacité.');
+            return;
+        }
+        const body = { name: edit.name, user_id: edit.userId };
+        if (edit.abilities.length > 0) body.abilities = edit.abilities;
+        if (edit.duration !== '') body.duration = edit.duration;
+
+        setSaving(true);
+        setEditError(null);
+        try {
+            const res = await fetch(endpoints.update.replace(':id', edit.id), {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify(body),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                setEditError(data.message ?? 'Erreur lors de l\'enregistrement');
+                return;
+            }
+            setTokens(prev => prev.map(t => t.id === data.token.id ? data.token : t));
+            setEditWarnings(prev => ({ ...prev, [data.token.id]: data.warnings ?? [] }));
+            setEdit(null);
+        } catch {
+            setEditError('Erreur réseau');
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    const editOwner = edit ? users.find(u => String(u.id) === String(edit.userId)) : null;
+
+    function renderEditRow() {
+        return (
+            <tr>
+                <td colSpan={5} className="bg-body-tertiary">
+                    <form onSubmit={handleUpdate}>
+                        <div className="alert alert-info py-2 small">
+                            <i className="fas fa-info-circle me-1" />
+                            Le secret du token ne change pas : l'intégration qui l'utilise continue de fonctionner.
+                        </div>
+                        <div className="row">
+                            <div className="col-md-6 mb-3">
+                                <label className="form-label">Nom</label>
+                                <input type="text" className="form-control" value={edit.name} maxLength={100} required
+                                    onChange={e => setEdit({ ...edit, name: e.target.value })} />
+                            </div>
+                            <div className="col-md-6 mb-3">
+                                <label className="form-label">Utilisateur</label>
+                                <select className="form-select" value={edit.userId} required
+                                    onChange={e => setEdit({ ...edit, userId: e.target.value })}>
+                                    <option value="">— Choisir —</option>
+                                    {users.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="mb-3">
+                            <label className="form-label">Capacités</label>
+                            {edit.legacy && (
+                                <small className="d-block text-warning-emphasis mb-1">
+                                    <i className="fas fa-triangle-exclamation me-1" />
+                                    Jeton d'avant les capacités : rien de coché = il garde toutes les capacités.
+                                    En cocher restreint le jeton, et le droit de l'utilisateur sera alors vérifié
+                                    sur chaque appel : cochez tout ce que l'intégration utilise.
+                                </small>
+                            )}
+                            {abilities.map(a => {
+                                const isChecked = edit.abilities.includes(a.key);
+                                const missing = editOwner && a.permission && !editOwner.permissions.includes(a.permission);
+                                return (
+                                    <div className="form-check" key={a.key}>
+                                        <input className="form-check-input" type="checkbox" id={`edit-ability-${a.key}`}
+                                            checked={isChecked} onChange={() => toggleEdit(a.key)} />
+                                        <label className="form-check-label" htmlFor={`edit-ability-${a.key}`}>
+                                            {a.label}
+                                            <small className="d-block text-muted font-monospace">{a.hint}</small>
+                                            {missing && isChecked && (
+                                                <small className="d-block text-warning-emphasis">
+                                                    <i className="fas fa-triangle-exclamation me-1" />{a.warning}
+                                                </small>
+                                            )}
+                                        </label>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        <div className="mb-3">
+                            <label className="form-label">Durée de validité</label>
+                            <select className="form-select" value={edit.duration}
+                                onChange={e => setEdit({ ...edit, duration: e.target.value })}>
+                                <option value="">Inchangée</option>
+                                {durations.map(d => <option key={d.key} value={d.key}>{d.label} à partir d'aujourd'hui</option>)}
+                            </select>
+                        </div>
+
+                        {editError && <div className="alert alert-danger py-2">{editError}</div>}
+                        <div className="d-flex gap-2">
+                            <button type="submit" className="btn btn-primary" disabled={saving}>
+                                {saving ? <i className="fas fa-spinner fa-spin me-1" /> : <i className="fas fa-save me-1" />}
+                                Enregistrer
+                            </button>
+                            <button type="button" className="btn btn-outline-secondary" onClick={() => setEdit(null)} disabled={saving}>
+                                Annuler
+                            </button>
+                        </div>
+                    </form>
+                </td>
+            </tr>
+        );
     }
 
     function handleCopy() {
@@ -241,7 +382,8 @@ export default function ApiTokensPage({ initialTokens, users, abilities, duratio
                                         </thead>
                                         <tbody>
                                             {tokens.map(token => (
-                                                <tr key={token.id} className={isExpired(token.expires_at) ? 'table-warning' : ''}>
+                                                <React.Fragment key={token.id}>
+                                                <tr className={isExpired(token.expires_at) ? 'table-warning' : ''}>
                                                     <td>
                                                         <strong>{token.name}</strong>
                                                         <small className="d-block text-muted">
@@ -257,10 +399,22 @@ export default function ApiTokensPage({ initialTokens, users, abilities, duratio
                                                             : (token.abilities ?? []).map(a => (
                                                                 <span key={a} className="badge text-bg-secondary me-1 mb-1" title={a}>{abilityLabel(a)}</span>
                                                             ))}
+                                                        {(editWarnings[token.id] ?? []).map(w => (
+                                                            <small key={w} className="d-block text-warning-emphasis">
+                                                                <i className="fas fa-triangle-exclamation me-1" />{w}
+                                                            </small>
+                                                        ))}
                                                     </td>
                                                     <td>{formatDate(token.expires_at)}</td>
                                                     <td>{formatLastUsed(token.last_used_at)}</td>
-                                                    <td className="text-end">
+                                                    <td className="text-end text-nowrap">
+                                                        <button
+                                                            className="btn btn-sm btn-outline-primary me-1"
+                                                            onClick={() => (edit?.id === token.id ? setEdit(null) : startEdit(token))}
+                                                            title="Modifier ce token"
+                                                        >
+                                                            <i className="fas fa-pen" />
+                                                        </button>
                                                         <button
                                                             className="btn btn-sm btn-outline-danger"
                                                             onClick={() => handleRevoke(token.id)}
@@ -274,6 +428,8 @@ export default function ApiTokensPage({ initialTokens, users, abilities, duratio
                                                         </button>
                                                     </td>
                                                 </tr>
+                                                {edit?.id === token.id && renderEditRow()}
+                                                </React.Fragment>
                                             ))}
                                         </tbody>
                                     </table>

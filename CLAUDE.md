@@ -443,6 +443,9 @@ nom (`resources/lang/{fr,en}/permissions.php`, clé `descriptions.{nom}`). **Un 
 expiration » déconseillé), avertissement si le propriétaire n'a pas le droit d'une capacité ;
 création et révocation tracées par activitylog (`api_token_created` / `_revoked`). Tous les jetons
 listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remplacer ».
+  **Modifier** (crayon, `admin.api-tokens.update`, PATCH) : nom, propriétaire, capacités, durée (repart
+  d'aujourd'hui) **sans changer le secret** ; champ absent = inchangé, `*` jamais accordé (un jeton `*`
+  se restreint, jamais l'inverse) ; activitylog `api_token_updated` (avant / après).
 - **Contrôle** : middleware `api.ability:{capacité}` (`RequireTokenAbility`) sur chaque route Sanctum
   = capacité du jeton **et** permission métier du propriétaire (`config('api_tokens.abilities')`,
   libellés `resources/lang/*/api_tokens.php`). `UpsertQuoteRequest` / `UpsertProductRequest::authorize()`

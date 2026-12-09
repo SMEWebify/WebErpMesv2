@@ -184,6 +184,62 @@ class ApiTokenAbilitiesTest extends TestCase
         $this->assertSame(0, PersonalAccessToken::count());
     }
 
+    public function test_a_wildcard_token_can_be_restricted_without_changing_its_secret(): void
+    {
+        $owner = User::factory()->create();
+        $owner->givePermissionTo('companies-menu');
+        $other = User::factory()->create(['name' => 'Compte technique']);
+        $plain = $owner->createToken('ancien', ['*'])->plainTextToken;
+        $token = PersonalAccessToken::findToken($plain);
+
+        $this->actingAs($this->admin())
+            ->patchJson(route('admin.api-tokens.update', $token->id), [
+                'name'      => 'Nest4Quote',
+                'user_id'   => $other->id,
+                'abilities' => ['clients:read'],
+                'duration'  => 'year',
+            ])
+            ->assertOk()
+            ->assertJsonPath('token.legacy', false)
+            ->assertJsonPath('token.user', 'Compte technique')
+            ->assertJsonCount(1, 'warnings');
+
+        $token->refresh();
+        $this->assertSame('Nest4Quote', $token->name);
+        $this->assertSame($other->id, (int) $token->tokenable_id);
+        $this->assertSame(['clients:read'], $token->abilities);
+        $this->assertTrue($token->expires_at->between(now()->addMonths(11), now()->addMonths(13)));
+        // Même secret : le jeton s'authentifie toujours, avec les droits du nouveau propriétaire.
+        $this->assertTrue(PersonalAccessToken::findToken($plain)->is($token));
+        $this->app['auth']->forgetGuards();
+        $this->getJson(route('api.clients.index'), ['Authorization' => 'Bearer ' . $plain, 'Accept' => 'application/json'])
+            ->assertForbidden();
+    }
+
+    public function test_absent_fields_are_left_unchanged_and_wildcard_cannot_be_granted(): void
+    {
+        $owner = User::factory()->create();
+        $token = $owner->createToken('ancien', ['*'], now()->addMonth())->accessToken;
+        $expires = $token->expires_at->toIso8601String();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->patchJson(route('admin.api-tokens.update', $token->id), ['name' => 'Renommé'])
+            ->assertOk()
+            ->assertJsonPath('token.legacy', true);
+
+        $token->refresh();
+        $this->assertSame(['*'], $token->abilities);
+        $this->assertSame($expires, $token->expires_at->toIso8601String());
+
+        foreach ([[], ['*']] as $abilities) {
+            $this->actingAs($admin)
+                ->patchJson(route('admin.api-tokens.update', $token->id), ['abilities' => $abilities])
+                ->assertStatus(422);
+        }
+        $this->assertSame(['*'], $token->fresh()->abilities);
+    }
+
     public function test_the_screen_lists_every_token_with_its_owner_and_flags_wildcard_ones(): void
     {
         $owner = User::factory()->create(['name' => 'Compte technique']);

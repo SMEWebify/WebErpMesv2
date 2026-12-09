@@ -1332,6 +1332,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::middleware(['auth'])->prefix('api-tokens')->name('admin.api-tokens.')->group(function () {
             Route::get('/',           [\App\Http\Controllers\Admin\ApiTokenController::class, 'index'])->name('index');
             Route::post('/',          [\App\Http\Controllers\Admin\ApiTokenController::class, 'store'])->name('store');
+            Route::patch('/{token}',  [\App\Http\Controllers\Admin\ApiTokenController::class, 'update'])->name('update');
             Route::delete('/{token}', [\App\Http\Controllers\Admin\ApiTokenController::class, 'destroy'])->name('destroy');
         });
         Route::get('/logs-viewer/json/list', 'App\Http\Controllers\Admin\LogsViewerController@list')->withoutMiddleware('permission:your-company-menu')->middleware(['auth'])->name('admin.logs-viewer.json.list');
