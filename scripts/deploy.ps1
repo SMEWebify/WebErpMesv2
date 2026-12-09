@@ -58,6 +58,7 @@ $script:Down = $false
 $script:BackupDone = $false
 $script:Migrated = $false
 $script:Before = $null
+$script:WorkerStopped = $false
 
 function Write-Step([string]$Label) {
     $script:Step = $Label
@@ -136,11 +137,50 @@ try {
     Write-Ok "Nouvelle version : $(git log -1 --oneline)"
 
     if (-not $NoComposer) {
+        # Le worker relit bootstrap\cache : arrêté pendant composer, sinon Windows
+        # refuse de remplacer packages.php (« Accès refusé », code 5). Relancé plus bas.
+        $service.Refresh()
+        if ($service.Status -ne 'Stopped') {
+            Write-Step "Arrêt du worker $QueueService"
+            Stop-Service -Name $QueueService
+            $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
+            $script:WorkerStopped = $true
+            Write-Ok "Worker $QueueService arrêté"
+        }
+
         # ext-ldap absente du php.ini de production : le paquet LDAP n'est utilisé
         # que par ldap:import-users, la contrainte est ignorée.
+        # --no-scripts : le post-autoload-dump (vidage des caches compilés, package:discover)
+        # est refait ci-dessous, avec plusieurs essais.
         Invoke-Native 'Dépendances PHP (composer)' {
-            & $Php $Composer install --no-dev --optimize-autoloader --no-interaction --ignore-platform-req=ext-ldap
+            & $Php $Composer install --no-dev --optimize-autoloader --no-interaction --no-scripts --ignore-platform-req=ext-ldap
         }
+
+        # Un lecteur passager (planificateur, antivirus) peut encore tenir un fichier
+        # de bootstrap\cache : on réessaie avant d'abandonner.
+        Write-Step 'Découverte des paquets (package:discover)'
+        $cacheFiles = 'packages.php', 'services.php', 'config.php' | ForEach-Object { Join-Path $AppDir "bootstrap\cache\$_" }
+        $discovered = $false
+        for ($attempt = 1; $attempt -le 5 -and -not $discovered; $attempt++) {
+            if ($attempt -gt 1) {
+                Write-Host "Nouvel essai ($attempt/5) dans 3 s..." -ForegroundColor Yellow
+                Start-Sleep -Seconds 3
+            }
+            try {
+                $cacheFiles | Where-Object { Test-Path $_ } | Remove-Item -Force -ErrorAction Stop
+            }
+            catch {
+                Write-Host "Fichier de cache verrouillé : $($_.Exception.Message)" -ForegroundColor Yellow
+                continue
+            }
+            $global:LASTEXITCODE = 0
+            & $Php artisan package:discover --ansi
+            $discovered = ($LASTEXITCODE -eq 0)
+        }
+        if (-not $discovered) {
+            throw 'package:discover a échoué 5 fois : un processus garde bootstrap\cache ouvert (Apache, antivirus, tâche planifiée ?)'
+        }
+        Write-Ok 'Paquets découverts'
     }
 
     if (-not $NoNpm) {
@@ -176,6 +216,10 @@ try {
     Invoke-Native 'Cache des vues' { & $Php artisan view:cache }
 
     Invoke-Native 'Redémarrage du worker (queue:restart)' { & $Php artisan queue:restart }
+    if ($script:WorkerStopped) {
+        Start-Service -Name $QueueService
+        $script:WorkerStopped = $false
+    }
 
     # Le worker s'arrête au prochain tour de boucle, NSSM le relance. Un service
     # « Paused » veut dire que NSSM freine les relances : le worker plante au démarrage.
@@ -215,6 +259,10 @@ catch {
     Write-Host 'Le site RESTE EN MAINTENANCE.' -ForegroundColor Yellow
     Write-Host "Remettre en ligne si l'instance est cohérente :"
     Write-Host "  cd $AppDir ; & '$Php' artisan up"
+    if ($script:WorkerStopped) {
+        Write-Host "Le worker $QueueService a été arrêté par le script ; le relancer après remise en ligne :" -ForegroundColor Yellow
+        Write-Host "  Start-Service $QueueService"
+    }
     if ($script:Before) {
         Write-Host 'Revenir à la version précédente :'
         Write-Host "  git checkout $($script:Before)"
