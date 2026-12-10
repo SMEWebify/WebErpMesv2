@@ -33,7 +33,11 @@ use Illuminate\Support\Facades\Storage;
  */
 class CutDeclaration
 {
-    public const PROGRAM_EXTENSIONS = ['bvc', 'lxds'];
+    /**
+     * Un .bvc et un .lxds sont des archives ZIP : un programme renommé en .zip
+     * (envoi par e-mail, export) est reconnu par son contenu (zipFormat()).
+     */
+    public const PROGRAM_EXTENSIONS = ['bvc', 'lxds', 'zip'];
 
     /** Commandes dont les programmes sont proposés : en cours (1-3). */
     private const OPEN_ORDER_STATUSES = [1, 2, 3];
@@ -126,6 +130,9 @@ class CutDeclaration
     public function readPath(string $path, string $extension, string $name): array
     {
         $extension = mb_strtolower($extension);
+        if ($extension === 'zip') {
+            $extension = self::zipFormat($path) ?? 'zip';
+        }
 
         try {
             return match ($extension) {
@@ -135,6 +142,25 @@ class CutDeclaration
             };
         } catch (\RuntimeException $e) {
             throw new \DomainException(__('cut_declaration.unreadable', ['error' => $e->getMessage()]));
+        }
+    }
+
+    /** Format d'un programme livré en .zip : BySoft (JobInfo.xml) ou CypCut (Nest2D), sinon null. */
+    private static function zipFormat(string $path): ?string
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($path, \ZipArchive::RDONLY) !== true) {
+            return null;
+        }
+
+        try {
+            return match (true) {
+                $zip->locateName('JobInfo.xml') !== false               => 'bvc',
+                $zip->locateName('Nest2D/Parts/content.xml') !== false => 'lxds',
+                default                                                 => null,
+            };
+        } finally {
+            $zip->close();
         }
     }
 

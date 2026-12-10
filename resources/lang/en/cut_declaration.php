@@ -9,7 +9,7 @@ return [
     'source_title'   => 'Program cut',
     'from_order'     => 'Programs of the open orders',
     'no_program'     => 'No .bvc / .lxds program in the documents of the open orders.',
-    'upload'         => 'Upload a program (.bvc, .lxds)',
+    'upload'         => 'Upload a program (.bvc, .lxds, .zip)',
     'manual'         => 'No program: enter the cut',
     'reading'        => 'Reading the program…',
     'change_source'  => 'Change program',
@@ -83,7 +83,7 @@ return [
     'error'          => 'Error',
 
     'file_missing'   => 'File not found on the server.',
-    'unsupported'    => 'Unsupported format: .bvc (BySoft) or .lxds (CypCut).',
+    'unsupported'    => 'Unsupported format: .bvc (BySoft) or .lxds (CypCut), possibly renamed to .zip.',
     'unreadable'     => 'Unreadable program: :error',
     'no_nest'        => 'No nest in this program.',
     'already_declared' => 'This nest has already been declared (« :name », :date).',

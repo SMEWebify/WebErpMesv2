@@ -10,7 +10,7 @@ return [
     'source_title'   => 'Programme découpé',
     'from_order'     => 'Programmes des commandes en cours',
     'no_program'     => 'Aucun programme .bvc / .lxds dans la GED des commandes en cours.',
-    'upload'         => 'Déposer un programme (.bvc, .lxds)',
+    'upload'         => 'Déposer un programme (.bvc, .lxds, .zip)',
     'manual'         => 'Sans programme : saisir la découpe',
     'reading'        => 'Lecture du programme…',
     'change_source'  => 'Changer de programme',
@@ -89,7 +89,7 @@ return [
 
     // Refus
     'file_missing'   => 'Fichier introuvable sur le serveur.',
-    'unsupported'    => 'Format non pris en charge : .bvc (BySoft) ou .lxds (CypCut).',
+    'unsupported'    => 'Format non pris en charge : .bvc (BySoft) ou .lxds (CypCut), éventuellement renommé en .zip.',
     'unreadable'     => 'Programme illisible : :error',
     'no_nest'        => 'Aucune imbrication dans ce programme.',
     'already_declared' => 'Cette imbrication a déjà été déclarée (« :name », :date).',

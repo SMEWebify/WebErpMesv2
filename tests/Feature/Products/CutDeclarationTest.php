@@ -128,6 +128,31 @@ class CutDeclarationTest extends TestCase
         $this->assertSame(0, Nest::count(), 'lire un programme n\'écrit rien');
     }
 
+    public function test_a_bysoft_program_renamed_to_zip_is_read_by_its_content(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'bvc');
+        file_put_contents($path, BvcFixture::archive());
+        $upload = new UploadedFile($path, 'JOB.zip', 'application/zip', null, true);
+
+        $this->post(route('products.cuts.json.read'), ['file' => $upload], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonCount(2, 'nests');
+    }
+
+    public function test_a_zip_that_is_not_a_cutting_program_is_refused(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'zip');
+        $zip = new \ZipArchive();
+        $zip->open($path, \ZipArchive::OVERWRITE);
+        $zip->addFromString('notes.txt', 'rien');
+        $zip->close();
+        $upload = new UploadedFile($path, 'archive.zip', 'application/zip', null, true);
+
+        $this->post(route('products.cuts.json.read'), ['file' => $upload], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonPath('message', __('cut_declaration.unsupported'));
+    }
+
     public function test_a_standard_format_proposes_the_oldest_full_sheet_and_links_the_parts(): void
     {
         $prep = $this->prepare(['sheet_x' => 3000, 'sheet_y' => 1500, 'sheet_qty' => 1, 'parts' => [['reference' => 'P1', 'qty' => 2]]]);
