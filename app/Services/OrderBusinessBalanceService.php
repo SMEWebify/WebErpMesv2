@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 use App\Models\Planning\Task;
 use App\Models\Workflow\Orders;
@@ -11,6 +12,12 @@ class OrderBusinessBalanceService
 {
     // typ_move = 2 : stock allocation to a task (consumption)
     private const STOCK_MOVE_CONSUMPTION = 2;
+
+    // Nomenclature : `tasks.qty` = quantité de composant par exemplaire (même règle que QuoteMargin).
+    private const BOM_TYPES = [2, 3, 4, 5, 6, 8];
+
+    /** @var array<int, array{qty: float, units: float}> sa_id → qté du sous-ensemble, exemplaires par pièce de la ligne */
+    private array $subAssemblyUnits = [];
 
     /**
      * Toutes les tâches (ligne + sous-ensembles descendants) de la commande,
@@ -43,6 +50,7 @@ class OrderBusinessBalanceService
         $rootLineBySaId = empty($descendantIds)
             ? []
             : $tree->rootMapFor('order_lines_id', $descendantIds);
+        $this->subAssemblyUnits = $this->subAssemblyUnits($descendantIds);
 
         $query = Task::with([
             'service',
@@ -67,6 +75,76 @@ class OrderBusinessBalanceService
             $tasksByLine[$lineId]->push($task);
         }
         return $tasksByLine;
+    }
+
+    /**
+     * Pour chaque sous-ensemble : sa quantité propre et son nombre d'exemplaires
+     * par pièce de la ligne (produit des quantités jusqu'à la racine). Une requête.
+     *
+     * @param  array<int, int>  $saIds
+     * @return array<int, array{qty: float, units: float}>
+     */
+    private function subAssemblyUnits(array $saIds): array
+    {
+        if (empty($saIds)) {
+            return [];
+        }
+
+        $rows = DB::table('sub_assemblies')->whereIn('id', $saIds)
+            ->get(['id', 'sub_assembly_id', 'qty'])->keyBy('id');
+
+        $units = [];
+        $resolve = function (int $id, array $path = []) use (&$resolve, &$units, $rows): float {
+            if (isset($units[$id])) {
+                return $units[$id]['units'];
+            }
+            $row = $rows[$id] ?? null;
+            if ($row === null || isset($path[$id])) {
+                return 1.0; // boucle en base : on s'arrête là
+            }
+            $path[$id] = true;
+            $qty    = (float) $row->qty;
+            $parent = $row->sub_assembly_id ? (int) $row->sub_assembly_id : null;
+            $total  = $qty * ($parent !== null && isset($rows[$parent]) ? $resolve($parent, $path) : 1.0);
+            $units[$id] = ['qty' => $qty, 'units' => $total];
+
+            return $total;
+        };
+        foreach ($rows->keys() as $id) {
+            $resolve((int) $id);
+        }
+
+        return $units;
+    }
+
+    /**
+     * Quantités prévues d'une tâche pour toute la ligne, comme la marge du devis
+     * (QuoteMargin) :
+     *   - porteur = la ligne, ou le sous-ensemble de la tâche × ses exemplaires par pièce ;
+     *   - opération : sa quantité propre (`planned_qty`, part du porteur), sinon une par exemplaire ;
+     *   - nomenclature : `qty` par exemplaire (fraction de tôle, barres…).
+     * `Task::TotalCost()` ignore la quantité de nomenclature et, sous un
+     * sous-ensemble, retombe sur la quantité de la tâche : le bilan comptait une
+     * tôle entière par pièce.
+     *
+     * @return array{op_qty: float, cost_qty: float}
+     */
+    private function plannedQuantities(Task $task, float $lineQty): array
+    {
+        $carrierQty = $lineQty;
+        $units      = $lineQty;
+        if ($task->sub_assembly_id && isset($this->subAssemblyUnits[(int) $task->sub_assembly_id])) {
+            $sa         = $this->subAssemblyUnits[(int) $task->sub_assembly_id];
+            $carrierQty = $sa['qty'];
+            $units      = $lineQty * $sa['units'];
+        }
+
+        $opQty   = $units * $task->lineShare($carrierQty);
+        $costQty = in_array((int) $task->type, self::BOM_TYPES, true)
+            ? $units * (float) $task->qty
+            : $opQty;
+
+        return ['op_qty' => $opQty, 'cost_qty' => $costQty];
     }
 
     /**
@@ -98,9 +176,10 @@ class OrderBusinessBalanceService
                 $service = $task->service;
                 $svcName = $service ? $service->label : 'Service non défini';
 
-                $totalTime     = $task->TotalTime();
-                $totalCost     = $task->TotalCost();
-                $totalPrice    = $task->TotalPrice();
+                $planned       = $this->plannedQuantities($task, (float) $line->qty);
+                $totalTime     = round($planned['op_qty'] * (float) $task->unit_time + (float) $task->seting_time, 2);
+                $totalCost     = round($planned['cost_qty'] * (float) $task->unit_cost, 2);
+                $totalPrice    = round($planned['cost_qty'] * (float) $task->unit_price, 2);
                 $realizedHours = $task->getTotalLogTime();
                 $realizedCost  = $task->getTotalRealizedCost();
 
