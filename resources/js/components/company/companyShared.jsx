@@ -22,6 +22,11 @@ export async function apiFetch(url, body) {
     return json;
 }
 
+/** Tri proposé pour une nouvelle ligne : le plus grand tri existant + 1. */
+export function nextOrdre(rows) {
+    return (rows ?? []).reduce((max, r) => Math.max(max, Number(r.ordre) || 0), 0) + 1;
+}
+
 // ---------------------------------------------------------------------------
 // Document-type badge config
 // ---------------------------------------------------------------------------

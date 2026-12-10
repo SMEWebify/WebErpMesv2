@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { apiFetch, DOC_TYPES, DocBadge, Modal } from './company/companyShared';
+import { apiFetch, DOC_TYPES, DocBadge, Modal, nextOrdre } from './company/companyShared';
 import GuideHelp from './GuideHelp';
 
 // ---------------------------------------------------------------------------
@@ -321,8 +321,10 @@ export default function CompanyAddresses({
                         <h3 className="card-title">{trans.new_address}<GuideHelp guide="vente-complete" section="creer-le-prospect" /></h3>
                     </div>
                     <div className="card-body">
+                        {/* key : formulaire vidé après chaque création, tri suivant proposé */}
                         <AddressForm
-                            initial={{}}
+                            key={`create-${addresses.length}`}
+                            initial={{ ordre: nextOrdre(addresses) }}
                             onSubmit={handleCreate}
                             saving={creating}
                             errors={createErrors}
