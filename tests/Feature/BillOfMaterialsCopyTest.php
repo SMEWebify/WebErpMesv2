@@ -141,4 +141,31 @@ class BillOfMaterialsCopyTest extends TestCase
         $this->assertFullBom('order_lines_id', $orderLine->id);
         $this->assertFullBom('quote_lines_id', $line->id);
     }
+
+    public function test_sub_assembly_files_follow_the_copy_and_stay_on_the_source(): void
+    {
+        $line = QuoteLines::factory()->create();
+        $this->buildBom('quote_lines_id', $line->id);
+        $root  = SubAssembly::where('quote_lines_id', $line->id)->sole();
+        $child = SubAssembly::where('sub_assembly_id', $root->id)->sole();
+
+        $svg = \App\Models\File::create(['name' => 'part4.svg', 'original_file_name' => 'part4.svg', 'type' => 'image/svg+xml', 'size' => 100, 'kind' => 'vector', 'extension' => 'svg']);
+        $pdf = \App\Models\File::create(['name' => 'plan.pdf', 'original_file_name' => 'plan.pdf', 'type' => 'application/pdf', 'size' => 100, 'kind' => 'doc', 'extension' => 'pdf']);
+        $root->files()->attach($svg->id, ['role' => 'vectoriel', 'is_primary' => true]);
+        $child->files()->attach($pdf->id, ['role' => 'plan', 'is_primary' => false]);
+
+        $orderLine = OrderLines::factory()->create();
+        app(BillOfMaterialsCopier::class)->copy('quote_lines_id', $line->id, 'order_lines_id', $orderLine->id, '6');
+
+        $newRoot  = SubAssembly::where('order_lines_id', $orderLine->id)->sole();
+        $newChild = SubAssembly::where('sub_assembly_id', $newRoot->id)->sole();
+
+        $copied = $newRoot->files()->sole();
+        $this->assertSame($svg->id, $copied->id);
+        $this->assertSame('vectoriel', $copied->pivot->role);
+        $this->assertTrue((bool) $copied->pivot->is_primary);
+        $this->assertSame([$pdf->id], $newChild->files()->pluck('files.id')->all());
+
+        $this->assertSame(1, $root->files()->count(), 'le sous-ensemble du devis garde son fichier');
+    }
 }

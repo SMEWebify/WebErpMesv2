@@ -6,6 +6,7 @@ use App\Models\Planning\SubAssembly;
 use App\Models\Planning\SubAssemblyDetail;
 use App\Models\Planning\Task;
 use App\Models\Planning\TaskDependency;
+use App\Services\Files\FileStorageService;
 
 /**
  * Copie la gamme et la nomenclature d'un porteur (ligne de devis, ligne de
@@ -177,6 +178,14 @@ class BillOfMaterialsCopier
             $newDetail = $detail->replicate();
             $newDetail->sub_assemblies_id = $newSub->id;
             $newDetail->save();
+        }
+
+        // Fichiers de la GED (plan, DXF / SVG…) : la copie est rattachée aux mêmes
+        // fichiers, comme les lignes à la conversion. Sans cela, convertir un devis
+        // en commande laissait les sous-ensembles de la commande sans document.
+        $storage = app(FileStorageService::class);
+        foreach ($sub->files()->get() as $file) {
+            $storage->attach($file, $newSub, $file->pivot->role, (bool) $file->pivot->is_primary);
         }
 
         $count = 0;
