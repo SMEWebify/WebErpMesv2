@@ -293,7 +293,8 @@ class ProformaController extends Controller
                 $quote->comment,
                 1,
                 $quote->id,
-                null
+                null,
+                internalComment: $quote->internal_comment,
             );
 
             // La commande générée porte la partie technique (détail, gamme,
@@ -408,7 +409,7 @@ class ProformaController extends Controller
         ]);
 
         $proforma->update($request->only([
-            'label', 'due_date', 'incoterm', 'comment',
+            'label', 'due_date', 'incoterm', 'comment', 'internal_comment',
             'companies_id', 'companies_addresses_id', 'companies_contacts_id', 'customer_reference',
         ]));
 

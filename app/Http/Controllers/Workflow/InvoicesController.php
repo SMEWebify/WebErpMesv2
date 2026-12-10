@@ -1006,6 +1006,10 @@ class InvoicesController extends Controller
         }
         $Invoice->incoterm               = $request->incoterm;
         $Invoice->comment                = $request->comment;
+        // Jamais imprimée : modifiable même facture émise. Absente = inchangée.
+        if ($request->has('internal_comment')) {
+            $Invoice->internal_comment   = $request->internal_comment;
+        }
         if (! $partyLocked) {
             $Invoice->companies_id           = $request->companies_id;
             $Invoice->companies_addresses_id = $request->companies_addresses_id;

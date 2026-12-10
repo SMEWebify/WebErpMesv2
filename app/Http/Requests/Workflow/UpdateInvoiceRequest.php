@@ -29,6 +29,7 @@ class UpdateInvoiceRequest extends FormRequest
             'companies_addresses_id' => 'nullable|exists:companies_addresses,id',
             'companies_contacts_id'  => 'nullable|exists:companies_contacts,id',
             'customer_reference'     => 'nullable|string|max:255',
+            'internal_comment'       => 'nullable|string',
         ];
     }
 }

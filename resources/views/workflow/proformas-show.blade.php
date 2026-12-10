@@ -95,7 +95,9 @@
                   </div>
                 </div>
                 <div class="row">
-                  <x-FormTextareaComment comment="{{ $Proforma->comment }}" />
+                  <x-FormTextareaComment label="{{ __('general_content.external_comment_trans_key') }}" comment="{{ $Proforma->comment }}" />
+                  {{-- Jamais imprimé (aucune vue print/ ne le lit). --}}
+                  <x-FormTextareaComment label="{{ __('general_content.internal_comment_trans_key') }}" name="internal_comment" comment="{{ $Proforma->internal_comment }}" />
                 </div>
                 <x-slot name="footerSlot">
                   <x-adminlte-button class="rounded-0" type="submit" label="Mettre à jour" theme="info" icon="fas fa-lg fa-save"/>

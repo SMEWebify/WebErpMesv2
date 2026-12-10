@@ -34,6 +34,7 @@ class UpdateQuoteRequest extends FormRequest
             'accounting_payment_methods_id' => 'required|exists:accounting_payment_methods,id',
             'accounting_deliveries_id' => 'required|exists:accounting_deliveries,id',
             'comment' => 'nullable|string',
+            'internal_comment' => 'nullable|string',
             // Revue et demande de changement : onglet « Revue » (QuotesController::updateReview).
             // Absent du formulaire tant que le référentiel est vide : ne rien écraser.
             'affair_category_id' => 'sometimes|nullable|integer|exists:affair_categories,id',

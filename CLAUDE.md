@@ -864,6 +864,20 @@ le vrai client est choisi à l'instanciation (« Nouveau devis » → « Partir 
   nomenclature est recopiée sur toute sa profondeur (les niveaux inférieurs ne portent que
   `sub_assembly_id`).
 
+## Commentaire interne des documents
+
+`internal_comment` (texte nullable, activitylog) sur `quotes`, `orders`, `deliverys`, `invoices`
+(proformas comprises) et `purchases`, à côté de `comment` qui, lui, est **imprimé** (libellé
+« Commentaire externe » sur les fiches). **Aucune vue `print/` ne le lit** : rendu des PDF inchangé.
+- Fiche : champ sous le commentaire externe ; absent de la requête = inchangé. Facture émise :
+  modifiable (rien ne part dans le PDF ni le Factur-X).
+- Conversion devis → commande et proforma → commande : repris (`OrderService::createOrder(..., internalComment:)`).
+- API : `internal_comment` en écriture sur `POST / PUT /api/quote` (absent = inchangé, `null` = effacé,
+  Nest4Quote peut l'envoyer), en lecture dans `QuoteResource` / `OrderResource`. BL et factures
+  de l'API ne renvoient aucun commentaire.
+- Non fait : réceptions, demandes de prix, factures d'achat.
+- Tests : `tests/Feature/DocumentInternalCommentTest.php`.
+
 ## Indices et variantes de devis
 
 `quotes.parent_quote_id` (référent), `revision`, `variant_label`, nullable. Famille **à plat** :

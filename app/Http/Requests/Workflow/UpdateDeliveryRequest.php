@@ -27,6 +27,7 @@ class UpdateDeliveryRequest extends FormRequest
             'label'                  => 'required',
             'tracking_number'        => 'nullable|string',
             'comment'                => 'nullable|string',
+            'internal_comment'       => 'nullable|string',
             'customer_reference'     => 'nullable|string|max:255',
             'companies_id'           => 'nullable|integer|exists:companies,id',
             'companies_addresses_id' => 'nullable|integer|exists:companies_addresses,id',

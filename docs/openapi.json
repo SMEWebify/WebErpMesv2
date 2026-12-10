@@ -5095,6 +5095,12 @@
                             "null"
                         ]
                     },
+                    "internal_comment": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "created_at": {
                         "type": [
                             "string",
@@ -5131,6 +5137,7 @@
                     "validity_date",
                     "statu",
                     "comment",
+                    "internal_comment",
                     "created_at",
                     "updated_at",
                     "order_lines"
@@ -5804,6 +5811,12 @@
                             "null"
                         ]
                     },
+                    "internal_comment": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "created_at": {
                         "type": [
                             "string",
@@ -5842,6 +5855,7 @@
                     "validity_date",
                     "statu",
                     "comment",
+                    "internal_comment",
                     "created_at",
                     "updated_at",
                     "quote_lines"
@@ -6734,6 +6748,12 @@
                         ]
                     },
                     "comment": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "internal_comment": {
                         "type": [
                             "string",
                             "null"

@@ -35,6 +35,7 @@ class Purchases extends Model
                             'statu',  
                             'user_id',
                             'comment',
+                            'internal_comment',
                             'csv_file_name',
                             // Rattachement à l'affaire hors tâche (PurchaseAffairLink)
                             'opportunities_id',
@@ -307,6 +308,7 @@ class Purchases extends Model
                                                 'statu',  
                                                 'user_id',
                                                 'comment',
+                                                'internal_comment',
                                                 'csv_file_name',]);
         // Chain fluent methods for configuration options
     }

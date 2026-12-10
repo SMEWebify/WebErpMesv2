@@ -33,6 +33,8 @@ class UpsertQuoteRequest extends FormRequest
             // (motif de perte, signature, conversion en commande).
             'statu'                              => 'nullable|integer|in:1,2',
             'comment'                            => 'nullable|string',
+            // Note interne, jamais imprimée ; absente = inchangée (comme `comment`).
+            'internal_comment'                   => 'nullable|string',
             'opportunities_id'                   => 'nullable|exists:opportunities,id',
 
             // Référence du devis chez le logiciel appelant : un nouvel envoi du même couple

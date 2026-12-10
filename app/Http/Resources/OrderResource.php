@@ -39,6 +39,7 @@ class OrderResource extends JsonResource
             'validity_date' => $this->validity_date,
             'statu' => $this->statu,
             'comment' => $this->comment,
+            'internal_comment' => $this->internal_comment,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
             'order_lines' => OrderLinesResource::collection($this->OrderLines),

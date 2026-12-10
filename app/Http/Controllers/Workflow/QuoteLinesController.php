@@ -973,7 +973,8 @@ class QuoteLinesController extends Controller
                 $quote->comment,
                 1,
                 $quote->id,
-                null
+                null,
+                internalComment: $quote->internal_comment,
             );
 
             // Tracé dans la même transaction que la commande qu'il autorise.

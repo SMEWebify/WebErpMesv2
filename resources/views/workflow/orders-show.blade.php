@@ -262,7 +262,9 @@ if (!$orderHasInvoicedLines) {
                   </div>
                 </div>
                 <div class="row">
-                  <x-FormTextareaComment  comment="{{ $Order->comment }}" />
+                  <x-FormTextareaComment label="{{ __('general_content.external_comment_trans_key') }}" comment="{{ $Order->comment }}" />
+                  {{-- Jamais imprimé (aucune vue print/ ne le lit). --}}
+                  <x-FormTextareaComment label="{{ __('general_content.internal_comment_trans_key') }}" name="internal_comment" comment="{{ $Order->internal_comment }}" />
                 </div>
                 <x-slot name="footerSlot">
                   <x-adminlte-button class="rounded-0" type="submit" label="{{ __('general_content.update_trans_key') }}" theme="info" icon="fas fa-lg fa-save"/>

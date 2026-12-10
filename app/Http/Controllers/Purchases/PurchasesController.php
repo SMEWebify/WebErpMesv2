@@ -618,6 +618,9 @@ class PurchasesController extends Controller
         $Purchases->companies_contacts_id=$request->companies_contacts_id;
         $Purchases->companies_addresses_id=$request->companies_addresses_id;
         $Purchases->comment=$request->comment;
+        if ($request->has('internal_comment')) {
+            $Purchases->internal_comment = $request->internal_comment;
+        }
         // Absent du formulaire (ancienne page en cache) = inchangé ; vide = plus rattaché
         if ($request->has('affair_link')) {
             $Purchases->fill(app(PurchaseAffairLink::class)->attributes($request->input('affair_link')));

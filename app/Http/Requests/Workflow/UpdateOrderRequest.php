@@ -34,6 +34,7 @@ class UpdateOrderRequest extends FormRequest
             'accounting_payment_methods_id' => 'required_if:type,1|nullable|exists:accounting_payment_methods,id',
             'accounting_deliveries_id' => 'required_if:type,1|nullable|exists:accounting_deliveries,id',
             'comment' => 'nullable|string',
+            'internal_comment' => 'nullable|string',
             // Revue de contrat et demande de changement : onglet dédié
             // (OrderContractReviewController), jamais par ce formulaire.
             // Absent du formulaire tant que le référentiel est vide : ne rien écraser.

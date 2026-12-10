@@ -36,6 +36,7 @@ class Deliverys extends Model
                             'statu',  
                             'user_id',
                             'comment',
+                            'internal_comment',
                             'order_id',
                             'purchases_id',
                             'tracking_number',
@@ -178,6 +179,7 @@ class Deliverys extends Model
                                                 'statu',  
                                                 'user_id',
                                                 'comment',
+                                                'internal_comment',
                                                 'order_id',
                                                 'purchases_id',
                                                 'tracking_number',]);

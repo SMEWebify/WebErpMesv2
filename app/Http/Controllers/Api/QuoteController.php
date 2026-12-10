@@ -119,7 +119,7 @@ class QuoteController extends Controller
                     'companies_id', 'companies_contacts_id', 'companies_addresses_id',
                     'validity_date', 'statu', 'opportunities_id',
                     'accounting_payment_conditions_id', 'accounting_payment_methods_id',
-                    'accounting_deliveries_id', 'comment',
+                    'accounting_deliveries_id', 'comment', 'internal_comment',
                 ]);
 
                 if (empty($data['code'])) {
@@ -253,7 +253,7 @@ class QuoteController extends Controller
                     'companies_id', 'companies_contacts_id', 'companies_addresses_id',
                     'validity_date', 'statu', 'opportunities_id',
                     'accounting_payment_conditions_id', 'accounting_payment_methods_id',
-                    'accounting_deliveries_id', 'comment',
+                    'accounting_deliveries_id', 'comment', 'internal_comment',
                 ]));
 
                 if ($request->filled('external_id') && $quote->external_id === null) {

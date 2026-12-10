@@ -483,6 +483,10 @@ class DeliverysController extends Controller
         $Delivery->purchases_id           = $request->purchases_id;
         $Delivery->tracking_number        = $request->tracking_number;
         $Delivery->comment                = $request->comment;
+        // Absent du formulaire (ancienne page en cache) = inchangé.
+        if ($request->has('internal_comment')) {
+            $Delivery->internal_comment   = $request->internal_comment;
+        }
         $Delivery->customer_reference     = $request->customer_reference;
         if (! $partyLocked) {
             $Delivery->companies_id           = $request->companies_id;

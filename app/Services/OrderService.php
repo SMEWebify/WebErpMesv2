@@ -34,6 +34,7 @@ class OrderService
      * @param string $comment
      * @param string $type
      * @param int|null $affairCategoryId catégorie d'affaire ; null = celle du devis s'il y en a un
+     * @param string|null $internalComment commentaire interne (jamais imprimé), repris du devis
      * @return Orders
      */
     public function createOrder(
@@ -53,7 +54,8 @@ class OrderService
         $type,
         $quotes_id,
         $filename,
-        $affairCategoryId = null
+        $affairCategoryId = null,
+        $internalComment = null
     ) {
         try {
             $OrdersCreated = Orders::create([
@@ -71,6 +73,7 @@ class OrderService
                 'accounting_payment_methods_id' => $paymentMethodId,
                 'accounting_deliveries_id' => $deliveryId,
                 'comment' => $comment,
+                'internal_comment' => $internalComment,
                 'type' => $type,
                 'quotes_id' => $quotes_id,
                 'csv_file_name' => $filename,

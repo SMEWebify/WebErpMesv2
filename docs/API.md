@@ -269,7 +269,8 @@ externe.
 | `validity_date` | date | non | Date de validité |
 | `statu` | entier | non | 1 ouvert ou 2 envoyé. Gagner, perdre ou clore un devis se fait dans l'ERP (motif de perte, signature, conversion en commande) : toute autre valeur est refusée (`422`) |
 | `opportunities_id` | entier | non | Opportunité existante à laquelle rattacher le devis |
-| `comment` | texte | non | Commentaire |
+| `comment` | texte | non | Commentaire externe, imprimé sur le PDF du devis |
+| `internal_comment` | texte | non | Commentaire interne, jamais imprimé (repris par la commande à la conversion). Absent : inchangé ; `null` : effacé |
 | `lines` | tableau | non | Lignes du devis, voir ci-dessous. Absent : devis sans ligne |
 | `replace_lines` | booléen | non | Nécessaire pour envoyer `"lines": []` (vider le devis) ; sans lui, une liste vide est refusée (`422`) |
 
@@ -459,6 +460,7 @@ Réponse `201` (extrait) :
     "validity_date": "2026-12-31",
     "statu": 1,
     "comment": null,
+    "internal_comment": null,
     "created_at": "2026-11-27T09:00:00.000000Z",
     "updated_at": "2026-11-27T09:00:00.000000Z",
     "quote_lines": [
@@ -1367,7 +1369,7 @@ peut pas recevoir d'appel de l'ERP : c'est lui qui vient relire, à intervalles 
 Chaque route exige aussi le droit métier de l'utilisateur du jeton (devis, commandes, BL,
 factures, articles, sociétés, stock…), même pour un jeton créé avant les capacités.
 
-Ne sont **jamais** renvoyés : les commentaires internes des BL et des factures, le coût moyen du
+Ne sont **jamais** renvoyés : les commentaires (externe et interne) des BL et des factures, le coût moyen du
 stock, les écritures comptables.
 
 ### Pagination et synchronisation
