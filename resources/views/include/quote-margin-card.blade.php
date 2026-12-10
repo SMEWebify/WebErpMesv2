@@ -24,14 +24,14 @@
         <td class="text-end fw-bold {{ $marginClass }}">{{ $marginMoney($Margin['margin']) }}</td>
       </tr>
       <tr>
-        <td>{{ __('quote_margin.margin_rate') }}</td>
+        <td>{{ __('quote_margin.margin_rate') }} <x-guide-help guide="marge-cout-prix-vente" section="deux-pourcentages" /></td>
         <td class="text-end fw-bold {{ $marginClass }}"
             @if($Margin['below_threshold']) title="{{ __('quote_margin.below_threshold', ['threshold' => $Margin['threshold']]) }}" @endif>
           @if($Margin['below_threshold'])<i class="fas fa-exclamation-triangle me-1"></i>@endif{{ $marginPct($Margin['margin_rate']) }}
         </td>
       </tr>
       <tr>
-        <td>{{ __('quote_margin.markup_rate') }}</td>
+        <td>{{ __('quote_margin.markup_rate') }} <x-guide-help guide="marge-cout-prix-vente" section="deux-pourcentages" /></td>
         <td class="text-end">{{ $marginPct($Margin['markup_rate']) }}</td>
       </tr>
     </table>

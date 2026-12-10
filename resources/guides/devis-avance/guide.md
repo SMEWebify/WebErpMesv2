@@ -195,8 +195,8 @@ sur « + » pour la déplier).
 ![Carte Marge interne](img/08-marge-carte.png)
 
 La carte donne le coût de revient, le prix de vente HT, la marge en euros, la marge sur
-le coût et la marge sur le prix de vente. Pour fixer d'un coup tous les prix à partir
-des coûts :
+le coût et la marge sur le prix de vente (différence expliquée dans le guide « Marge sur
+le coût ou sur le prix de vente »). Pour fixer d'un coup tous les prix à partir des coûts :
 
 1. Saisissez le **taux de marge sur le coût** (30 = prix de vente égal au coût + 30 %).
 2. Cliquez sur « Recalculer les prix », puis confirmez.

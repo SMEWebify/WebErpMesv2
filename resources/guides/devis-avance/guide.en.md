@@ -198,7 +198,8 @@ expand it).
 ![Margin (internal) card](img/08-marge-carte.png)
 
 The card gives the cost price, the selling price excl. VAT, the margin in euros, the
-margin on cost and the margin on selling price. To set all prices at once from the costs:
+margin on cost and the margin on selling price (the difference is explained in the
+"Margin on cost or on selling price" guide). To set all prices at once from the costs:
 
 1. Enter the **margin rate on cost** (30 = selling price equal to cost + 30%).
 2. Click "Recalculate prices", then confirm.
