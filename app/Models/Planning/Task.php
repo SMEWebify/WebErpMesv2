@@ -652,10 +652,30 @@ class Task extends Model
      *
      * @param iterable<object{type:int|string,timestamp:mixed,user_id?:mixed,methods_ressources_id?:mixed}> $activities
      */
-    public static function workedSecondsFrom(iterable $activities): int
+    public static function workedSecondsFrom(iterable $activities, ?Carbon $now = null): int
     {
         $worked = 0;
-        $open   = [];   // couple « opérateur|ressource » => début de la session ouverte
+        foreach (self::sessionsFrom($activities, $now) as $session) {
+            // Carbon 3 : écart signé, $debut->diffInSeconds($fin) est positif.
+            $worked += (int) max(0, $session['start']->diffInSeconds($session['end']));
+        }
+
+        return $worked;
+    }
+
+    /**
+     * Sessions de travail (début, fin) issues de l'appariement décrit sur
+     * workedSecondsFrom(), qui n'en fait que la somme. `key` = « opérateur|ressource »,
+     * `open` = session jamais refermée, comptée jusqu'à $now (maintenant par défaut).
+     * Sert aussi à placer un temps ajouté à la main sans chevaucher les pointages
+     * de l'opérateur (ManualTimeEntry).
+     *
+     * @return list<array{key:string, start:Carbon, end:Carbon, open:bool}>
+     */
+    public static function sessionsFrom(iterable $activities, ?Carbon $now = null): array
+    {
+        $sessions = [];
+        $open     = [];   // couple « opérateur|ressource » => début de la session ouverte
 
         foreach ($activities as $activity) {
             $ts  = Carbon::parse($activity->timestamp);
@@ -674,33 +694,32 @@ class Task extends Model
                 // Tâche terminée : plus aucune session ne peut rester ouverte,
                 // quel que soit l'opérateur qui déclare la fin (souvent le bureau,
                 // via closeTasks() ou le tableau GTD, qui n'a rien pointé).
-                foreach ($open as $openAt) {
-                    $worked += (int) max(0, $openAt->diffInSeconds($ts));
+                foreach ($open as $openKey => $openAt) {
+                    $sessions[] = ['key' => (string) $openKey, 'start' => $openAt, 'end' => $ts, 'open' => false];
                 }
                 $open = [];
                 continue;
             }
 
             // FIN de session (END) : referme la session du même couple ; à défaut (FIN orpheline),
-            // la session ouverte la plus ancienne. Carbon 3 : écart signé,
-            // $debut->diffInSeconds($fin) est positif.
+            // la session ouverte la plus ancienne.
             if (isset($open[$key])) {
-                $worked += (int) max(0, $open[$key]->diffInSeconds($ts));
+                $sessions[] = ['key' => $key, 'start' => $open[$key], 'end' => $ts, 'open' => false];
                 unset($open[$key]);
             } elseif (! empty($open)) {
                 $oldest = array_key_first($open);
-                $worked += (int) max(0, $open[$oldest]->diffInSeconds($ts));
+                $sessions[] = ['key' => (string) $oldest, 'start' => $open[$oldest], 'end' => $ts, 'open' => false];
                 unset($open[$oldest]);
             }
         }
 
         // Sessions jamais refermées (tâche en cours) : comptées jusqu'à maintenant.
-        $now = Carbon::now();
-        foreach ($open as $openAt) {
-            $worked += (int) max(0, $openAt->diffInSeconds($now));
+        $now ??= Carbon::now();
+        foreach ($open as $openKey => $openAt) {
+            $sessions[] = ['key' => (string) $openKey, 'start' => $openAt, 'end' => $now, 'open' => true];
         }
 
-        return $worked;
+        return $sessions;
     }
 
     /**

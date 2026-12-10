@@ -1575,6 +1575,22 @@ temps ; accueil sans heures ni TRS. Pour ne pas presser l'opérateur : **le poin
 - Hors périmètre : fiche suiveuse, lignes atelier (`TaskLines`), Kanban, écran de scan.
 - Tests : `tests/Feature/Production/ProductionTimesVisibilityTest.php`.
 
+## Temps ajouté après coup (« Ajouter du temps », écran tâche)
+
+Bouton sous Play / Pause / Fin (opérations productives, bureau et atelier) : +15 min, +30 min,
++1 h, +2 h ou durée libre (≤ 720 min), pour l'utilisateur connecté. Route
+`production.task.statu.api.add_time`, `App\Services\Production\ManualTimeEntry`.
+- **Vraie paire START → END datée dans le passé**, `task_activities.source = manual_add`
+  (colonne additive, null = pointage en direct) : temps passé, TRS, export paie, rapports, coût
+  réel la comptent sans changement. Statut de la tâche non touché.
+- **Placement** : fin = maintenant, sinon une seconde avant la session de l'opérateur qu'il
+  chevaucherait (toutes ses tâches pointées depuis 8 jours, `Task::sessionsFrom()`), jamais plus
+  de 24 h en arrière ; session restée ouverte → refus qui la nomme. Refus aussi si la paire
+  n'ajouterait pas exactement la durée à la tâche (FIN de tâche ou FIN orpheline dans le créneau).
+- BPF : même refus que Play. Pas de saisie pour autrui ni de correction (à faire : grille de
+  retour de fiche suiveuse, saisie bureau).
+- Tests : `tests/Feature/Production/ManualTimeEntryTest.php`.
+
 ## Pointage par scan (ERP / MES Nest2Prod)
 
 Contrat commun dans `docs/pointage-scan.md` (codes `N2P:{of}*{ligne}*{op}*{seq}` et `N2P-B:{badge}`,

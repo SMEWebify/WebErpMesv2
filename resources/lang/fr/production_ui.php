@@ -174,4 +174,8 @@ return [
     'add_drawer_title' => 'Ajouter — :label',
     'production_sheet' => 'Fiche suiveuse',
     'full_screen' => 'Plein écran',
+    'add_time' => 'Ajouter du temps',
+    'add_time_help' => 'Temps oublié : placé juste avant maintenant, sans chevaucher vos autres pointages.',
+    'add_time_other' => 'Autre (min)',
+    'add_time_submit' => 'Ajouter',
 ];

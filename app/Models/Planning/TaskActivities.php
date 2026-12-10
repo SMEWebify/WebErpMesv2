@@ -19,8 +19,12 @@ class TaskActivities extends Model
     public const TYPE_DECLARE_BAD = 5;
     public const TYPE_COMMENT = 6;
 
+    /** Temps ajouté après coup depuis l'écran tâche (« + du temps »), null = pointage en direct. */
+    public const SOURCE_MANUAL_ADD = 'manual_add';
+
     // Fillable attributes for mass assignment
-    protected $fillable= ['task_id', 
+    protected $fillable= ['task_id',
+                            'source',
                             'methods_ressources_id',
                             'user_id',
                             'type',

@@ -1155,7 +1155,8 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/Task/Statu/Api/{id}',              'App\Http\Controllers\Api\TaskStatuController@show')->name('production.task.statu.api.show');
         Route::post('/Task/Statu/Api/{id}/start',        'App\Http\Controllers\Api\TaskStatuController@start')->name('production.task.statu.api.start');
         Route::post('/Task/Statu/Api/{id}/pause',        'App\Http\Controllers\Api\TaskStatuController@pause')->name('production.task.statu.api.pause');
-        Route::post('/Task/Statu/Api/{id}/finish',       'App\Http\Controllers\Api\TaskStatuController@finish')->name('production.task.statu.api.finish');
+        Route::post('/Task/Statu/Api/{id}/add-time',     'App\Http\Controllers\Api\TaskStatuController@addTime')->name('production.task.statu.api.add_time');
+        Route::post('/Task/Statu/Api/{id}/finish',      'App\Http\Controllers\Api\TaskStatuController@finish')->name('production.task.statu.api.finish');
         Route::post('/Task/Statu/Api/{id}/good-qty',     'App\Http\Controllers\Api\TaskStatuController@goodQty')->name('production.task.statu.api.good_qty');
         Route::post('/Task/Statu/Api/{id}/good-qty-stock','App\Http\Controllers\Api\TaskStatuController@goodQtyStock')->name('production.task.statu.api.good_qty_stock');
         Route::post('/Task/Statu/Api/{id}/bad-qty',      'App\Http\Controllers\Api\TaskStatuController@badQty')->name('production.task.statu.api.bad_qty');

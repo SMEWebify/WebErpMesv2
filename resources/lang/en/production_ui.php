@@ -174,4 +174,8 @@ return [
     'add_drawer_title' => 'Add — :label',
     'production_sheet' => 'Production sheet',
     'full_screen' => 'Full screen',
+    'add_time' => 'Add time',
+    'add_time_help' => 'Forgotten time: placed just before now, without overlapping your other time entries.',
+    'add_time_other' => 'Other (min)',
+    'add_time_submit' => 'Add',
 ];

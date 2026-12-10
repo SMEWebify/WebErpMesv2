@@ -174,4 +174,8 @@ return [
     'add_drawer_title' => 'Hinzufügen — :label',
     'production_sheet' => 'Laufkarte',
     'full_screen' => 'Vollbild',
+    'add_time' => 'Zeit hinzufügen',
+    'add_time_help' => 'Vergessene Zeit: direkt vor jetzt eingetragen, ohne Überschneidung mit Ihren anderen Buchungen.',
+    'add_time_other' => 'Andere (Min.)',
+    'add_time_submit' => 'Hinzufügen',
 ];

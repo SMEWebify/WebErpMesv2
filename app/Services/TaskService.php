@@ -72,6 +72,7 @@ class TaskService
         string $comment = '',
         ?int $userIdOverride = null,
         ?Carbon $timestampOverride = null,
+        ?string $source = null,
     ) {
         $userId = $userIdOverride ?? Auth::id();
 
@@ -106,6 +107,7 @@ class TaskService
             'good_qt'=> $goodQty,
             'bad_qt'=> $addBadQt,
             'comment' => $comment,
+            'source' => $source,
         ]);
 
         broadcast(new TaskActivityTriggered($taskActivity));
@@ -119,7 +121,7 @@ class TaskService
      * Requête directe sur le pivot : recordTaskActivity est appelée en boucle
      * (fermeture d'une ligne de commande), on évite d'hydrater les relations.
      */
-    private function resolveResourceId($taskId): ?int
+    public function resolveResourceId($taskId): ?int
     {
         $rows = DB::table('task_resources')
             ->where('task_id', $taskId)

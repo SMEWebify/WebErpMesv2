@@ -432,7 +432,103 @@ function RunControls({ task, apiBase, onReload, trans, purchasesRequestUrl, stac
                 {btn(canPause, 'pause', 'fas fa-pause', t('pause_trans_key'), 'pause')}
                 {btn(canFinish, 'stop', 'fas fa-stop', t('end_trans_key'), 'finish')}
             </div>
+            {!releaseBlocked && <AddTime task={task} apiBase={apiBase} onReload={onReload} />}
         </>
+    );
+}
+
+// ---------------------------------------------------------------------------
+// AddTime — « + du temps » : durée oubliée, placée par le serveur juste avant
+// maintenant sans chevaucher les autres pointages (ManualTimeEntry).
+// ---------------------------------------------------------------------------
+const ADD_TIME_PRESETS = [15, 30, 60, 120];
+
+function formatMinutes(minutes) {
+    if (minutes < 60) return `${minutes} min`;
+    const rest = minutes % 60;
+    return rest === 0 ? `${minutes / 60} h` : `${Math.floor(minutes / 60)} h ${String(rest).padStart(2, '0')}`;
+}
+
+function AddTime({ task, apiBase, onReload }) {
+    const [open, setOpen] = useState(false);
+    const [other, setOther] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [result, setResult] = useState(null); // { ok: bool, text: string }
+
+    async function add(minutes) {
+        if (!minutes || minutes < 1) return;
+        setBusy(true);
+        setResult(null);
+        try {
+            const res = await apiFetch(`${apiBase}/${task.id}/add-time`, 'POST', { minutes });
+            setResult({ ok: true, text: res.message });
+            setOpen(false);
+            setOther('');
+            onReload();
+        } catch (e) {
+            setResult({ ok: false, text: e?.message ?? String(e) });
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <div className="mt-2">
+            {result && (
+                <div className={`ts-alert ${result.ok ? 'ts-alert--ok' : 'ts-alert--warn'} mb-2`} role="status">
+                    {result.text}
+                </div>
+            )}
+            <button
+                type="button"
+                className="ts-btn ts-btn--sm w-100"
+                aria-expanded={open}
+                onClick={() => { setOpen(!open); setResult(null); }}
+            >
+                <i className="fas fa-clock me-1" />
+                {L.add_time ?? 'Ajouter du temps'}
+            </button>
+            {open && (
+                <div className="mt-2">
+                    <div className="small text-body-secondary mb-2">
+                        {L.add_time_help ?? 'Temps oublié : placé juste avant maintenant, sans chevaucher vos autres pointages.'}
+                    </div>
+                    <div className="ts-quick mb-2">
+                        {ADD_TIME_PRESETS.map((m) => (
+                            <button
+                                key={m}
+                                type="button"
+                                className="ts-quick__btn ts-quick__btn--ok"
+                                disabled={busy}
+                                onClick={() => add(m)}
+                            >
+                                +{formatMinutes(m)}
+                            </button>
+                        ))}
+                    </div>
+                    <form
+                        className="d-flex gap-2"
+                        onSubmit={(e) => { e.preventDefault(); add(parseInt(other, 10)); }}
+                    >
+                        <input
+                            type="number"
+                            className="form-control"
+                            min={1}
+                            max={720}
+                            step={1}
+                            inputMode="numeric"
+                            placeholder={L.add_time_other ?? 'Autre (min)'}
+                            aria-label={L.add_time_other ?? 'Autre (min)'}
+                            value={other}
+                            onChange={(e) => setOther(e.target.value)}
+                        />
+                        <button type="submit" className="ts-btn ts-btn--primary" disabled={busy || !(parseInt(other, 10) > 0)}>
+                            {L.add_time_submit ?? 'Ajouter'}
+                        </button>
+                    </form>
+                </div>
+            )}
+        </div>
     );
 }
 

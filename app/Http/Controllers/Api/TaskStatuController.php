@@ -18,6 +18,8 @@ use App\Models\Products\SerialNumbers;
 use App\Services\QualityNonConformityService;
 use App\Services\Files\FileKindResolver;
 use App\Services\Inspection\TaskInspection;
+use App\Services\Production\ManualTimeEntry;
+use App\Services\Production\ManualTimeEntryException;
 use App\Services\Production\ProductionRelease;
 use App\Services\Production\ProductionTimesVisibility;
 use App\Services\Production\ScanCode;
@@ -473,6 +475,44 @@ class TaskStatuController extends Controller
     {
         $this->taskService->recordTaskActivity($id, TaskActivities::TYPE_END, 0, 0);
         return response()->json(['success' => true]);
+    }
+
+    // -------------------------------------------------------------------------
+    // POST /production/Task/Statu/Api/{id}/add-time
+    // « + du temps » : durée oubliée, ajoutée pour l'utilisateur connecté.
+    // -------------------------------------------------------------------------
+    public function addTime(Request $request, int $id, ManualTimeEntry $entry)
+    {
+        $validated = $request->validate([
+            'minutes' => 'required|integer|min:1|max:' . ManualTimeEntry::MAX_MINUTES,
+        ]);
+
+        $task = Task::with('service', 'OrderLines')->findOrFail($id);
+
+        // Du temps passé sur une opération = elle a démarré : même règle que Play.
+        $reason = $this->productionRelease->blockingReason($task);
+        if ($reason !== null) {
+            return response()->json(['message' => $reason, 'production_release' => false], 422);
+        }
+
+        try {
+            $slot = $entry->add($task, Auth::user(), (int) $validated['minutes']);
+        } catch (ManualTimeEntryException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        $sameDay = $slot['start']->isSameDay(now());
+
+        return response()->json([
+            'message' => __($sameDay ? 'manual_time.added' : 'manual_time.added_on', [
+                'duration' => ManualTimeEntry::formatMinutes((int) $validated['minutes']),
+                'date'     => $slot['start']->format('d/m'),
+                'start'    => $slot['start']->format('H:i'),
+                'end'      => $slot['end']->format('H:i'),
+            ]),
+            'start' => $slot['start']->toIso8601String(),
+            'end'   => $slot['end']->toIso8601String(),
+        ]);
     }
 
     // -------------------------------------------------------------------------

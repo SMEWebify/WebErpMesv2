@@ -174,4 +174,8 @@ return [
     'add_drawer_title' => 'Aggiungi — :label',
     'production_sheet' => 'Scheda di lavorazione',
     'full_screen' => 'Schermo intero',
+    'add_time' => 'Aggiungi tempo',
+    'add_time_help' => 'Tempo dimenticato: inserito subito prima di adesso, senza sovrapporsi alle altre registrazioni.',
+    'add_time_other' => 'Altro (min)',
+    'add_time_submit' => 'Aggiungi',
 ];
