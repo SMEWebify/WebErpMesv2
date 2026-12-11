@@ -265,14 +265,17 @@ class ProductionSheetBuilder
     /**
      * Code de scan de l'opération (docs/pointage-scan.md) : QR dans la ligne, Code128
      * pleine largeur dessous. Code128 imposé quel que soit task_barre_code (l'EAN ne
-     * code ni « : » ni « * »). Sans code possible (séparateur dans le code opération),
-     * scan_unavailable signale l'opération sur la fiche.
+     * code ni « : » ni « * »). Une opération de sous-ensemble n'a pas de ligne de
+     * commande, donc pas de code N2P : son numéro de tâche, que l'écran de scan de
+     * l'ERP accepte (ScanCode::resolveTask), mais pas le MES. Sans code possible
+     * (séparateur dans le code opération), scan_unavailable signale l'opération.
      *
      * @return array{scan_code: ?string, scan_qr_src: ?string, scan_barcode_src: ?string, scan_unavailable: bool}
      */
     private function scanCode(Task $task): array
     {
-        $code = ScanCode::forTask($task);
+        $code = ScanCode::forTask($task)
+            ?? (! $task->order_lines_id && $task->sub_assembly_id ? (string) $task->getKey() : null);
         if ($code === null) {
             return ['scan_code' => null, 'scan_qr_src' => null, 'scan_barcode_src' => null, 'scan_unavailable' => true];
         }

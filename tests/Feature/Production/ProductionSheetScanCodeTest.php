@@ -3,7 +3,9 @@
 namespace Tests\Feature\Production;
 
 use App\Models\Admin\Factory;
+use App\Models\Planning\SubAssembly;
 use App\Models\Planning\Task;
+use App\Models\Products\Products;
 use App\Models\User;
 use App\Models\Workflow\OrderLines;
 use App\Models\Workflow\Orders;
@@ -60,6 +62,28 @@ class ProductionSheetScanCodeTest extends TestCase
         $this->assertSame("N2P:OF{$line->id}*{$line->id}*PLI*20", $operation['scan_code']);
         $this->assertStringStartsWith('data:image/png;base64,', $operation['scan_qr_src']);
         $this->assertStringStartsWith('data:image/png;base64,', $operation['scan_barcode_src']);
+    }
+
+    public function test_a_sub_assembly_operation_is_scanned_by_its_task_number(): void
+    {
+        // ProductsFactory pioche une unité et une famille existantes.
+        \App\Models\Methods\MethodsUnits::factory()->create();
+        \App\Models\Methods\MethodsFamilies::factory()->create();
+        $order = Orders::factory()->create();
+        $line = OrderLines::factory()->create(['orders_id' => $order->id]);
+        $subAssembly = SubAssembly::create([
+            'ordre' => 1, 'order_lines_id' => $line->id, 'child_id' => Products::factory()->create()->id, 'qty' => 1, 'unit_price' => 0,
+        ]);
+        $task = Task::factory()->create(['order_lines_id' => null, 'sub_assembly_id' => $subAssembly->id, 'code' => 'SOU', 'ordre' => 10, 'type' => 1]);
+
+        app()->instance('Factory', new Factory(['task_barre_code' => 'C128', 'production_sheet_scan_codes' => true]));
+        $operation = collect(app(ProductionSheetBuilder::class)->build($order)['sheets'][0]['operations'])
+            ->firstWhere('scan_code', (string) $task->id);
+
+        $this->assertNotNull($operation, 'opération du sous-ensemble codée par son n° de tâche');
+        $this->assertFalse($operation['scan_unavailable']);
+        $this->assertStringStartsWith('data:image/png;base64,', $operation['scan_qr_src']);
+        $this->assertSame($task->id, ScanCode::resolveTask($operation['scan_code'])?->id);
     }
 
     public function test_the_sheet_shows_the_qr_the_code128_and_the_readable_code(): void

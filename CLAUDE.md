@@ -1599,6 +1599,9 @@ Contrat commun dans `docs/pointage-scan.md` (codes `N2P:{of}*{ligne}*{op}*{seq}`
   concordants, `task.canceled`, statut sans recul, opérateur de repli `INTEGRATIONS_FALLBACK_USER_EMAIL`).
   Payload des OF : `tasks[].seq`, `production_released` si l'option BPF est active.
 - **Fiche suiveuse** : option `factory.production_sheet_scan_codes` (fiche inchangée sans elle).
+  Opération de sous-ensemble (sans ligne de commande) : n° de tâche seul, lu par l'ERP, pas par le MES.
+  Caméra de l'écran de scan : seule la zone de visée est analysée, code le plus proche du centre,
+  Code128 confirmé par deux lectures identiques (`lib/scanStation.js`).
 - **Écran de scan** `/workshop/Scan` : mode `factory.scan_mode` (`open` | `toggle` | `toggle_qty`),
   `App\Services\Production\ScanStation` + `TaskExecution` (mêmes activités que l'écran tâche).
 - **Badges** `users.badge_code` (RH, masqué, effacé par l'anonymisation) ; compte de poste

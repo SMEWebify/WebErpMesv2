@@ -85,6 +85,8 @@ est refusé (`badge_required`) pour que le temps n'aille pas au compte du poste.
   suiveuse » de Votre société (`factory.production_sheet_scan_codes`) ; les codes remplacent le
   code-barres « n° de tâche ». Code construit par `App\Services\Production\ScanCode::forTask()`,
   même clé que le payload des OF (`N2PPayloadBuilder::operationCode()`).
+  **Opération de sous-ensemble** (sans `order_lines_id`, donc sans code `N2P:`) : son n° de
+  tâche seul, lu par l'écran de scan de l'**ERP** uniquement (le MES ne le connaît pas).
 
 ## Bon pour fabrication
 
