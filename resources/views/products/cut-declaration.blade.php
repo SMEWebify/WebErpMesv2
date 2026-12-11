@@ -22,6 +22,9 @@
             'prepare'  => route('products.cuts.json.prepare'),
             'store'    => route('products.cuts.json.store'),
         ];
+        if ($reportReading) {
+            $endpoints['readReport'] = route('products.cuts.json.read-report');
+        }
     @endphp
     <p class="text-body-secondary">{{ __('cut_declaration.intro') }}</p>
     <div

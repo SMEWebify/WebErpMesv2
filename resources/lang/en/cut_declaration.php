@@ -89,4 +89,20 @@ return [
     'already_declared' => 'This nest has already been declared (« :name », :date).',
     'already_declared_now' => 'This nest has just been declared by someone else.',
     'activity_comment' => 'Cut :name',
+
+    // AI reading of a printed nesting report
+    'ai' => [
+        'upload'      => 'Read a report (PDF, photo)',
+        'hint'        => 'Nesting report from the CAM software (order list, cutting plan) as PDF, scan or photo: read by the AI, to be checked.',
+        'review'      => 'Read by the AI from the report: check the format, the number of sheets, the parts and the remnants before confirming.',
+        'unavailable' => 'AI reading unavailable: set up a provider in Integrations → AI.',
+        'unsupported' => 'Unsupported format: PDF, JPG, PNG or WebP.',
+        'unreadable'  => 'Unreadable document.',
+        'scanned_pdf' => 'No text in this PDF (scan): only the Claude AI reads it. Send a photo, or switch to Claude in Integrations → AI.',
+        'unreachable' => 'AI unreachable, try again later.',
+        'failed'      => 'AI reading refused (HTTP :status).',
+        'bad_answer'  => 'Unusable AI answer, try again or enter the cut by hand.',
+        'not_a_report' => 'This document does not look like a nesting report.',
+        'nest_name'   => 'Nest :n',
+    ],
 ];

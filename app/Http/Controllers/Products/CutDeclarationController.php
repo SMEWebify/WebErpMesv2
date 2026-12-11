@@ -8,6 +8,7 @@ use App\Models\Planning\Task;
 use App\Models\Products\Products;
 use App\Models\Products\StockLocationProducts;
 use App\Services\Stock\CutDeclaration;
+use App\Services\Stock\CutReportReader;
 use App\Services\Stock\SheetRemnants;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,7 @@ class CutDeclarationController extends Controller
     public function __construct(
         private readonly CutDeclaration $cuts,
         private readonly SheetRemnants $remnants,
+        private readonly CutReportReader $reports,
     ) {
     }
 
@@ -48,6 +50,7 @@ class CutDeclarationController extends Controller
 
         return view('products.cut-declaration', [
             'workshop' => $workshop,
+            'reportReading' => $this->reports->isAvailable(),
             'initial'  => $task ? [
                 'task_id'    => $task->id,
                 'product_id' => (int) $task->component_id,
@@ -105,6 +108,43 @@ class CutDeclarationController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
+        return $this->nestsResponse($nests, $source);
+    }
+
+    /**
+     * POST : rapport d'imbrication imprimé (PDF, scan, photo) lu par l'IA. Même
+     * réponse qu'un programme ; rien n'est écrit, le document n'est pas gardé.
+     */
+    public function readReport(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:' . implode(',', CutReportReader::EXTENSIONS) . '|max:' . (int) config('files.max_size'),
+        ]);
+
+        $upload = $request->file('file');
+        try {
+            $nests = $this->reports->read($upload);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return $this->nestsResponse($nests, [
+            'key'      => 'sha1-' . sha1_file($upload->getRealPath()),
+            'name'     => $upload->getClientOriginalName(),
+            'order_id' => null,
+            'ai'       => true,
+        ]);
+    }
+
+    /**
+     * Imbrications lues, complétées de leur déclaration éventuelle et des
+     * articles tôle proposés ; le dessin reste côté serveur.
+     *
+     * @param  array<int, array<string, mixed>>  $nests
+     * @param  array<string, mixed>  $source
+     */
+    private function nestsResponse(array $nests, array $source): JsonResponse
+    {
         if ($nests === []) {
             return response()->json(['message' => __('cut_declaration.no_nest')], 422);
         }

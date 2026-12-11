@@ -18,7 +18,9 @@ use App\Models\Workflow\Orders;
 use App\Services\Files\FileStorageService;
 use App\Services\Stock\SheetRemnants;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -151,6 +153,82 @@ class CutDeclarationTest extends TestCase
         $this->post(route('products.cuts.json.read'), ['file' => $upload], ['Accept' => 'application/json'])
             ->assertStatus(422)
             ->assertJsonPath('message', __('cut_declaration.unsupported'));
+    }
+
+    private function fakeClaude(array $answer): void
+    {
+        config([
+            'ai.providers.claude.api_key' => 'test-key',
+            'ai.providers.claude.default_model' => 'claude-haiku-4-5-20251001',
+        ]);
+        Http::fake([
+            'api.anthropic.com/*' => Http::response([
+                'content' => [['type' => 'text', 'text' => json_encode($answer)]],
+                'usage' => ['input_tokens' => 10, 'output_tokens' => 10],
+            ]),
+        ]);
+    }
+
+    public function test_a_printed_nesting_report_is_read_by_the_ai_into_nests(): void
+    {
+        $bench = $this->taskFor($this->order, 'NUT-BQ-01');
+        $this->fakeClaude([
+            'is_nesting_report' => true,
+            'material' => 'S235',
+            'thickness' => 10,
+            'nests' => [
+                [
+                    'name' => 'JOB-01', 'sheet_x' => 3000, 'sheet_y' => 1500, 'sheet_qty' => 2, 'usage_percent' => 75.5,
+                    'parts' => [['reference' => 'S235 - 10mm - BANQUETTE NUT-BQ-01 (x2)', 'qty_per_sheet' => 3]],
+                    'remnants' => [['x_size' => 2220, 'y_size' => 1500]],
+                ],
+                ['name' => 'Vide', 'sheet_x' => null, 'sheet_y' => null, 'parts' => []],
+            ],
+        ]);
+
+        $response = $this->post(route('products.cuts.json.read-report'), [
+            'file' => UploadedFile::fake()->create('rapport.pdf', 20, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $this->assertTrue($response->json('source.ai'));
+        $this->assertStringStartsWith('sha1-', $response->json('source.key'));
+        $this->assertCount(1, $response->json('nests'), 'une imbrication sans format ni pièce est écartée');
+        $nest = $response->json('nests.0');
+        $this->assertEquals(2, $nest['sheet_qty']);
+        // Quantité lue par tôle, rendue pour toute l'imbrication.
+        $this->assertEquals([['reference' => 'S235 - 10mm - BANQUETTE NUT-BQ-01 (x2)', 'qty' => 6]], $nest['parts']);
+        $this->assertEquals([['x_size' => 2220, 'y_size' => 1500, 'qty' => 2]], $nest['remnants']);
+        $this->assertTrue($nest['products'][0]['matches']);
+        Http::assertSent(fn (HttpRequest $r) => ($r['messages'][0]['content'][0]['type'] ?? null) === 'document');
+        $this->assertSame(0, Nest::count(), 'lire un rapport n\'écrit rien');
+
+        // Le code de la ligne de commande contenu dans le nom imprimé rattache la pièce.
+        $prep = $this->prepare(['sheet_x' => 3000, 'sheet_y' => 1500, 'sheet_qty' => 2, 'parts' => $nest['parts']]);
+        $this->assertSame($bench->id, $prep['parts'][0]['task_id']);
+    }
+
+    public function test_a_photo_of_a_report_is_sent_as_an_image(): void
+    {
+        $this->fakeClaude(['is_nesting_report' => true, 'material' => 'S235', 'thickness' => 10, 'nests' => [
+            ['name' => 'A', 'sheet_x' => 3000, 'sheet_y' => 1500, 'sheet_qty' => 1, 'parts' => [['reference' => 'P1', 'qty_per_sheet' => 2]]],
+        ]]);
+
+        $this->post(route('products.cuts.json.read-report'), [
+            'file' => UploadedFile::fake()->image('feuille.jpg', 3000, 2000),
+        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('nests.0.parts.0.qty', 2);
+
+        Http::assertSent(fn (HttpRequest $r) => ($r['messages'][0]['content'][0]['type'] ?? null) === 'image');
+    }
+
+    public function test_a_document_that_is_not_a_nesting_report_is_refused(): void
+    {
+        $this->fakeClaude(['is_nesting_report' => false]);
+
+        $this->post(route('products.cuts.json.read-report'), [
+            'file' => UploadedFile::fake()->create('facture.pdf', 20, 'application/pdf'),
+        ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonPath('message', __('cut_declaration.ai.not_a_report'));
     }
 
     public function test_a_standard_format_proposes_the_oldest_full_sheet_and_links_the_parts(): void

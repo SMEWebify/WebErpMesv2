@@ -1012,6 +1012,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
             Route::get('/json/programs', 'App\Http\Controllers\Products\CutDeclarationController@programs')->name('products.cuts.json.programs');
             Route::get('/json/products', 'App\Http\Controllers\Products\CutDeclarationController@products')->name('products.cuts.json.products');
             Route::post('/json/read', 'App\Http\Controllers\Products\CutDeclarationController@read')->name('products.cuts.json.read');
+            Route::post('/json/read-report', 'App\Http\Controllers\Products\CutDeclarationController@readReport')->middleware('throttle:20,1')->name('products.cuts.json.read-report');
             Route::post('/json/prepare', 'App\Http\Controllers\Products\CutDeclarationController@prepare')->name('products.cuts.json.prepare');
             Route::post('/json/store', 'App\Http\Controllers\Products\CutDeclarationController@store')->name('products.cuts.json.store');
         });

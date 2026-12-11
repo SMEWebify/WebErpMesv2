@@ -68,10 +68,10 @@ export default function CutDeclarationApp({ endpoints, trans, workshop = false, 
         setProducts([]); setProductId(''); setPrep(null); setForm(null); setError(null); setDone(null);
     }
 
-    async function readProgram(payload) {
+    async function readProgram(payload, url = endpoints.read) {
         setBusy(true); setError(null);
         try {
-            const d = await request(endpoints.read, payload);
+            const d = await request(url, payload);
             setSource(d.source);
             setNests(d.nests ?? []);
             if ((d.nests ?? []).length === 1 && !d.nests[0].declared) chooseNest(d.nests[0], d.source);
@@ -86,11 +86,11 @@ export default function CutDeclarationApp({ endpoints, trans, workshop = false, 
         readProgram({ method: 'POST', body: { file_id: fileId } });
     }
 
-    function readUpload(file) {
+    function readUpload(file, url = endpoints.read) {
         if (!file) return;
         const data = new FormData();
         data.append('file', file);
-        readProgram({ method: 'POST', form: data });
+        readProgram({ method: 'POST', form: data }, url);
     }
 
     async function startManual(presetProductId = null) {
@@ -225,6 +225,13 @@ export default function CutDeclarationApp({ endpoints, trans, workshop = false, 
                         <i className="fas fa-upload me-1" />{t('upload')}
                         <input type="file" accept=".bvc,.lxds,.zip" hidden onChange={(e) => readUpload(e.target.files?.[0])} />
                     </label>
+                    {endpoints.readReport && (
+                        <label className={`btn btn-outline-primary btn${lg} mb-0`} title={t('ai.hint')}>
+                            <i className="fas fa-camera me-1" />{t('ai.upload')}
+                            <input type="file" accept=".pdf,image/jpeg,image/png,image/webp" hidden
+                                onChange={(e) => readUpload(e.target.files?.[0], endpoints.readReport)} />
+                        </label>
+                    )}
                     <button type="button" className={`btn btn-outline-secondary btn${lg}`} onClick={() => startManual()}>
                         <i className="fas fa-keyboard me-1" />{t('manual')}
                     </button>
@@ -241,6 +248,11 @@ export default function CutDeclarationApp({ endpoints, trans, workshop = false, 
                 {source && <span className={`badge text-bg-secondary ${workshop ? 'fs-6' : ''}`}><i className="fas fa-file-code me-1" />{source.name}</span>}
                 <button type="button" className="btn btn-link p-0" onClick={reset}>{t('change_source')}</button>
             </div>
+            {source?.ai && (
+                <div className="alert alert-warning" role="note">
+                    <i className="fas fa-robot me-2" />{t('ai.review')}
+                </div>
+            )}
 
             {/* Étape 2 : imbrication du programme */}
             {source && nests.length > 1 && (

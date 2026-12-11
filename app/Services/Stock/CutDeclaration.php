@@ -449,7 +449,7 @@ class CutDeclaration
 
     /**
      * Pièces du programme rattachées aux tâches : référence = code de la ligne de
-     * commande, la commande du programme d'abord. Une pièce sans tâche reste à
+     * commande (sinon code contenu dans la référence), la commande du programme d'abord. Une pièce sans tâche reste à
      * choisir (ou ignorée). Depuis l'écran tâche sans programme : la tâche seule.
      *
      * @param  array<int, array{reference: string, qty: float}>  $parts
@@ -467,7 +467,9 @@ class CutDeclaration
         $used = [];
 
         return array_map(function ($part) use ($byCode, $orderId, $taskId, &$used) {
-            $tasks = ($byCode[mb_strtolower(trim((string) $part['reference']))] ?? collect())
+            $reference = mb_strtolower(trim((string) $part['reference']));
+            $within = isset($byCode[$reference]) ? null : self::codeWithin($reference, $byCode->keys()->all());
+            $tasks = ($byCode[$within ?? $reference] ?? collect())
                 ->sortBy(fn (Task $t) => [
                     $taskId !== null && $t->id === $taskId ? 0 : 1,
                     $orderId !== null && (int) $t->OrderLines?->orders_id === $orderId ? 0 : 1,
@@ -485,6 +487,27 @@ class CutDeclaration
                 'task_id'   => $task?->id,
             ];
         }, $parts);
+    }
+
+    /**
+     * Code de ligne de commande contenu dans le nom d'une pièce, en mot entier
+     * (« S235 - 4mm - BANQUETTE NUT-BQ-01 (x2) » → « nut-bq-01 ») : un rapport
+     * imprimé préfixe souvent la matière. Le plus long l'emporte ; un code de
+     * moins de 3 caractères n'est jamais cherché ainsi.
+     *
+     * @param  array<int, string>  $codes  codes en minuscules
+     */
+    private static function codeWithin(string $reference, array $codes): ?string
+    {
+        usort($codes, fn ($a, $b) => mb_strlen($b) <=> mb_strlen($a));
+        foreach ($codes as $code) {
+            if (mb_strlen($code) >= 3
+                && preg_match('/(?<![\p{L}\p{N}])' . preg_quote($code, '/') . '(?![\p{L}\p{N}])/u', $reference)) {
+                return $code;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -95,4 +95,20 @@ return [
     'already_declared' => 'Cette imbrication a déjà été déclarée (« :name », :date).',
     'already_declared_now' => 'Cette imbrication vient d\'être déclarée par quelqu\'un d\'autre.',
     'activity_comment' => 'Découpe :name',
+
+    // Lecture IA d'un rapport d'imbrication imprimé
+    'ai' => [
+        'upload'      => 'Lire un rapport (PDF, photo)',
+        'hint'        => 'Rapport d\'imbrication de la FAO (liste de commande, plan de coupe) en PDF, scanné ou photographié : lu par l\'IA, à relire.',
+        'review'      => 'Lu par l\'IA dans le rapport : vérifiez le format, le nombre de tôles, les pièces et les chutes avant de valider.',
+        'unavailable' => 'Lecture IA indisponible : configurez un fournisseur dans Intégrations → IA.',
+        'unsupported' => 'Format non pris en charge : PDF, JPG, PNG ou WebP.',
+        'unreadable'  => 'Document illisible.',
+        'scanned_pdf' => 'Aucun texte dans ce PDF (scan) : seule l\'IA Claude le lit. Envoyez une photo, ou passez à Claude dans Intégrations → IA.',
+        'unreachable' => 'IA injoignable, réessayez plus tard.',
+        'failed'      => 'Lecture IA refusée (HTTP :status).',
+        'bad_answer'  => 'Réponse de l\'IA inexploitable, réessayez ou saisissez la découpe.',
+        'not_a_report' => 'Ce document ne ressemble pas à un rapport d\'imbrication.',
+        'nest_name'   => 'Imbrication :n',
+    ],
 ];

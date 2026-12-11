@@ -2335,7 +2335,17 @@ la vérité est l'imbrication réellement découpée (FAO ou Nest2Prod MES).
   tâche gardée sur l'imbrication (`part_ref`, sans commande) ; aucune tâche, voire aucune pièce, admise
   (`recordManual(..., requireTask: false)` ; l'écran Imbrications exige toujours une tâche). Case « Déclarer aussi les pièces bonnes » (décochée par défaut) :
   activité type 4 sur chaque tâche, sinon l'avancement ne bouge pas.
-- Non fait : lecture IA d'une photo de feuille d'imbrication (lot 2), .drg RADAN.
+- Un `.bvc` / `.lxds` renommé en `.zip` est reconnu par son contenu (`JobInfo.xml` / `Nest2D`), un autre zip refusé.
+- **Rapport imprimé lu par l'IA** (bouton « Lire un rapport (PDF, photo) », affiché si un fournisseur IA est
+  configuré ; `products.cuts.json.read-report`, throttle 20/min, `App\Services\Stock\CutReportReader`) : liste de
+  commande BySoft ou feuille d'imbrication de toute FAO, en PDF, scan ou photo (réduite à 2000 px, redressée).
+  Claude reçoit le document ; une API compatible OpenAI reçoit l'image ou le seul texte d'un PDF (scan refusé).
+  Rendu sous la forme de `readPath()` (quantité lue **par tôle** × nombre de tôles, chutes seulement si le
+  document les cote), sans dessin ; bandeau « à relire », rien d'écrit, document non gardé. Anti-doublon par
+  empreinte du fichier + nom d'imbrication (une seconde photo de la même feuille n'est pas reconnue).
+- Rattachement des pièces : code de ligne exact, sinon code de ligne (≥ 3 caractères) contenu en mot entier
+  dans le nom de la pièce (« S235 - 4mm - BANQUETTE NUT-BQ-01 (x2) »), le plus long d'abord.
+- Non fait : .drg RADAN.
 - Tests : `tests/Feature/Products/CutDeclarationTest.php`, `resources/js/tests/lib/cutDeclaration.test.js`.
 
 ## Nesting (imbrication tôle)
