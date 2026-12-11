@@ -171,3 +171,31 @@ body.sidebar-hidden .app-sidebar {
     font-size: 1.25rem;
     vertical-align: middle;
 }
+
+/* Drapeaux du sélecteur de langue (config/adminlte.php, lanceur mobile) :
+   classes de flag-icon-css, seuls les drapeaux utilisés sont copiés dans
+   public/vendor/flags (licence MIT jointe). */
+.flag-icon {
+    display: inline-block;
+    width: 1.333em;
+    height: 1em;
+    vertical-align: -0.1em;
+    background-size: cover;
+    background-position: 50%;
+    background-repeat: no-repeat;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px var(--bs-border-color);
+}
+
+.dropdown-item .flag-icon {
+    margin-right: 0.5rem;
+}
+
+.flag-icon-gb { background-image: url(../vendor/flags/gb.svg); }
+.flag-icon-fr { background-image: url(../vendor/flags/fr.svg); }
+.flag-icon-it { background-image: url(../vendor/flags/it.svg); }
+.flag-icon-de { background-image: url(../vendor/flags/de.svg); }
+.flag-icon-vn { background-image: url(../vendor/flags/vn.svg); }
+.flag-icon-es { background-image: url(../vendor/flags/es.svg); }
+.flag-icon-sa { background-image: url(../vendor/flags/sa.svg); }
+.flag-icon-cn { background-image: url(../vendor/flags/cn.svg); }

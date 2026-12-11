@@ -816,7 +816,7 @@ return [
             'text' => 'language_trans_key',
             'topnav_right' => true,
             'classes' => 'wem-hide-mobile',
-            'icon' => 'flag-icon flag-icon-gb',
+            'icon' => 'fas fa-language',
             'submenu' => [
                 [
                     'text'=>'english_trans_key',
@@ -840,7 +840,7 @@ return [
                 ],
                 [
                     'text'=>'vietnamese_trans_key',
-                    'icon' => 'flag-icon flag-icon-vi',
+                    'icon' => 'flag-icon flag-icon-vn',
                     'url'=> 'vi',
                 ],
                 [
@@ -850,12 +850,12 @@ return [
                 ],
                 [
                     'text'=>'Arabic',
-                    'icon' => 'flag-icon flag-icon-ar',
+                    'icon' => 'flag-icon flag-icon-sa',
                     'url'=> 'ar',
                 ],
                 [
                     'text' =>'Chinese',
-                    'icon' => 'flag-icon flag-icon-zh',
+                    'icon' => 'flag-icon flag-icon-cn',
                     'url'=> 'zh',
                 ]
 
