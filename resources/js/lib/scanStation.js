@@ -41,6 +41,39 @@ export function operatorExpired(operator, now, minutes) {
     return now - operator.lastAt > minutes * 60 * 1000;
 }
 
+// Zone de visée de la caméra, en proportion de l'image : bande centrale, assez large
+// pour un Code128 de la fiche suiveuse, assez basse pour n'en couvrir qu'un.
+export const AIM_ZONE = { width: 0.8, height: 0.3 };
+
+// Code visé parmi ceux lus dans la zone (une fiche suiveuse en porte plusieurs) : celui
+// dont le centre est le plus proche du centre de l'image analysée.
+export function aimedCode(codes, width, height) {
+    let best = null;
+    let bestDistance = Infinity;
+    for (const code of codes ?? []) {
+        if (!code?.rawValue) continue;
+        const box = code.boundingBox;
+        const distance = box
+            ? Math.hypot(box.x + box.width / 2 - width / 2, box.y + box.height / 2 - height / 2)
+            : Infinity;
+        if (best === null || distance < bestDistance) {
+            best = code;
+            bestDistance = distance;
+        }
+    }
+    return best;
+}
+
+// Un code-barres (1D) mal cadré peut être mal décodé : il n'est retenu que lu deux fois
+// de suite à l'identique. Un QR code (correction d'erreur) l'est dès la première lecture.
+export function confirmRead(previous, code) {
+    if (!code) return { accepted: null, previous: null };
+    if (code.format === 'qr_code' || code.rawValue === previous) {
+        return { accepted: code.rawValue, previous: null };
+    }
+    return { accepted: null, previous: code.rawValue };
+}
+
 // Garde les derniers scans, le plus récent en tête.
 export function pushHistory(history, entry, size = 5) {
     return [entry, ...history].slice(0, size);

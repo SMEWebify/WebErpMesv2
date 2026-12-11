@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { formatWorked, operatorExpired, parseQty, pushHistory, resultStyle } from '../../lib/scanStation.js';
+import { AIM_ZONE, aimedCode, confirmRead, formatWorked, operatorExpired, parseQty, pushHistory, resultStyle } from '../../lib/scanStation.js';
 
 /**
  * Écran de scan atelier (docs/pointage-scan.md) : champ toujours actif pour la
@@ -223,6 +223,9 @@ function TaskLine({ task, t }) {
 }
 
 // Lecture caméra (téléphone) : BarcodeDetector, sans paquet. Lit QR et Code128.
+// Seule la zone de visée (cadre au centre) est analysée, en pleine résolution : une
+// fiche suiveuse porte un code par opération, l'image entière en contient plusieurs
+// et un Code128 y est trop petit pour être décodé.
 function CameraReader({ onCode }) {
     const videoRef = useRef(null);
 
@@ -230,20 +233,33 @@ function CameraReader({ onCode }) {
         let stream = null;
         let timer = null;
         let stopped = false;
+        let previous = null;
         const detector = new window.BarcodeDetector({ formats: ['qr_code', 'code_128'] });
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d', { willReadFrequently: true });
 
-        navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'environment' } })
+        const tick = async () => {
+            const video = videoRef.current;
+            if (!video || !video.videoWidth) return;
+            const width = Math.round(video.videoWidth * AIM_ZONE.width);
+            const height = Math.round(video.videoHeight * AIM_ZONE.height);
+            canvas.width = width;
+            canvas.height = height;
+            context.drawImage(video, (video.videoWidth - width) / 2, (video.videoHeight - height) / 2, width, height, 0, 0, width, height);
+            const state = confirmRead(previous, aimedCode(await detector.detect(canvas), width, height));
+            previous = state.previous;
+            if (state.accepted && !stopped) onCode(state.accepted);
+        };
+
+        navigator.mediaDevices?.getUserMedia({
+            video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
+        })
             .then((s) => {
                 if (stopped) { s.getTracks().forEach((track) => track.stop()); return; }
                 stream = s;
                 videoRef.current.srcObject = s;
                 videoRef.current.play();
-                timer = window.setInterval(async () => {
-                    try {
-                        const codes = await detector.detect(videoRef.current);
-                        if (codes.length > 0 && codes[0].rawValue) onCode(codes[0].rawValue);
-                    } catch { /* image pas encore prête */ }
-                }, 300);
+                timer = window.setInterval(() => { tick().catch(() => { /* image pas encore prête */ }); }, 250);
             })
             .catch(() => {});
 
@@ -256,7 +272,21 @@ function CameraReader({ onCode }) {
 
     return (
         <div className="mb-3 text-center">
-            <video ref={videoRef} muted playsInline style={{ width: '100%', maxWidth: 480, borderRadius: 8 }} />
+            <div className="position-relative d-inline-block w-100" style={{ maxWidth: 480, overflow: 'hidden', borderRadius: 8 }}>
+                <video ref={videoRef} muted playsInline className="d-block w-100" />
+                <div
+                    aria-hidden="true"
+                    className="position-absolute top-50 start-50 translate-middle"
+                    style={{
+                        width: `${AIM_ZONE.width * 100}%`,
+                        height: `${AIM_ZONE.height * 100}%`,
+                        border: '3px solid #dc3545',
+                        borderRadius: 6,
+                        boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.45)',
+                        pointerEvents: 'none',
+                    }}
+                />
+            </div>
         </div>
     );
 }
