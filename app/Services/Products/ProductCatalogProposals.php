@@ -220,8 +220,7 @@ class ProductCatalogProposals
     private function sameGeometry(string $kind, array $a, Products $p): bool
     {
         $near = fn ($x, $y) => abs((float) $x - (float) $y) <= self::TOLERANCE_MM;
-        $norm = fn ($m) => mb_strtolower(preg_replace('/\s+/u', '', (string) $m));
-        if ($norm($p->material) !== $norm($a['material']) || abs((float) $p->thickness - (float) $a['thickness']) > 0.001) {
+        if (MaterialKey::of($p->material) !== MaterialKey::of($a['material']) || abs((float) $p->thickness - (float) $a['thickness']) > 0.001) {
             return false;
         }
         if ($kind === 'sheet') {

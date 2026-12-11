@@ -588,6 +588,12 @@ sans écriture (`products.catalog.json.preview`), puis création des codes coch�
   X × Y, poids. Tube : X = longueur de barre, profil Y × Z, tube rond = diamètre. Prix d'achat indicatif
   (€/kg du catalogue) seulement sur demande, sinon 0.
 - Tests : `tests/Feature/Products/ProductCatalogTest.php`, `resources/js/tests/lib/productCatalog.test.js`.
+- **Rapprochement des matières** : Nest4Quote envoie le **code** (« 304L »), le catalogue écrit le **nom**
+  (« Inox 304L »). Toute comparaison de matière passe par `App\Services\Products\MaterialKey` (`of()`, et
+  `constrain()` pour une requête) : casse et espaces ignorés, code / nom / id de la référence = même clé,
+  matière hors référence comparée telle quelle. Utilisé par l'imbrication (groupes, besoin tôles / barres via
+  `material_key`, format tôle, chutes), l'article matière de l'API des devis, la déclaration de découpe et le
+  « semblable » du catalogue. Tests : `tests/Feature/Products/MaterialKeyTest.php`.
 
 ## Langue des seeders
 

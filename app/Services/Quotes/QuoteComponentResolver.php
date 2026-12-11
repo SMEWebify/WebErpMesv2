@@ -4,6 +4,7 @@ namespace App\Services\Quotes;
 
 use App\Models\Methods\MethodsServices;
 use App\Models\Products\Products;
+use App\Services\Products\MaterialKey;
 
 /**
  * Article matière (composant) d'une ligne de nomenclature reçue par l'API des
@@ -85,10 +86,10 @@ class QuoteComponentResolver
         ])];
     }
 
-    /** « S235 JR » = « s235jr » : casse et espaces ignorés. */
+    /** Casse et espaces ignorés, code ou nom de la matière : « 304L » = « Inox 304L ». */
     public static function normalize(string $material): string
     {
-        return mb_strtolower(preg_replace('/\s+/u', '', trim($material)));
+        return MaterialKey::of($material);
     }
 
     /** Même format, tôle tournée comprise. */

@@ -17,6 +17,7 @@ use App\Models\Workflow\Quotes;
 use App\Services\Files\FileKindResolver;
 use App\Services\Integrations\NestEngine\NestEngineClient;
 use App\Services\Planning\SubAssemblyTree;
+use App\Services\Products\MaterialKey;
 use App\Services\Stock\NestingRemnantStock;
 use App\Services\Stock\SheetRemnants;
 use Illuminate\Http\Request;
@@ -119,6 +120,7 @@ class NestingController extends Controller
             'code'      => $p->code,
             'label'     => $p->label,
             'material'  => trim((string) $p->material),
+            'material_key' => MaterialKey::of($p->material),
             'thickness' => (float) $p->thickness,
             'x_size'    => (float) $p->x_size,
             'y_size'    => (float) $p->y_size,
@@ -165,6 +167,7 @@ class NestingController extends Controller
                 'code'      => $p->code,
                 'label'     => $p->label,
                 'material'  => trim((string) $p->material),
+                'material_key' => MaterialKey::of($p->material),
                 'thickness' => (float) $p->thickness,
                 'x_size'    => (float) $p->x_size,   // bar standard length
                 'y_size'    => $y,                   // profile width / diameter
@@ -556,11 +559,12 @@ class NestingController extends Controller
                     continue;
                 }
 
-                $gkey = 'bar|' . $material . '|' . $yProf . '|' . $zProf;
+                $gkey = 'bar|' . MaterialKey::of($material) . '|' . $yProf . '|' . $zProf;
                 if (!isset($servicesMap[$sid]['groups'][$gkey])) {
                     $servicesMap[$sid]['groups'][$gkey] = [
                         'nest_type' => 'bar',
                         'material'  => $material,
+                        'material_key' => MaterialKey::of($material),
                         'y_size'    => $yProf,
                         'z_size'    => $zProf,
                         'thickness' => $thickness,
@@ -592,11 +596,12 @@ class NestingController extends Controller
                 continue;
             }
 
-            $gkey = 'sheet|' . $material . '|' . $thickness;
+            $gkey = 'sheet|' . MaterialKey::of($material) . '|' . $thickness;
             if (!isset($servicesMap[$sid]['groups'][$gkey])) {
                 $servicesMap[$sid]['groups'][$gkey] = [
                     'nest_type' => 'sheet',
                     'material'  => $material,
+                    'material_key' => MaterialKey::of($material),
                     'thickness' => $thickness,
                     'pieces'    => [],
                 ];
@@ -683,11 +688,12 @@ class NestingController extends Controller
                         $missingGeometry[] = $baseSaEntry + ['material' => $material, 'thickness' => $thickness];
                         continue;
                     }
-                    $gkey = 'bar|' . $material . '|' . $yProf . '|' . $zProf;
+                    $gkey = 'bar|' . MaterialKey::of($material) . '|' . $yProf . '|' . $zProf;
                     if (!isset($servicesMap[$sid]['groups'][$gkey])) {
                         $servicesMap[$sid]['groups'][$gkey] = [
                             'nest_type' => 'bar',
                             'material'  => $material,
+                            'material_key' => MaterialKey::of($material),
                             'y_size'    => $yProf,
                             'z_size'    => $zProf,
                             'pieces'    => [],
@@ -713,11 +719,12 @@ class NestingController extends Controller
                     $missingGeometry[] = $baseSaEntry + ['material' => $material, 'thickness' => $thickness];
                     continue;
                 }
-                $gkey = 'sheet|' . $material . '|' . $thickness;
+                $gkey = 'sheet|' . MaterialKey::of($material) . '|' . $thickness;
                 if (!isset($servicesMap[$sid]['groups'][$gkey])) {
                     $servicesMap[$sid]['groups'][$gkey] = [
                         'nest_type' => 'sheet',
                         'material'  => $material,
+                        'material_key' => MaterialKey::of($material),
                         'thickness' => $thickness,
                         'pieces'    => [],
                     ];
@@ -1025,25 +1032,21 @@ class NestingController extends Controller
      */
     private function resolveSheetFormat(string $material, float $thickness): ?array
     {
-        // Casse et espaces ignorés, comme le rapprochement du stock à l'écran.
-        $mat = NestingRemnantStock::normalizeMaterial($material);
-        $materialSql = "LOWER(REPLACE(products.material, ' ', '')) = ?";
-
+        // Casse et espaces ignorés, code ou nom de la matière, comme le
+        // rapprochement du stock à l'écran.
         $q = Products::query()
             ->join('methods_families', 'methods_families.id', '=', 'products.methods_families_id')
             ->where('methods_families.nest_type', 'sheet')
             ->where('products.x_size', '>', 0)
             ->where('products.y_size', '>', 0);
 
-        $exact = (clone $q)
-            ->whereRaw($materialSql, [$mat])
+        $exact = MaterialKey::constrain(clone $q, 'products.material', $material)
             ->where('products.thickness', $thickness)
             ->orderByDesc(\DB::raw('products.x_size * products.y_size'))
             ->first(['products.x_size', 'products.y_size']);
         if ($exact) return ['x' => (float) $exact->x_size, 'y' => (float) $exact->y_size];
 
-        $sameMat = (clone $q)
-            ->whereRaw($materialSql, [$mat])
+        $sameMat = MaterialKey::constrain(clone $q, 'products.material', $material)
             ->orderByDesc(\DB::raw('products.x_size * products.y_size'))
             ->first(['products.x_size', 'products.y_size']);
         if ($sameMat) return ['x' => (float) $sameMat->x_size, 'y' => (float) $sameMat->y_size];
@@ -1476,7 +1479,7 @@ class NestingController extends Controller
                 && $compMaterial !== $detailMaterial;
 
             if ($nestType === 'sheet') {
-                $key = 'sheet|' . $material . '|' . $thickness;
+                $key = 'sheet|' . MaterialKey::of($material) . '|' . $thickness;
                 if (!isset($groups[$key])) {
                     $groups[$key] = [
                         'nest_type'        => 'sheet',
@@ -1493,7 +1496,7 @@ class NestingController extends Controller
                 if ($diameter > 0) {
                     [$y, $z] = [$diameter, 0.0];
                 }
-                $key = 'bar|' . $material . '|' . $y . '|' . $z;
+                $key = 'bar|' . MaterialKey::of($material) . '|' . $y . '|' . $z;
                 if (!isset($groups[$key])) {
                     $groups[$key] = [
                         'nest_type'        => 'bar',

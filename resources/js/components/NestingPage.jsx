@@ -9,6 +9,10 @@ const DEFAULT_BAR_LENGTHS = [
 
 const DEFAULT_KERF_MM = 3;
 
+// Clé de matière calculée par le serveur (« 304L » = « Inox 304L ») ;
+// à défaut, casse et espaces ignorés.
+const materialKey = (key, material) => key ?? String(material ?? '').toLowerCase().replace(/\s+/g, '');
+
 const profileLabel = g => {
     if (!g.y_size) return '—';
     return g.z_size ? `${g.y_size} × ${g.z_size}` : `Ø ${g.y_size}`;
@@ -914,7 +918,7 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
     const stockIndex = useMemo(() => {
         const map = new Map();
         for (const s of sheetStock) {
-            const mat = s.material.toLowerCase().replace(/\s+/g, '');
+            const mat = materialKey(s.material_key, s.material);
             const th  = s.thickness.toFixed(3);
             const dims = [s.x_size, s.y_size].sort((a, b) => b - a);
             const key = `${mat}|${th}|${dims[0]}x${dims[1]}`;
@@ -927,8 +931,8 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
         return map;
     }, [sheetStock]);
 
-    const lookupStock = useCallback((material, thickness, formatLabel) => {
-        const mat = material.toLowerCase().replace(/\s+/g, '');
+    const lookupStock = useCallback((matKey, thickness, formatLabel) => {
+        const mat = matKey;
         const th  = Number(thickness).toFixed(3);
         // formatLabel comes in like "3000 × 1500" — parse and sort
         const parts = formatLabel.split(/\s*×\s*/).map(Number);
@@ -995,9 +999,10 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
                 const count = result.full;
                 if (!count) continue;
                 const format = `${g.sheet_format.x} × ${g.sheet_format.y}`;
-                const key = `${g.material}|${g.thickness}|${format}`;
+                const matKey = materialKey(g.material_key, g.material);
+                const key = `${matKey}|${g.thickness}|${format}`;
                 const cur = counter.get(key) || {
-                    material: g.material, thickness: g.thickness,
+                    material: g.material, material_key: matKey, thickness: g.thickness,
                     format, count: 0,
                 };
                 cur.count += count;
@@ -1022,9 +1027,11 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
                 const results = nestBars(g.pieces, activeBarLengths, kerf);
                 for (const r of results) {
                     const profile = profileLabel(g);
-                    const key = `${g.material}|${profile}|${r.label}`;
+                    const matKey = materialKey(g.material_key, g.material);
+                    const key = `${matKey}|${profile}|${r.label}`;
                     const cur = counter.get(key) || {
                         material: g.material,
+                        material_key: matKey,
                         profile,
                         y_size: g.y_size,
                         z_size: g.z_size,
@@ -1049,7 +1056,7 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
     const barStockIndex = useMemo(() => {
         const map = new Map();
         for (const s of barStock) {
-            const mat = s.material.toLowerCase().replace(/\s+/g, '');
+            const mat = materialKey(s.material_key, s.material);
             const profileKey = s.z_size
                 ? `${s.y_size}x${s.z_size}`
                 : `d${s.y_size}`;
@@ -1063,8 +1070,8 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
         return map;
     }, [barStock]);
 
-    const lookupBarStock = useCallback((material, profile, barLength) => {
-        const mat = material.toLowerCase().replace(/\s+/g, '');
+    const lookupBarStock = useCallback((matKey, profile, barLength) => {
+        const mat = matKey;
         // profile arrives as "20 × 20" or "Ø 20" — normalise to match the index
         const clean = profile.replace(/\s+/g, '');
         const profileKey = clean.startsWith('Ø')
@@ -1347,7 +1354,7 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
                             {reorderUrl && (
                                 <PurchaseNeedsButton
                                     pending={pendingJobs > 0}
-                                    needs={purchaseNeeds(summary, (r) => lookupStock(r.material, r.thickness, r.format))}
+                                    needs={purchaseNeeds(summary, (r) => lookupStock(r.material_key, r.thickness, r.format))}
                                 />
                             )}
                         </div>
@@ -1369,7 +1376,7 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
                                 </thead>
                                 <tbody>
                                     {summary.map((row, i) => {
-                                        const match = lookupStock(row.material, row.thickness, row.format);
+                                        const match = lookupStock(row.material_key, row.thickness, row.format);
                                         const stockQty = match ? match.stock_qty : 0;
                                         const incomingQty = match ? match.incoming_qty : 0;
                                         const toBuy = Math.max(0, row.count - stockQty - incomingQty);
@@ -1429,7 +1436,7 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
                                         <th className="text-end">
                                             <span className="badge text-bg-dark">
                                                 {summary.reduce((s, row) => {
-                                                    const match = lookupStock(row.material, row.thickness, row.format);
+                                                    const match = lookupStock(row.material_key, row.thickness, row.format);
                                                     const stockQty = match ? match.stock_qty : 0;
                                                     const incomingQty = match ? match.incoming_qty : 0;
                                                     return s + Math.max(0, row.count - stockQty - incomingQty);
@@ -1458,7 +1465,7 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
                             {reorderUrl && (
                                 <PurchaseNeedsButton
                                     pending={false}
-                                    needs={purchaseNeeds(barSummary, (r) => lookupBarStock(r.material, r.profile, r.bar_length))}
+                                    needs={purchaseNeeds(barSummary, (r) => lookupBarStock(r.material_key, r.profile, r.bar_length))}
                                 />
                             )}
                         </div>
@@ -1480,7 +1487,7 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
                                 </thead>
                                 <tbody>
                                     {barSummary.map((row, i) => {
-                                        const match = lookupBarStock(row.material, row.profile, row.bar_length);
+                                        const match = lookupBarStock(row.material_key, row.profile, row.bar_length);
                                         const stockQty = match ? match.stock_qty : 0;
                                         const incomingQty = match ? match.incoming_qty : 0;
                                         const toBuy = Math.max(0, row.count - stockQty - incomingQty);
@@ -1540,7 +1547,7 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
                                         <th className="text-end">
                                             <span className="badge text-bg-dark">
                                                 {barSummary.reduce((s, row) => {
-                                                    const match = lookupBarStock(row.material, row.profile, row.bar_length);
+                                                    const match = lookupBarStock(row.material_key, row.profile, row.bar_length);
                                                     const stockQty = match ? match.stock_qty : 0;
                                                     const incomingQty = match ? match.incoming_qty : 0;
                                                     return s + Math.max(0, row.count - stockQty - incomingQty);

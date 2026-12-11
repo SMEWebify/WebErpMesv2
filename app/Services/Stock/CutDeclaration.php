@@ -16,6 +16,7 @@ use App\Services\Cad\Lxds\LxdsNestPreviews;
 use App\Services\Cad\Lxds\LxdsProject;
 use App\Services\Files\FileRole;
 use App\Services\Files\FileStorageService;
+use App\Services\Products\MaterialKey;
 use App\Services\TaskService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
@@ -290,12 +291,12 @@ class CutDeclaration
                 'products.x_size', 'products.y_size', 'methods_families.nest_type']);
 
         $stock = $this->remnants->stockByProduct($rows->pluck('id')->map(fn ($id) => (int) $id)->all());
-        $material = mb_strtolower(trim((string) $material));
+        $material = MaterialKey::of($material);
 
         return $rows
             ->map(function ($p) use ($stock, $material, $thickness) {
                 $matches = ($material !== '' || $thickness)
-                    && ($material === '' || mb_strtolower(trim((string) $p->material)) === $material)
+                    && ($material === '' || MaterialKey::of($p->material) === $material)
                     && (! $thickness || abs((float) $p->thickness - $thickness) < 0.01);
 
                 return $this->productRow($p) + [
