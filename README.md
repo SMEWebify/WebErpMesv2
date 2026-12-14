@@ -505,6 +505,7 @@ Thanks to the researchers who reported vulnerabilities responsibly. Each report 
 | [@Lumpe1975](https://github.com/Lumpe1975) | [GHSA-9r9x-268j-qjwv](https://github.com/SMEWebify/WebErpMesv2/security/advisories/GHSA-9r9x-268j-qjwv), [GHSA-4424-c6rm-xgq2](https://github.com/SMEWebify/WebErpMesv2/security/advisories/GHSA-4424-c6rm-xgq2) |
 | [@tsurutanmen](https://github.com/tsurutanmen) | [GHSA-h835-gmf4-5rhj](https://github.com/SMEWebify/WebErpMesv2/security/advisories/GHSA-h835-gmf4-5rhj) |
 | [@arpitjain099](https://github.com/arpitjain099) | [GHSA-gjf3-jqcj-wpwf](https://github.com/SMEWebify/WebErpMesv2/security/advisories/GHSA-gjf3-jqcj-wpwf) |
+| [@aplaton216](https://github.com/aplaton216) | [GHSA-xc5j-gjjv-phcm](https://github.com/SMEWebify/WebErpMesv2/security/advisories/GHSA-xc5j-gjjv-phcm) |
 
 Found a vulnerability? Please report it privately, see [SECURITY.md](SECURITY.md).
 
