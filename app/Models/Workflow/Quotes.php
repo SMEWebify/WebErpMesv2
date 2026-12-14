@@ -167,6 +167,15 @@ class Quotes extends Model
         return $this->hasMany(QuoteLines::class)->orderBy('ordre');
     }
 
+    public function getTotalWeightAttribute()
+    {
+        return $this->QuoteLines->loadMissing('QuoteLineDetails')->sum(function ($quoteLine) {
+            $weight = optional($quoteLine->QuoteLineDetails)->weight ?? 0;
+
+            return (float) $weight * (float) $quoteLine->qty;
+        });
+    }
+
     public function reviewer()
     {
         return $this->belongsTo(User::class, 'reviewed_by');
