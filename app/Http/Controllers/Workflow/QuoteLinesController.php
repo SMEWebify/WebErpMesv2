@@ -1061,28 +1061,12 @@ class QuoteLinesController extends Controller
         $currency = $factory->curency ?? 'EUR';
         $locale   = config('app.locale');
 
-        $tasks = \App\Models\Planning\Task::with('service:id,label,color,picture,hourly_rate')
+        $rows = \App\Models\Planning\Task::with('service:id,label,color,picture,hourly_rate')
             ->where('quote_lines_id', $id)
             ->orderBy('ordre')
-            ->get()
-            ->map(fn($t) => [
-                'id'          => $t->id,
-                'ordre'       => $t->ordre,
-                'label'       => $t->label,
-                'service'     => $t->service ? [
-                    'label'   => $t->service->label,
-                    'color'   => $t->service->color,
-                    'picture' => $t->service->picture,
-                ] : null,
-                'total_time'  => $t->TotalTime(),
-                'qty'         => $t->qty,
-                'unit_price'  => \Illuminate\Support\Number::currency((float) $t->unit_price,  $currency, $locale),
-                'unit_cost'   => \Illuminate\Support\Number::currency((float) $t->unit_cost,   $currency, $locale),
-                'margin'      => $t->unit_cost > 0 ? $t->Margin() : null,
-            ]);
+            ->get();
 
-        return response()->json([
-            'tasks'                => $tasks,
+        return response()->json(\App\Services\Workflow\LineTasksSummary::build($rows, $line->qty, $currency, $locale) + [
             'use_calculated_price' => (bool) $line->use_calculated_price,
             'task_url'             => route('task.manage', ['id_type' => 'quote_lines_id', 'id_page' => $quoteId, 'id_line' => $id]),
         ]);

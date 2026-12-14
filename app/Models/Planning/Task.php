@@ -447,6 +447,30 @@ class Task extends Model
         return (float) $this->planned_qty / (float) $lineQty;
     }
 
+    /**
+     * Montant de la tâche pour une pièce de la ligne, selon la règle du prix
+     * calculé : opération (1, 7) = unitaire × part de la ligne, nomenclature
+     * (2-6, 8) = unitaire × quantité. Autre type : null (non compté).
+     *
+     * @param  'unit_price'|'unit_cost'  $field
+     * @param  float|int|string|null  $lineQty
+     */
+    public function perPartAmount(string $field, $lineQty): ?float
+    {
+        $unit = (float) $this->{$field};
+        $type = (int) $this->type;
+
+        if (in_array($type, [1, 7], true)) {
+            return $unit * $this->lineShare($lineQty);
+        }
+
+        if (in_array($type, [2, 3, 4, 5, 6, 8], true)) {
+            return $unit * (float) $this->qty;
+        }
+
+        return null;
+    }
+
     private function hasOperationQty(): bool
     {
         return $this->planned_qty !== null && $this->planned_qty !== '';

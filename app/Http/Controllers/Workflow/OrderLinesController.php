@@ -42,6 +42,7 @@ use App\Models\Methods\MethodsFamilies;
 use App\Models\Methods\MethodsServices;
 use App\Models\Accounting\AccountingVat;
 use App\Models\Planning\Task;
+use App\Services\Workflow\LineTasksSummary;
 use App\Services\Planning\BillOfMaterialsCopier;
 use App\Services\Workflow\ResaleSupplyTask;
 use App\Services\Production\ProductionRelease;
@@ -935,28 +936,12 @@ class OrderLinesController extends Controller
         $currency = $factory->curency ?? 'EUR';
         $locale   = config('app.locale');
 
-        $tasks = Task::with('service:id,label,color,picture,hourly_rate')
+        $rows = Task::with('service:id,label,color,picture,hourly_rate')
             ->where('order_lines_id', $id)
             ->orderBy('ordre')
-            ->get()
-            ->map(fn ($t) => [
-                'id'         => $t->id,
-                'ordre'      => $t->ordre,
-                'label'      => $t->label,
-                'service'    => $t->service ? [
-                    'label'   => $t->service->label,
-                    'color'   => $t->service->color,
-                    'picture' => $t->service->picture,
-                ] : null,
-                'total_time' => $t->TotalTime(),
-                'qty'        => $t->qty,
-                'unit_price' => Number::currency((float) $t->unit_price, $currency, $locale),
-                'unit_cost'  => Number::currency((float) $t->unit_cost,  $currency, $locale),
-                'margin'     => $t->unit_cost > 0 ? $t->Margin() : null,
-            ]);
+            ->get();
 
-        return response()->json([
-            'tasks'                => $tasks,
+        return response()->json(LineTasksSummary::build($rows, $line->qty, $currency, $locale) + [
             'use_calculated_price' => (bool) $line->use_calculated_price,
             'task_url'             => route('task.manage', ['id_type' => 'order_lines_id', 'id_page' => $orderId, 'id_line' => $id]),
         ]);

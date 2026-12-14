@@ -88,6 +88,36 @@ class OrderLineCalculatedPriceTest extends TestCase
     // Activation
     // ------------------------------------------------------------------
 
+    public function test_task_window_shows_amounts_for_one_part(): void
+    {
+        // Une découpe à 3,90 € et une demi-tôle à 73,59 € la tôle : 40,695 € la pièce.
+        $line = OrderLines::factory()->create([
+            'orders_id' => $this->order()->id, 'code' => 'PIECE-HALF', 'qty' => 2,
+            'line_type' => 'article', 'selling_price' => 0, 'discount' => 0,
+            'accounting_vats_id' => $this->vat->id, 'use_calculated_price' => true,
+        ]);
+        $base = [
+            'order_lines_id' => $line->id, 'quote_lines_id' => null, 'products_id' => null,
+            'sub_assembly_id' => null, 'methods_services_id' => $this->service->id, 'planned_qty' => null,
+        ];
+        Task::factory()->create($base + ['type' => 1, 'ordre' => 1, 'qty' => 1, 'unit_cost' => 3.25, 'unit_price' => 3.90]);
+        $sheet = Task::factory()->create($base + ['type' => 3, 'ordre' => 2, 'qty' => 0.5, 'unit_cost' => 73.59, 'unit_price' => 73.59]);
+
+        $this->assertEqualsWithDelta(36.795, $sheet->fresh()->perPartAmount('unit_price', 2), 0.0001);
+        $this->assertEqualsWithDelta(40.695, (float) $line->fresh()->selling_price, 0.0001);
+
+        $json = $this->getJson(route('orders.lines.json.tasks', ['orderId' => $line->orders_id, 'id' => $line->id]))
+            ->assertOk()
+            ->json();
+
+        $this->assertStringContainsString('73,59', str_replace('.', ',', $json['tasks'][1]['unit_price']));
+        $this->assertStringContainsString('36,8', str_replace('.', ',', $json['tasks'][1]['part_price']));
+        $this->assertStringContainsString('40,7', str_replace('.', ',', $json['part_totals']['price']));
+        $this->assertSame(['operations', 'materials'], array_column($json['tasks'], 'group'));
+        $this->assertStringContainsString('3,9', str_replace('.', ',', $json['part_totals']['operations']));
+        $this->assertStringContainsString('36,8', str_replace('.', ',', $json['part_totals']['materials']));
+    }
+
     public function test_activation_is_free_while_the_order_is_in_preparation(): void
     {
         $line = $this->line();

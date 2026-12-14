@@ -18,6 +18,7 @@ import DpgfImportModal from './quotes/DpgfImportModal.jsx';
 import ConfiguratorButton from './configurators/ConfiguratorButton.jsx';
 import { fmt } from '../lib/i18n.js';
 import SubAssemblyBadge from './table/SubAssemblyBadge';
+import LineTasksTable from './lines/LineTasksTable.jsx';
 
 // Textes de l'écran (resources/lang/*/sales_lines.php), posés par QuoteLinesPage
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -120,6 +121,7 @@ function PriceGrid({ priceList, currentQty, onApplyPrice }) {
 
 function TaskModal({ lineId, lineLabel, endpoints, quoteStatu, useCalculatedPrice, onLineUpdated, onClose }) {
     const [tasks, setTasks]         = useState(null); // null = loading
+    const [partTotals, setPartTotals] = useState(null);
     const [taskUrl, setTaskUrl]     = useState('#');
     const [calcPrice, setCalcPrice] = useState(useCalculatedPrice);
     const [toggling, setToggling]   = useState(false);
@@ -131,6 +133,7 @@ function TaskModal({ lineId, lineLabel, endpoints, quoteStatu, useCalculatedPric
             .then((r) => r.json())
             .then((d) => {
                 setTasks(d.tasks ?? []);
+                setPartTotals(d.part_totals ?? null);
                 setTaskUrl(d.task_url ?? '#');
                 setCalcPrice(d.use_calculated_price ?? false);
             })
@@ -162,21 +165,23 @@ function TaskModal({ lineId, lineLabel, endpoints, quoteStatu, useCalculatedPric
             {/* Modal */}
             <div style={{
                 position: 'fixed', top: '10%', left: '50%', transform: 'translateX(-50%)',
-                width: '90%', maxWidth: 780, maxHeight: '80vh',
-                background: 'var(--bs-body-bg)', borderRadius: 6, zIndex: 1060,
+                width: '90%', maxWidth: 960, maxHeight: '80vh',
+                background: 'var(--bs-body-bg)', borderRadius: 10, zIndex: 1060, overflow: 'hidden',
                 display: 'flex', flexDirection: 'column',
                 boxShadow: '0 8px 32px rgba(0,0,0,0.25)',
             }}>
                 {/* Header */}
-                <div className="d-flex align-items-center justify-content-between px-3 py-2 border-bottom"
-                    style={{ background: '#ffc107', borderRadius: '6px 6px 0 0' }}>
-                    <strong className="text-dark">
-                        <i className="fas fa-list me-2" />
-                        {L.tasks_dash ?? 'Tâches —'} {lineLabel}
-                    </strong>
-                    <button type="button" className="btn btn-sm btn-outline-dark" onClick={onClose}>
-                        <i className="fas fa-times" />
-                    </button>
+                <div className="d-flex align-items-center justify-content-between px-3 py-3 border-bottom">
+                    <div className="d-flex align-items-center" style={{ gap: '0.75rem' }}>
+                        <span className="d-inline-flex align-items-center justify-content-center rounded-circle text-bg-warning" style={{ width: 36, height: 36 }}>
+                            <i className="fas fa-list-check" />
+                        </span>
+                        <div>
+                            <div className="fw-semibold">{L.tasks_title ?? 'Tâches de la ligne'}</div>
+                            <span className="badge bg-body-tertiary text-body border">{lineLabel}</span>
+                        </div>
+                    </div>
+                    <button type="button" className="btn-close" aria-label="Close" onClick={onClose} />
                 </div>
 
                 {/* Body */}
@@ -188,36 +193,7 @@ function TaskModal({ lineId, lineLabel, endpoints, quoteStatu, useCalculatedPric
                     ) : tasks.length === 0 ? (
                         <p className="text-muted text-center py-4">{L.no_task ?? 'Aucune tâche pour cette ligne.'}</p>
                     ) : (
-                        <table className="table table-hover table-sm mb-0">
-                            <thead className="table-light">
-                                <tr>
-                                    <th>{L.order ?? 'Ordre'}</th>
-                                    <th>{L.label ?? 'Libellé'}</th>
-                                    <th>{L.service ?? 'Service'}</th>
-                                    <th className="text-end">{L.time ?? 'Temps'}</th>
-                                    <th className="text-end">{L.qty ?? 'Qté'}</th>
-                                    <th className="text-end">{L.cost ?? 'Coût'}</th>
-                                    <th className="text-end">{L.margin ?? 'Marge'}</th>
-                                    <th className="text-end">{L.price ?? 'Prix'}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {tasks.map((t) => (
-                                    <tr key={t.id}>
-                                        <td>{t.ordre}</td>
-                                        <td>{t.label}</td>
-                                        <td style={{ background: t.service?.color ?? undefined }}>
-                                            {t.service?.label ?? '—'}
-                                        </td>
-                                        <td className="text-end">{formatDuration(t.total_time)}</td>
-                                        <td className="text-end">{formatQty(t.qty)}</td>
-                                        <td className="text-end">{t.unit_cost}</td>
-                                        <td className="text-end">{t.margin != null ? `${t.margin} %` : '—'}</td>
-                                        <td className="text-end">{t.unit_price}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                        <LineTasksTable tasks={tasks} partTotals={partTotals} L={L} />
                     )}
                 </div>
 
