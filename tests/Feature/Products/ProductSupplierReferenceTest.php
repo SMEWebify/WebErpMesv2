@@ -21,6 +21,7 @@ use Tests\TestCase;
  */
 class ProductSupplierReferenceTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private Companies $supplier;

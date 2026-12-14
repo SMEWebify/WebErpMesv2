@@ -25,6 +25,7 @@ use Tests\TestCase;
  */
 class OrderDictationTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private User $user;

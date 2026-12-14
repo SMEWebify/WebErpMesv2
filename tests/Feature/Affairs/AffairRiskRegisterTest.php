@@ -28,6 +28,7 @@ use Tests\TestCase;
  */
 class AffairRiskRegisterTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     private User $user;
     private Companies $company;
     private Opportunities $opportunity;

@@ -31,6 +31,7 @@ use Tests\TestCase;
  */
 class PdfLayoutTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private const TEST_ROOT        = 'print/__test_layouts';

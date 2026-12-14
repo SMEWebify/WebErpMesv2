@@ -22,6 +22,7 @@ use Tests\TestCase;
  */
 class PdpOutgoingStatusTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected function setUp(): void

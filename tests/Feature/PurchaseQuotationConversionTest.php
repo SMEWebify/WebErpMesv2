@@ -24,6 +24,7 @@ use Tests\TestCase;
  */
 class PurchaseQuotationConversionTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private Companies $supplier;

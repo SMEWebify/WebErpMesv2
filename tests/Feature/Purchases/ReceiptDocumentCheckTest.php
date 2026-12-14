@@ -22,6 +22,7 @@ use Tests\TestCase;
  */
 class ReceiptDocumentCheckTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private User $user;

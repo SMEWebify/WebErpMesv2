@@ -31,6 +31,7 @@ use Tests\TestCase;
  */
 class EquipmentTagTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected User $user;

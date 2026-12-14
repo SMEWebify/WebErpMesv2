@@ -10,6 +10,7 @@ use Tests\TestCase;
 
 class MobileLauncherTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     public function test_groups_menu_entries_by_header(): void

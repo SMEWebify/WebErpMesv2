@@ -24,6 +24,7 @@ use Tests\TestCase;
  */
 class DerogationApprovalTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private User $user;

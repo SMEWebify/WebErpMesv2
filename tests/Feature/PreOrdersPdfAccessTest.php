@@ -12,6 +12,7 @@ use Tests\TestCase;
 
 class PreOrdersPdfAccessTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     protected function setUp(): void
     {
         parent::setUp();

@@ -18,6 +18,7 @@ use Tests\TestCase;
  */
 class PdpDirectoryReachabilityTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected function setUp(): void

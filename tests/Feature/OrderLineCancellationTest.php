@@ -29,6 +29,7 @@ use Tests\TestCase;
  */
 class OrderLineCancellationTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     private AccountingVat $vat;
     private Companies $company;
 

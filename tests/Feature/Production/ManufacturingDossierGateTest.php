@@ -25,6 +25,7 @@ use Tests\TestCase;
  */
 class ManufacturingDossierGateTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     private User $user;
     private Companies $customer;
     private AccountingVat $vat;

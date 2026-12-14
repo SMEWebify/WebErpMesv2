@@ -36,6 +36,7 @@ use Tests\TestCase;
  */
 class SubAssemblyMaterialNeedsTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected function setUp(): void

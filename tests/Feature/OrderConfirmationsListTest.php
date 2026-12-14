@@ -11,6 +11,7 @@ use Tests\TestCase;
 
 class OrderConfirmationsListTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected function setUp(): void

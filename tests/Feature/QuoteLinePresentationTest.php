@@ -32,6 +32,7 @@ use Tests\TestCase;
  */
 class QuoteLinePresentationTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected User $user;

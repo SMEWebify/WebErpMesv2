@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class QuotesWebTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected User $user;

@@ -18,6 +18,7 @@ use Tests\TestCase;
  */
 class PurchaseLineNetPricesTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private Purchases $purchase;

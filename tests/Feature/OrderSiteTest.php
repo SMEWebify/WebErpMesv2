@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class OrderSiteTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     protected function setUp(): void
     {
         parent::setUp();

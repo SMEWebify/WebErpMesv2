@@ -20,6 +20,7 @@ use Tests\TestCase;
  */
 class OrderLineCalculatedPriceTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     private User $user;
     private AccountingVat $vat;
     private MethodsServices $service;

@@ -22,6 +22,7 @@ use Tests\TestCase;
  */
 class OrderLineDelayHistoryTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     private User $user;
     private Orders $order;
 

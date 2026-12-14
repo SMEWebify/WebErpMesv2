@@ -29,6 +29,7 @@ use Tests\TestCase;
  */
 class SubcontractShipmentTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     private User $user;
     private Companies $supplier;
     private SubcontractShipments $service;

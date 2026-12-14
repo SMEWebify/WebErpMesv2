@@ -25,6 +25,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
  */
 class BillOfMaterialsCopyTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected User $user;

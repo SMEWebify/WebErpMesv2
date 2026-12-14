@@ -17,6 +17,7 @@ use Tests\TestCase;
  */
 class PurchaseOrderReceiptTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private Companies $supplier;

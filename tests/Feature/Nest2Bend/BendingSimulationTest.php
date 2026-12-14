@@ -19,6 +19,7 @@ use Tests\TestCase;
  */
 class BendingSimulationTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
     use Nest2BendTestHelpers;
 

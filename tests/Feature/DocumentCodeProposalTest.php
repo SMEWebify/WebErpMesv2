@@ -13,6 +13,7 @@ use Tests\TestCase;
  */
 class DocumentCodeProposalTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private User $user;

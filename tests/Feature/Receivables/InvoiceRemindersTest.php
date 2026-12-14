@@ -23,6 +23,7 @@ use Tests\TestCase;
 
 class InvoiceRemindersTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private User $user;

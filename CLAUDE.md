@@ -2854,6 +2854,14 @@ révision `$revisedAt` à changer à chaque modification). Reste, côté entrepr
 ## Fait ✅
 
 ### Sécurité
+- Permission de module sur les routes ventes / achats (même faille que GHSA-rqxq-q992-xj2h,
+  rapport du 2026-12-02, correctif 3.1.1) : `quotes-menu`, `orders-menu` (+ pré-commandes),
+  `order-confirmations-menu`, `deliverys-menu`, `returns-menu`, `invoices-menu` (+ proformas,
+  avoirs), `purchases-menu`, et chaque PDF de document. Hors verrou : `invoices.company-ac`
+  (sélecteur partagé), `deliverys.json.lines` (`deliverys-menu|returns-menu`), visa documentaire
+  (`reception-document-check`). `SalesPurchasesAccessTest` échoue si une route de ces groupes
+  n'a pas son droit ; les tests qui n'en traitent pas utilisent `Tests\Support\GrantsModulePermissions`.
+  Pas encore couverts : GED et e-mails de ces documents.
 - Ownership QuoteLine (9 méthodes) + OrderLine (5 méthodes)
 - Auth sur composants Livewire (QuotesIndex, OrdersIndex, etc.)
 - Route guest NC avec UUID

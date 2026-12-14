@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class CreditNotesTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected User $user;

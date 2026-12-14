@@ -24,6 +24,7 @@ use Tests\TestCase;
  */
 class PackingListTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private Deliverys $delivery;

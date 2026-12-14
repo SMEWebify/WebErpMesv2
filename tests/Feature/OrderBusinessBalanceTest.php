@@ -19,6 +19,7 @@ use Tests\TestCase;
  */
 class OrderBusinessBalanceTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     public function test_margins_are_computed_on_the_amount_excluding_vat(): void

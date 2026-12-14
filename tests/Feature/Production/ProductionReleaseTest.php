@@ -24,6 +24,7 @@ use Tests\TestCase;
  */
 class ProductionReleaseTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     private User $user;
     private Companies $customer;
     private MethodsServices $laser;

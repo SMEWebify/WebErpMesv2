@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class InvoicesTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected User $user;

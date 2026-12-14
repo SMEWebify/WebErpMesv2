@@ -378,7 +378,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         });
     });
 
-    Route::group(['prefix' => 'quotes', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'check.task.status']], function () {
+    Route::group(['prefix' => 'quotes', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'check.task.status', 'permission:quotes-menu']], function () {
         //quote
         Route::get('/', 'App\Http\Controllers\Workflow\QuotesController@index')->name('quotes');
         Route::get('/lines', 'App\Http\Controllers\Workflow\QuoteLinesController@index')->name('quotes-lines');
@@ -454,7 +454,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
     });
     
 
-    Route::group(['prefix' => 'orders', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'check.task.status']], function () {
+    Route::group(['prefix' => 'orders', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'check.task.status', 'permission:orders-menu']], function () {
         //order
         Route::get('/', 'App\Http\Controllers\Workflow\OrdersController@index')->name('orders');
         Route::get('/lines', 'App\Http\Controllers\Workflow\OrderLinesController@index')->name('orders-lines');
@@ -524,7 +524,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::delete('/{order}/site/{site}/implantation/{implantation}', 'App\Http\Controllers\Workflow\OrderSiteController@destroyImplantation')->name('orders.site.implantation.destroy');
     });
 
-    Route::group(['prefix' => 'pre-orders', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'check.task.status']], function () {
+    Route::group(['prefix' => 'pre-orders', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'check.task.status', 'permission:orders-menu']], function () {
         Route::get('/', 'App\Http\Controllers\Workflow\PreOrdersController@index')->name('pre-orders.index');
         Route::post('/upload', 'App\Http\Controllers\Workflow\PreOrdersController@upload')->name('pre-orders.upload');
         Route::get('/pdf/{preOrder}', 'App\Http\Controllers\Workflow\PreOrdersController@pdf')->name('pre-orders.pdf');
@@ -541,7 +541,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
 
     // ARC — les noms de route suivent le nom de table (order_confirmations) pour que
     // NextPreviousTrait résolve order.confirmations.show tout seul.
-    Route::group(['prefix' => 'order-confirmations', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    Route::group(['prefix' => 'order-confirmations', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:order-confirmations-menu']], function () {
         Route::get('/', 'App\Http\Controllers\Workflow\OrderConfirmationsController@index')->name('order.confirmations');
         Route::get('/json/list', 'App\Http\Controllers\Workflow\OrderConfirmationsController@listJson')->name('order.confirmations.json.list');
         Route::post('/from-order/{order}', 'App\Http\Controllers\Workflow\OrderConfirmationsController@storeFromOrder')->name('order.confirmations.store.from.order');
@@ -549,7 +549,20 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/{id}', 'App\Http\Controllers\Workflow\OrderConfirmationsController@show')->name('order.confirmations.show');
     });
 
-    Route::group(['prefix' => 'deliverys', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    // Les permissions *-menu ne masquaient que l'entrée de menu : tout rôle lisait et
+    // modifiait devis, commandes, ARC, BL, factures et achats par l'URL (même faille
+    // que GHSA-rqxq-q992-xj2h pour les articles). Chaque groupe porte désormais sa
+    // permission ; restent hors verrou les deux routes partagées ci-dessous.
+    Route::middleware(['auth', 'verified', 'has.role', 'check.factory'])->group(function () {
+        // Lignes d'un BL : aussi lues par l'écran Retours (returns-menu).
+        Route::get('/deliverys/json/{id}/lines', 'App\Http\Controllers\Workflow\DeliverysController@linesJson')
+            ->middleware('permission:deliverys-menu|returns-menu')->name('deliverys.json.lines');
+        // Sélecteur société → adresse / contact des fiches piste, opportunité, devis,
+        // commande, facture et achat (include/form/form-select-companie).
+        Route::get('/invoices/company-ac', 'App\Http\Controllers\Workflow\InvoicesController@companyAddressContact')->name('invoices.company-ac');
+    });
+
+    Route::group(['prefix' => 'deliverys', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:deliverys-menu']], function () {
         Route::get('/', 'App\Http\Controllers\Workflow\DeliverysController@index')->name('deliverys');
         Route::get('/request', 'App\Http\Controllers\Workflow\DeliverysController@request')->name('deliverys-request');
         // JSON API for React DeliverysRequest
@@ -562,13 +575,12 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::post('/{id}/json/line/{lineId}/cancel', 'App\Http\Controllers\Workflow\DeliverysController@cancelLine')->name('deliverys.line.cancel');
         // JSON API for React DeliverysIndex
         Route::get('/json/list', 'App\Http\Controllers\Workflow\DeliverysController@listJson')->name('deliverys.json.list');
-        Route::get('/json/{id}/lines', 'App\Http\Controllers\Workflow\DeliverysController@linesJson')->name('deliverys.json.lines');
         Route::post('{id}/packaging/store/', 'App\Http\Controllers\Workflow\DeliverysController@packagingsStore')->name('deliverys.packagings.store');
         Route::post('{id}/packaging/update/', 'App\Http\Controllers\Workflow\DeliverysController@packagingsUpdate')->name('deliverys.packagings.update');
         Route::get('/{id}', 'App\Http\Controllers\Workflow\DeliverysController@show')->name('deliverys.show');
     });
 
-    Route::group(['prefix' => 'returns', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    Route::group(['prefix' => 'returns', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:returns-menu']], function () {
         Route::get('/', 'App\\Http\\Controllers\\Workflow\\ReturnsController@index')->name('returns');
         Route::get('/json/list', 'App\\Http\\Controllers\\Workflow\\ReturnsController@listJson')->name('returns.json.list');
         Route::post('/json/store', 'App\\Http\\Controllers\\Workflow\\ReturnsController@storeJson')->name('returns.json.store');
@@ -578,7 +590,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/{id}', 'App\\Http\\Controllers\\Workflow\\ReturnsController@show')->name('returns.show');
     });
 
-    Route::group(['prefix' => 'invoices', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    Route::group(['prefix' => 'invoices', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:invoices-menu']], function () {
         Route::get('/', 'App\Http\Controllers\Workflow\InvoicesController@index')->name('invoices');
         Route::get('/store/delevery/{id}', 'App\Http\Controllers\Workflow\InvoicesController@storeFromDelevery')->name('invoices.store.from.delivery');
         Route::get('/request', 'App\Http\Controllers\Workflow\InvoicesController@request')->name('invoices-request');
@@ -614,8 +626,6 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
             Route::put('/levels/{level}', [\App\Http\Controllers\Workflow\InvoiceRemindersController::class, 'updateLevel'])->name('levels.update');
             Route::delete('/levels/{level}', [\App\Http\Controllers\Workflow\InvoiceRemindersController::class, 'destroyLevel'])->name('levels.destroy');
         });
-        // JSON endpoint for company address/contact selects on invoice show page
-        Route::get('/company-ac', 'App\Http\Controllers\Workflow\InvoicesController@companyAddressContact')->name('invoices.company-ac');
         // Règlements
         Route::get('/{invoice}/payments', [\App\Http\Controllers\Workflow\InvoicesController::class, 'paymentsIndex'])->name('invoices.payments.index');
         Route::post('/{invoice}/payments', [\App\Http\Controllers\Workflow\InvoicesController::class, 'paymentsStore'])->name('invoices.payments.store');
@@ -623,7 +633,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/{id}', 'App\Http\Controllers\Workflow\InvoicesController@show')->name('invoices.show');
     });
 
-    Route::group(['prefix' => 'proformas', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    Route::group(['prefix' => 'proformas', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:invoices-menu']], function () {
         Route::get('/',                    'App\Http\Controllers\Workflow\ProformaController@index')->name('proformas');
         Route::get('/json/list',           'App\Http\Controllers\Workflow\ProformaController@listJson')->name('proformas.json.list');
         Route::get('/request',             'App\Http\Controllers\Workflow\ProformaController@request')->name('proformas.request');
@@ -638,7 +648,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/{id}',                     'App\Http\Controllers\Workflow\ProformaController@show')->name('proformas.show');
     });
 
-    Route::group(['prefix' => 'credit-notes', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    Route::group(['prefix' => 'credit-notes', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:invoices-menu']], function () {
         Route::get('/', 'App\Http\Controllers\Workflow\CreditNoteController@index')->name('credit-notes');
         Route::post('/store/credit-notes', 'App\Http\Controllers\Workflow\CreditNoteController@CreateCreditNotes')->name('credit-notes.store.from.invoice');
         // JSON API for React CreditNotesIndex
@@ -647,7 +657,16 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::post('/edit/{id}', 'App\Http\Controllers\Workflow\CreditNoteController@update')->name('credit.notes.update');
     });
 
-    Route::group(['prefix' => 'purchases', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'check.task.status']], function () {
+    // Visa documentaire des réceptions : écran du menu Qualité, ouvert aux porteurs de
+    // reception-document-check même sans le module Achats (avant le groupe ci-dessous,
+    // dont /receipt/{id} capterait « document-check »).
+    Route::group(['prefix' => 'purchases', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'check.task.status', 'permission:reception-document-check']], function () {
+        Route::get('/receipt/document-check', 'App\Http\Controllers\Purchases\ReceiptDocumentCheckController@index')->name('purchases.receipt.document-check');
+        Route::get('/receipt/document-check/json', 'App\Http\Controllers\Purchases\ReceiptDocumentCheckController@listJson')->name('purchases.receipt.document-check.json');
+        Route::post('/receipt/line/{purchaseReceiptLine}/document-check', 'App\Http\Controllers\Purchases\PurchasesReceiptController@updateLineDocumentCheck')->name('purchase.receipts.lines.document-check');
+    });
+
+    Route::group(['prefix' => 'purchases', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'check.task.status', 'permission:purchases-menu']], function () {
         
         Route::get('/request', 'App\Http\Controllers\Purchases\PurchasesRFQController@request')->name('purchases.request');
         // Réapprovisionnement (avant /{id}, qui capterait « reorder »)
@@ -740,12 +759,9 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::post('/receipt/line/{purchaseReceiptLine}/inspection', 'App\Http\Controllers\Purchases\PurchasesReceiptController@updateLineInspection')->middleware(['auth'])->name('purchase.receipts.lines.update');
         Route::post('/receipt/{id}/manual-line', 'App\Http\Controllers\Purchases\PurchasesReceiptController@storeManualReceiptLine')->middleware(['auth'])->name('purchase.receipts.lines.manual');
         Route::get('/receipt/{id}/lines/json', 'App\Http\Controllers\Purchases\PurchasesReceiptController@receiptLinesJson')->middleware(['auth'])->name('purchases.receipt.lines.json');
-        // Visa documentaire des lignes de réception (certificats) : liste qualité, visa sous permission
+        // Accusés de réception fournisseur manquants (visa documentaire : groupe au-dessus)
         Route::get('/acknowledgements/missing', 'App\Http\Controllers\Purchases\SupplierAcknowledgementController@index')->name('purchases.acknowledgements.missing');
 
-        Route::get('/receipt/document-check', 'App\Http\Controllers\Purchases\ReceiptDocumentCheckController@index')->name('purchases.receipt.document-check');
-        Route::get('/receipt/document-check/json', 'App\Http\Controllers\Purchases\ReceiptDocumentCheckController@listJson')->name('purchases.receipt.document-check.json');
-        Route::post('/receipt/line/{purchaseReceiptLine}/document-check', 'App\Http\Controllers\Purchases\PurchasesReceiptController@updateLineDocumentCheck')->middleware('permission:reception-document-check')->name('purchase.receipts.lines.document-check');
         // Notation rapide du fournisseur à la réception (facultative)
         Route::post('/receipt/{receipt}/rating', 'App\Http\Controllers\Purchases\PurchaseReceiptRatingController@store')->whereNumber('receipt')->name('purchase.receipts.rating.store');
         Route::post('/invoice/edit/{id}', 'App\Http\Controllers\Purchases\PurchasesInvoiceController@updatePurchaseInvoice')->middleware(['auth'])->name('invoice.update');
@@ -774,19 +790,19 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
     });
 
     Route::group(['prefix' => 'pdf', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
-        Route::get('/quote/{Document}', 'App\Http\Controllers\PrintController@getQuotePdf')->name('pdf.quote');
-        Route::get('/order/{Document}', 'App\Http\Controllers\PrintController@getOrderPdf')->name('pdf.order');
+        Route::get('/quote/{Document}', 'App\Http\Controllers\PrintController@getQuotePdf')->middleware('permission:quotes-menu')->name('pdf.quote');
+        Route::get('/order/{Document}', 'App\Http\Controllers\PrintController@getOrderPdf')->middleware('permission:orders-menu')->name('pdf.order');
         // {Document} est désormais un ARC et non une commande : le PDF doit rendre les
         // lignes gelées du document, pas l'état courant de la commande.
-        Route::get('/order/Confirm/{Document}', 'App\Http\Controllers\PrintController@getOrderConfirmPdf')->name('pdf.orders.confirm');
-        Route::get('/delivery/{Document}', 'App\Http\Controllers\PrintController@getDeliveryPdf')->name('pdf.delivery');
-        Route::get('/invoice/{Document}',  'App\Http\Controllers\PrintController@getInvoicePdf')->name('pdf.invoice');
-        Route::get('/proforma/{Document}', 'App\Http\Controllers\PrintController@getProformaPdf')->name('pdf.proforma');
-        Route::get('/credit-note/{Document}', 'App\Http\Controllers\PrintController@getCreditNotePdf')->name('pdf.credit.note');
-        Route::get('/facture-x/{Document}', 'App\Http\Controllers\PrintController@getInvoiceFactureX')->name('pdf.facturex');
-        Route::get('/purchase/quotation/{Document}', 'App\Http\Controllers\PrintController@getPurchaseQuotationPdf')->name('pdf.purchase.quotation');
-        Route::get('/purchase/{Document}', 'App\Http\Controllers\PrintController@getPurchasePdf')->name('pdf.purchase');
-        Route::get('/receipt/{Document}', 'App\Http\Controllers\PrintController@getReceiptPdf')->name('pdf.receipt');
+        Route::get('/order/Confirm/{Document}', 'App\Http\Controllers\PrintController@getOrderConfirmPdf')->middleware('permission:order-confirmations-menu')->name('pdf.orders.confirm');
+        Route::get('/delivery/{Document}', 'App\Http\Controllers\PrintController@getDeliveryPdf')->middleware('permission:deliverys-menu')->name('pdf.delivery');
+        Route::get('/invoice/{Document}',  'App\Http\Controllers\PrintController@getInvoicePdf')->middleware('permission:invoices-menu')->name('pdf.invoice');
+        Route::get('/proforma/{Document}', 'App\Http\Controllers\PrintController@getProformaPdf')->middleware('permission:invoices-menu')->name('pdf.proforma');
+        Route::get('/credit-note/{Document}', 'App\Http\Controllers\PrintController@getCreditNotePdf')->middleware('permission:invoices-menu')->name('pdf.credit.note');
+        Route::get('/facture-x/{Document}', 'App\Http\Controllers\PrintController@getInvoiceFactureX')->middleware('permission:invoices-menu')->name('pdf.facturex');
+        Route::get('/purchase/quotation/{Document}', 'App\Http\Controllers\PrintController@getPurchaseQuotationPdf')->middleware('permission:purchases-menu')->name('pdf.purchase.quotation');
+        Route::get('/purchase/{Document}', 'App\Http\Controllers\PrintController@getPurchasePdf')->middleware('permission:purchases-menu')->name('pdf.purchase');
+        Route::get('/receipt/{Document}', 'App\Http\Controllers\PrintController@getReceiptPdf')->middleware('permission:purchases-menu')->name('pdf.receipt');
         Route::get('/nc/{Document}', 'App\Http\Controllers\PrintController@getNCPdf')->name('pdf.nc');
     });
 

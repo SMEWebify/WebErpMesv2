@@ -26,6 +26,7 @@ use Tests\TestCase;
  */
 class FacturXIssuanceGuardTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     public function test_a_draft_invoice_cannot_produce_a_facturx(): void

@@ -20,6 +20,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
  */
 class LossReasonTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected User $user;

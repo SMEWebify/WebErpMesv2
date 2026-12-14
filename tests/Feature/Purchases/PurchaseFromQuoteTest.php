@@ -31,6 +31,7 @@ use Tests\TestCase;
  */
 class PurchaseFromQuoteTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private Companies $supplier;

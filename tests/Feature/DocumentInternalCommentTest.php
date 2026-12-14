@@ -24,6 +24,7 @@ use Tests\TestCase;
  */
 class DocumentInternalCommentTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private array $settings = [];

@@ -23,6 +23,7 @@ use Tests\TestCase;
  */
 class BendingSetupSheetTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
     use Nest2BendTestHelpers;
 

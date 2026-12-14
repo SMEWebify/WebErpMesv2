@@ -20,6 +20,7 @@ use Tests\TestCase;
  */
 class PurchaseRequestDefaultContactTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private Companies $supplier;

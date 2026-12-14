@@ -20,6 +20,7 @@ use Tests\TestCase;
  */
 class ContractReviewTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     private User $user;
 
     protected function setUp(): void

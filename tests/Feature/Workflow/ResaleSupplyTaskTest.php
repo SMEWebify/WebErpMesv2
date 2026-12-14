@@ -25,6 +25,7 @@ use Tests\TestCase;
  */
 class ResaleSupplyTaskTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private Orders $order;

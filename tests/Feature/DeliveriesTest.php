@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class DeliveriesTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected User $user;

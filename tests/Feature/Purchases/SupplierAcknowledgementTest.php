@@ -21,6 +21,7 @@ use Tests\TestCase;
  */
 class SupplierAcknowledgementTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private User $user;

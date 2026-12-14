@@ -21,6 +21,7 @@ use Tests\TestCase;
  */
 class OrderAmendmentTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     private User $user;
     private AccountingVat $vat;
 

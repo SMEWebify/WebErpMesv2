@@ -23,6 +23,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
  */
 class RequiredOperationsTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected User $user;

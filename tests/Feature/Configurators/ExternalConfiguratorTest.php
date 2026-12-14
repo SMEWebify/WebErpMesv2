@@ -37,6 +37,7 @@ use Tests\TestCase;
  */
 class ExternalConfiguratorTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private const API = 'https://cfg.test/api/v1/';

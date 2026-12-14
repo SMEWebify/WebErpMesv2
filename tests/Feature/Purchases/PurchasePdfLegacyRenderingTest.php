@@ -36,6 +36,7 @@ use Tests\TestCase;
  */
 class PurchasePdfLegacyRenderingTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private const FIXTURES = __DIR__ . '/../../Fixtures/pdf-purchases';

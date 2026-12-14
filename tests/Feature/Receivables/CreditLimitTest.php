@@ -27,6 +27,7 @@ use Tests\TestCase;
 
 class CreditLimitTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private User $user;

@@ -10,6 +10,7 @@ use Tests\TestCase;
 
 class PurchasesQuotationListTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected function setUp(): void

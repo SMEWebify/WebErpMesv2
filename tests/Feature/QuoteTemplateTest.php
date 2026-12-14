@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class QuoteTemplateTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     protected User $user;
