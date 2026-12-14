@@ -258,7 +258,8 @@ function QuotesByUser({ quotesByUser, trans }) {
     return (
         <div className="quote-kpi-list">
             {Object.entries(quotesByUser ?? {}).map(([userId, quotes]) => {
-                const name    = quotes[0]?.UserManagement?.name ?? 'N/A';
+                // Relation Eloquent sérialisée en snake_case (UserManagement → user_management)
+                const name    = quotes[0]?.user_management?.name ?? 'N/A';
                 const getSum  = (statu) => quotes.filter(q => q.statu === statu).reduce((s, q) => s + (q.total ?? 0), 0);
                 return (
                     <div key={userId} className="quote-kpi-item border rounded p-2 mb-2">

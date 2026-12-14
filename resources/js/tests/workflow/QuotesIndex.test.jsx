@@ -99,6 +99,20 @@ describe('QuotesIndex', () => {
         expect(screen.getByText('Liste des devis')).toBeInTheDocument();
     });
 
+    it('shows the user name of the statistics card (relation serialized in snake_case)', () => {
+        mockFetch();
+        renderIndex({
+            quotesByUser: {
+                7: [
+                    { user_id: 7, statu: 1, total: 1, user_management: { id: 7, name: 'Alice' } },
+                    { user_id: 7, statu: 2, total: 9, user_management: { id: 7, name: 'Alice' } },
+                ],
+            },
+        });
+        expect(screen.getByText('Alice')).toBeInTheDocument();
+        expect(screen.queryByText('N/A')).not.toBeInTheDocument();
+    });
+
     it('fetches list and displays a quote row', async () => {
         mockFetch({ '/fr/quotes/json/list': LIST_RESPONSE });
         renderIndex();
