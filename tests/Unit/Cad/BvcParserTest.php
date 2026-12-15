@@ -4,6 +4,7 @@ namespace Tests\Unit\Cad;
 
 use App\Services\Cad\Bvc\BvcJob;
 use App\Services\Cad\Bvc\BvcSvg;
+use App\Services\Cad\CadImportService;
 use App\Services\Cad\CadParserFactory;
 use App\Services\Cad\Parsers\BvcParser;
 use App\Services\Cad\Parsers\SvgParser;
@@ -104,6 +105,29 @@ class BvcParserTest extends TestCase
         $this->assertStringContainsString('<path class="cut" d="M 300 1500 L 300 0"/>', $svg);
         $this->assertStringContainsString('>P1</text>', $svg);
         $this->assertNotFalse(simplexml_load_string($svg));
+    }
+
+    public function test_a_bvc_renamed_to_zip_is_imported_as_a_job(): void
+    {
+        $parts = app(CadImportService::class)->parse($this->upload('JOB.zip', BvcFixture::archive()));
+
+        $this->assertCount(1, $parts);
+        $this->assertSame('P1', $parts[0]['code']);
+        $this->assertSame(6, $parts[0]['qty']);
+    }
+
+    public function test_a_zip_that_is_not_a_program_is_refused(): void
+    {
+        $zipPath = tempnam(sys_get_temp_dir(), 'zip');
+        $this->temporaryFiles[] = $zipPath;
+        $zip = new \ZipArchive();
+        $zip->open($zipPath, \ZipArchive::OVERWRITE);
+        $zip->addFromString('readme.txt', 'hello');
+        $zip->close();
+
+        $this->expectExceptionMessage('Archive .zip non reconnue');
+
+        app(CadImportService::class)->parse($this->upload('photos.zip', file_get_contents($zipPath)));
     }
 
     public function test_bvc_rejects_a_file_that_is_not_an_archive(): void

@@ -41,6 +41,13 @@ class CadImportService
     public function parse(UploadedFile $file): array
     {
         $extension = mb_strtolower($file->getClientOriginalExtension());
+
+        // A .bvc or an .lxds renamed to .zip is read for what it contains.
+        if ($extension === 'zip') {
+            $extension = CadArchiveFormat::detect($file->getRealPath())
+                ?? throw new \RuntimeException('Archive .zip non reconnue : seul un job BySoft (.bvc) ou un projet CypCut (.lxds) renommé en .zip est lu');
+        }
+
         $parser = CadParserFactory::for($extension);
 
         if ($parser === null) {

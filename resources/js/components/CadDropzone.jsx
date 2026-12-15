@@ -10,8 +10,9 @@ import { commonText, fmt } from '../lib/i18n.js';
 // ---------------------------------------------------------------------------
 
 // Kept in sync with App\Services\Cad\CadParserFactory, which is the authority:
-// anything else is rejected server side with an explicit message.
-const ACCEPTED = ['sym', 'drg', 'bvc', 'lxds', 'geo', 'dxf', 'step', 'stp', 'svg', 'pdf'];
+// anything else is rejected server side with an explicit message. A .zip is
+// only read when it is a .bvc or an .lxds renamed (CadImportService).
+const ACCEPTED = ['sym', 'drg', 'bvc', 'lxds', 'zip', 'geo', 'dxf', 'step', 'stp', 'svg', 'pdf'];
 
 const ACCEPT_ATTRIBUTE = ACCEPTED.map((extension) => `.${extension}`).join(',');
 
