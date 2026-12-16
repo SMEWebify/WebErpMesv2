@@ -171,6 +171,30 @@ class OrderLineDelayHistoryTest extends TestCase
         $this->assertSame('2026-12-20', substr((string) $second->fresh()->promised_delivery_date, 0, 10));
     }
 
+    public function test_saving_an_unchanged_order_date_fills_only_the_undated_lines(): void
+    {
+        $this->order->update(['validity_date' => '2027-03-01']);
+        $undated = $this->line();
+        $undated->update(['delivery_date' => null]);
+        $dated = $this->line(['delivery_date' => '2026-12-20']);
+
+        $this->post(route('orders.update', ['id' => $this->order->id]), [
+            'label'                            => $this->order->label,
+            'companies_id'                     => $this->order->companies_id,
+            'companies_contacts_id'            => $this->order->companies_contacts_id,
+            'companies_addresses_id'           => $this->order->companies_addresses_id,
+            'accounting_payment_conditions_id' => AccountingPaymentConditions::factory()->create()->id,
+            'accounting_payment_methods_id'    => AccountingPaymentMethod::factory()->create()->id,
+            'accounting_deliveries_id'         => AccountingDelivery::factory()->create()->id,
+            'validity_date'                    => '2027-03-01',
+            'apply_delivery_date'              => 1,
+        ])->assertRedirect();
+
+        $this->assertSame('2027-03-01', substr((string) $undated->fresh()->delivery_date, 0, 10));
+        // Une date saisie sur la ligne n'est pas écrasée quand l'en-tête ne change pas.
+        $this->assertSame('2026-12-20', substr((string) $dated->fresh()->delivery_date, 0, 10));
+    }
+
     // ------------------------------------------------------------------
     // Date promise
     // ------------------------------------------------------------------

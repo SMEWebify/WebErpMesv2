@@ -270,7 +270,11 @@ class OrdersController extends Controller
         // qu'elle crée une fois validée) passe par App\Services\Workflow\ContractReview.
         $order->update($request->validated());
 
-        if ($request->boolean('apply_delivery_date') && $order->wasChanged('validity_date') && $order->validity_date) {
+        if ($request->boolean('apply_delivery_date') && $order->validity_date) {
+            // Date d'en-tête changée : toutes les lignes la reprennent. Inchangée (case
+            // cochée par défaut à chaque enregistrement) : seules les lignes encore sans
+            // date sont complétées, une date saisie ligne par ligne n'est jamais écrasée.
+            $onlyUndated = ! $order->wasChanged('validity_date');
             $factory = app('Factory');
             $updates = ['delivery_date' => $order->validity_date];
 
@@ -285,15 +289,21 @@ class OrdersController extends Controller
 
             // Ligne par ligne et non par une requête de masse : OrderLinesObserver
             // doit voir chaque report pour l'historiser.
-            OrderLineDelayContext::run(OrderLineDelayHistory::ORIGIN_ORDER, function () use ($order, $updates) {
-                DB::transaction(function () use ($order, $updates) {
-                    OrderLines::where('orders_id', $order->id)->get()
-                        ->each(fn (OrderLines $line) => $line->update($updates));
+            $updated = OrderLineDelayContext::run(OrderLineDelayHistory::ORIGIN_ORDER, function () use ($order, $updates, $onlyUndated) {
+                return DB::transaction(function () use ($order, $updates, $onlyUndated) {
+                    $lines = OrderLines::where('orders_id', $order->id)
+                        ->when($onlyUndated, fn ($query) => $query->whereNull('delivery_date'))
+                        ->get();
+                    $lines->each(fn (OrderLines $line) => $line->update($updates));
+
+                    return $lines->count();
                 });
             });
 
-            Cache::forget(CalculateTaskDates::cacheKeyForOrder($order->id));
-            CalculateTaskDates::dispatchAfterResponse($order->id);
+            if ($updated > 0) {
+                Cache::forget(CalculateTaskDates::cacheKeyForOrder($order->id));
+                CalculateTaskDates::dispatchAfterResponse($order->id);
+            }
         }
 
         // Redirect with success message
