@@ -922,8 +922,10 @@ class QuoteLinesController extends Controller
             return response()->json(['error' => 'Choix de report des sections invalide.'], 422);
         }
 
+        // Accès : permission quotes-menu de la route. Pas de contrôle du créateur :
+        // un devis reçu de l'API (propriétaire du jeton) ou saisi par un collègue
+        // doit pouvoir être converti par tout le module.
         $quote = Quotes::withTemplates()->findOrFail($quoteId);
-        abort_unless($quote->user_id === Auth::id() || Auth::user()->hasRole(['admin','manager']), 403);
 
         if ($quote->is_template) {
             return response()->json(['error' => "Une trame de devis ne se convertit pas en commande : créez d'abord un devis à partir de la trame."], 422);
@@ -1271,7 +1273,6 @@ class QuoteLinesController extends Controller
 
         $quote = Quotes::withTemplates()->findOrFail($quoteId);
         abort_if($quote->statu != 1, 403);
-        abort_unless($quote->user_id === Auth::id() || Auth::user()->hasRole(['admin', 'manager']), 403);
 
         $request->validate([
             'files'   => 'required|array|min:1',

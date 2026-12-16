@@ -126,6 +126,20 @@ class QuoteLineBomCopyTest extends TestCase
         $this->assertSame(1, SubAssembly::where('sub_assembly_id', $root->id)->count());
     }
 
+    public function test_a_quote_created_by_someone_else_can_be_converted_to_an_order(): void
+    {
+        // Devis reçu de l'API (propriétaire du jeton) ou saisi par un collègue :
+        // la permission du module suffit, il n'est pas réservé à son créateur.
+        $author = User::factory()->create();
+        $quote  = Quotes::factory()->create(['statu' => 2, 'user_id' => $author->id]);
+        $line   = QuoteLines::factory()->create(['quotes_id' => $quote->id]);
+
+        $this->postJson(route('quotes.lines.json.store-order', ['quoteId' => $quote->id]), ['line_ids' => [$line->id]])
+            ->assertOk();
+
+        $this->assertSame(1, \App\Models\Workflow\OrderLines::where('quote_lines_id', $line->id)->count());
+    }
+
     public function test_duplicate_is_refused_once_the_quote_left_draft(): void
     {
         $quote = Quotes::factory()->create(['statu' => 3]);

@@ -1485,7 +1485,6 @@ class OrderLinesController extends Controller
 
         $order = Orders::findOrFail($orderId);
         abort_if($order->statu == 6 || $order->type == 2, 403);
-        abort_unless($order->user_id === Auth::id() || Auth::user()->hasRole(['admin', 'manager']), 403);
 
         $request->validate([
             'files'   => 'required|array|min:1',

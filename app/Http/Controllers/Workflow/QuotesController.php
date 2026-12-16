@@ -733,7 +733,7 @@ class QuotesController extends Controller
     public function destroyTemplate(int $id)
     {
         $template = Quotes::onlyTemplates()->findOrFail($id);
-        abort_unless($template->user_id === auth()->id() || auth()->user()->hasRole(['admin', 'manager']), 403);
+        abort_unless($template->user_id === auth()->id() || auth()->user()->hasRole(['Admin', 'admin', 'manager']), 403);
 
         DB::transaction(function () use ($template) {
             QuoteLines::where('quotes_id', $template->id)->delete();
