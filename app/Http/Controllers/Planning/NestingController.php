@@ -284,6 +284,8 @@ class NestingController extends Controller
             'delivery_from' => 'nullable|date',
             'delivery_to'   => 'nullable|date|after_or_equal:delivery_from',
             'remnants_first' => 'sometimes|boolean',
+            // Écart entre pièces, aussi marge au bord de la tôle pour NestEngine.
+            'spacing'        => 'nullable|numeric|min:0|max:50',
         ]);
 
         // L'imbrication repose entièrement sur NestEngine : sans lui (version
@@ -755,6 +757,7 @@ class NestingController extends Controller
             $client,
             $services,
             filter_var($request->input('remnants_first', false), FILTER_VALIDATE_BOOL),
+            $request->filled('spacing') ? (float) $request->input('spacing') : null,
         );
 
         return response()->json([
@@ -784,7 +787,7 @@ class NestingController extends Controller
      * (no file, SVG only, unreadable file) are listed in `excluded_pieces`:
      * NestEngine reads DXF only, and one bad file fails the whole job.
      */
-    private function dispatchNestEngineJobs(NestEngineClient $client, array &$services, bool $remnantsFirst = false): void
+    private function dispatchNestEngineJobs(NestEngineClient $client, array &$services, bool $remnantsFirst = false, ?float $spacing = null): void
     {
         $inputsRoot = $this->nestEngineInputsRoot();
         $inputsReady = is_dir($inputsRoot) || mkdir($inputsRoot, 0775, true) || is_dir($inputsRoot);
@@ -793,7 +796,9 @@ class NestingController extends Controller
         }
 
         $rotations = (int) config('services.nestengine.rotations', 36);
-        $spacing   = (float) config('services.nestengine.spacing', 5);
+        // Saisi dans l'écran, sinon NESTENGINE_SPACING. Le reliquat des
+        // « chutes d'abord » reprend la config gardée en cache, donc le même écart.
+        $spacing ??= (float) config('services.nestengine.spacing', 5);
         $maxSheets = (int) config('services.nestengine.max_sheets', 50);
         $svgAccepted = null; // asked to the engine once, on the first SVG-only piece
 

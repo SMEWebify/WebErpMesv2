@@ -12,6 +12,7 @@
     <div id="nesting-app"
          data-engine-enabled="{{ config('services.nestengine.enabled') ? '1' : '0' }}"
          data-remnants-enabled="{{ config('services.nestengine.enabled') && config('services.nestengine.use_remnants') ? '1' : '0' }}"
+         data-default-spacing="{{ (float) config('services.nestengine.spacing', 5) }}"
          data-commercial="{{ json_encode([
              'badge'   => __('commercial.badge'),
              'contact' => __('commercial.contact'),

@@ -2420,7 +2420,7 @@ Sanity check : `curl http://127.0.0.1:8000/healthz` retourne `{"status":"ok"}`.
 | `NESTENGINE_URL` | *(vide)* | Point d'entrée HTTP du service NestEngine local |
 | `NESTENGINE_TIMEOUT` | `120` | Timeout HTTP (s) — un job peut durer 60 s |
 | `NESTENGINE_ROTATIONS` | `36` | Nb d'orientations testées (36 = tous les 10°) |
-| `NESTENGINE_SPACING` | `5` | Marge entre pièces (mm, laser kerf compris) |
+| `NESTENGINE_SPACING` | `5` | Marge entre pièces **et au bord de la tôle** (mm, laser kerf compris ; NestEngine n'a pas de marge de bord séparée). Valeur par défaut du champ « Écart entre pièces » de l'écran (`spacing` de `/nesting/compute`, 0-50, mémorisé par navigateur sous `nesting_spacing`, vide = cette valeur) |
 | `NESTENGINE_MAX_SHEETS` | `50` | Plafond de tôles par job |
 | `NESTENGINE_INPUTS_DIR` | `storage/app/nesting-inputs` | Dossier de travail partagé Laravel↔NestEngine |
 

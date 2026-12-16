@@ -100,6 +100,7 @@ async function mountNestingPage() {
     createRoot(element).render(React.createElement(NestingPage, {
         engineEnabled: element.dataset.engineEnabled === '1',
         remnantsEnabled: element.dataset.remnantsEnabled === '1',
+        defaultSpacing: Number(element.dataset.defaultSpacing ?? 5),
         commercial: parseJsonAttribute(element.dataset.commercial) || {},
         reorderUrl: element.dataset.reorderUrl || null,
     }));

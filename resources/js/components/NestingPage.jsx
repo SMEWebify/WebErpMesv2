@@ -833,8 +833,21 @@ function PurchaseNeedsButton({ needs, pending }) {
 }
 
 const REMNANTS_FIRST_KEY = 'nesting_remnants_first';
+const SPACING_KEY = 'nesting_spacing';
 
-export default function NestingPage({ engineEnabled = false, remnantsEnabled = false, commercial = {}, reorderUrl = null }) {
+export default function NestingPage({ engineEnabled = false, remnantsEnabled = false, defaultSpacing = 5, commercial = {}, reorderUrl = null }) {
+    // Écart entre pièces (et au bord de la tôle) envoyé au moteur, mémorisé par
+    // navigateur ; vide = valeur de l'instance (NESTENGINE_SPACING).
+    const [spacing, setSpacingState] = useState(() => {
+        try { return window.localStorage.getItem(SPACING_KEY) ?? ''; } catch { return ''; }
+    });
+    const setSpacing = value => {
+        setSpacingState(value);
+        try {
+            if (value === '') window.localStorage.removeItem(SPACING_KEY);
+            else window.localStorage.setItem(SPACING_KEY, value);
+        } catch { /* stockage indisponible */ }
+    };
     // « Chutes d'abord », mémorisé par navigateur.
     const [remnantsFirst, setRemnantsFirstState] = useState(() => {
         try { return window.localStorage.getItem(REMNANTS_FIRST_KEY) === '1'; } catch { return false; }
@@ -959,6 +972,7 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
             const res = await window.axios.post('/nesting/compute', {
                 include_open: includeOpen,
                 remnants_first: remnantsEnabled && remnantsFirst,
+                spacing: spacing === '' ? null : Number(spacing),
                 service_ids: Array.from(serviceIds),
                 delivery_from: deliveryFrom || null,
                 delivery_to: deliveryTo || null,
@@ -969,7 +983,7 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
         } finally {
             setLoading(false);
         }
-    }, [engineEnabled, remnantsEnabled, remnantsFirst, includeOpen, serviceIds, deliveryFrom, deliveryTo]);
+    }, [engineEnabled, remnantsEnabled, remnantsFirst, spacing, includeOpen, serviceIds, deliveryFrom, deliveryTo]);
 
     // Raccourci « jusqu'à J+n » : la borne de début reste vide pour garder les
     // lignes en retard, qui sont toujours à débiter.
@@ -1119,6 +1133,27 @@ export default function NestingPage({ engineEnabled = false, remnantsEnabled = f
                             <i className="fas fa-info-circle me-1" />
                             Le format tôle est choisi d'après les articles matière en stock.
                         </p>
+
+                        <label className="small fw-bold mb-1" htmlFor="spacing-input">
+                            Écart entre pièces (tôle)
+                        </label>
+                        <div className="input-group input-group-sm">
+                            <input
+                                id="spacing-input"
+                                type="number"
+                                min="0"
+                                max="50"
+                                step="0.5"
+                                className="form-control"
+                                placeholder={String(defaultSpacing)}
+                                value={spacing}
+                                onChange={e => setSpacing(e.target.value === '' ? '' : String(Math.min(50, Math.max(0, Number(e.target.value) || 0))))}
+                            />
+                            <span className="input-group-text">mm</span>
+                        </div>
+                        <div className="form-text small mt-0 mb-3">
+                            Sert aussi de marge au bord de la tôle. Vide : {defaultSpacing} mm (réglage de l'instance).
+                        </div>
 
                         <label className="small fw-bold mb-1">Longueurs de barre</label>
                         <div className="mb-3">

@@ -225,6 +225,24 @@ class NestingRemnantsTest extends TestCase
         $this->assertNull($this->sentJob('/v2/jobs'));
     }
 
+    public function test_the_spacing_typed_on_the_screen_replaces_the_instance_value(): void
+    {
+        config(['services.nestengine.spacing' => 5]);
+        $this->lineToNest();
+        $this->fakeEngine();
+
+        $this->postJson(route('nesting.compute'), [])->assertOk();
+        $this->assertEquals(5, $this->sentJob('/jobs')['config']['spacing']);
+
+        $this->postJson(route('nesting.compute'), ['spacing' => 2.5])->assertOk();
+        $jobs = Http::recorded(fn (Request $r) => $r->method() === 'POST' && parse_url($r->url(), PHP_URL_PATH) === '/jobs');
+        $this->assertCount(2, $jobs);
+        $this->assertEquals(2.5, $jobs->last()[0]['config']['spacing']);
+
+        $this->postJson(route('nesting.compute'), ['spacing' => -1])->assertStatus(422);
+        $this->postJson(route('nesting.compute'), ['spacing' => 80])->assertStatus(422);
+    }
+
     public function test_an_engine_older_than_v2_keeps_the_single_format_job(): void
     {
         config(['services.nestengine.use_remnants' => true]);
