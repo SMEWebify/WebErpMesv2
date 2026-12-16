@@ -12,6 +12,12 @@
     <div>
         <h3><i class="fas fa-exclamation-triangle text-warning"></i> {{ __('general_content.error_403_heading_trans_key') }}</h3>
         <p>{!! __('general_content.error_403_message_trans_key', ['url' => route('dashboard')]) !!}</p>
+        @isset($exception)
+            @php($forbiddenReason = \App\Support\ForbiddenMessage::for($exception))
+            @if ($forbiddenReason !== __('forbidden.generic'))
+                <p class="text-secondary mb-0">{{ $forbiddenReason }}</p>
+            @endif
+        @endisset
     </div>
 </div>
 @stop

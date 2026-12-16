@@ -435,6 +435,13 @@ nom (`resources/lang/{fr,en}/permissions.php`, clé `descriptions.{nom}`). **Un 
 (migration ou seeder) doit y être décrit** dans les deux langues, sinon
 `tests/Feature/PermissionDescriptionsTest.php` échoue. Un droit créé à la main s'affiche sans description.
 
+**Refus 403 explicites** (`App\Support\ForbiddenMessage`, `App\Exceptions\Handler::render`) : un 403 levé
+(`abort(403)`, droit Spatie manquant, policy) renvoie en AJAX `{ message, error }` avec un texte lisible —
+droit manquant nommé avec sa description, sinon texte de `abort(403, '…')`, sinon `forbidden.generic` ;
+la page 403 affiche la même raison. Les écrans React qui lisent `data.error` / `data.message` l'affichent
+sans changement. Préférer `abort(403, __('…'))` à un `abort(403)` nu pour dire **pourquoi**.
+Tests : `tests/Feature/ForbiddenMessageTest.php`.
+
 ## Jetons d'API : capacités et droits
 
 Écran Votre société → Tokens API (`ApiTokenController`, `components/ApiTokensPage.jsx`) : jeton créé

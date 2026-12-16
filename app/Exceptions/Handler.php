@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Support\ForbiddenMessage;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Throwable;
 
@@ -48,6 +49,14 @@ class Handler extends ExceptionHandler
      */
     public function render($request, Throwable  $exception)
     {
+        // Refus 403 d'un appel AJAX : texte explicite dans `message` et `error`, les deux
+        // clés que lisent les écrans React avant de tomber sur leur message générique.
+        if ($request->expectsJson() && ForbiddenMessage::isForbidden($exception)) {
+            $message = ForbiddenMessage::for($exception);
+
+            return response()->json(['message' => $message, 'error' => $message], 403);
+        }
+
         // return parent::render($request, $exception);
         if ($exception instanceof HttpExceptionInterface) {
             if (env('APP_ENV') === 'production') {
