@@ -1248,6 +1248,7 @@ export default function QuoteLinesPage({ quoteId, quoteStatu: initialStatu, endp
     const [search, setSearch]           = useState('');
     const [selected, setSelected]       = useState(new Set());
     const [priceIncAmt, setPriceIncAmt]   = useState('');
+    const [discountAll, setDiscountAll]   = useState('');
     const [flash, setFlash]               = useState(null);
     const [taskModalLine, setTaskModalLine] = useState(null);
     const [importOpen, setImportOpen]       = useState(false);
@@ -1618,6 +1619,23 @@ export default function QuoteLinesPage({ quoteId, quoteStatu: initialStatu, endp
         }
     };
 
+    const discountAllValid = discountAll !== '' && parseFloat(discountAll) >= 0 && parseFloat(discountAll) <= 100;
+
+    const handleDiscountAll = async () => {
+        if (!discountAllValid) return;
+        const res = await apiFetch(endpoints.discountAll, { method: 'POST', body: JSON.stringify({ discount: parseFloat(discountAll) }) });
+        if (res.ok) {
+            const data      = await res.json();
+            const linesRes  = await fetch(endpoints.lines, { headers: { Accept: 'application/json' } });
+            const linesData = await linesRes.json();
+            setLines(linesData.lines ?? []);
+            setDiscountAll('');
+            showFlash('success', fmt(L.discount_applied ?? 'Remise appliquée à :count ligne(s)', { count: data.updated ?? 0 }));
+        } else {
+            showFlash('danger', (L.error_price_update ?? 'Erreur lors de la mise à jour des prix'));
+        }
+    };
+
     const handleToggleSelect = (id) => {
         setSelected((s) => { const ns = new Set(s); ns.has(id) ? ns.delete(id) : ns.add(id); return ns; });
     };
@@ -1711,6 +1729,17 @@ export default function QuoteLinesPage({ quoteId, quoteStatu: initialStatu, endp
                                 disabled={!priceIncAmt || parseFloat(priceIncAmt) <= 0}>
                                 <i className="fas fa-plus-circle me-1" />{L.apply ?? 'Appliquer'}
                             </button>
+                    </div>
+                )}
+                {quoteStatu === 1 && endpoints.discountAll && (
+                    <div className="input-group input-group-sm" style={{ maxWidth: 280 }} title={L.discount_all_help ?? ''}>
+                        <input type="number" className="form-control" placeholder={L.discount_all ?? 'Remise sur toutes les lignes…'}
+                            min="0" max="100" step="0.01" value={discountAll}
+                            onChange={(e) => setDiscountAll(e.target.value)} />
+                        <span className="input-group-text">%</span>
+                        <button className="btn btn-primary" onClick={handleDiscountAll} disabled={!discountAllValid}>
+                            <i className="fas fa-percent me-1" />{L.apply ?? 'Appliquer'}
+                        </button>
                     </div>
                 )}
                 {quoteStatu === 1 && endpoints.importFrom && (

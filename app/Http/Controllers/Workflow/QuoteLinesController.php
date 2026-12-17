@@ -759,6 +759,30 @@ class QuoteLinesController extends Controller
         return response()->json(['updated' => $count]);
     }
 
+    /**
+     * Même remise (%) sur toutes les lignes article du devis ; elle remplace celle de chaque
+     * ligne. Les lignes de présentation valent zéro et ne sont pas touchées.
+     */
+    public function discountAllJson($quoteId, Request $request)
+    {
+        abort_unless(auth()->check(), 403);
+        $quote = Quotes::withTemplates()->findOrFail($quoteId);
+        abort_if($quote->statu != 1, 403);
+
+        $validated = $request->validate(['discount' => 'required|numeric|min:0|max:100']);
+
+        $count = 0;
+        DB::transaction(function () use ($quoteId, $validated, &$count) {
+            QuoteLines::where('quotes_id', $quoteId)->articles()->get()
+                ->each(function (QuoteLines $line) use ($validated, &$count) {
+                    $line->update(['discount' => $validated['discount']]);
+                    $count++;
+                });
+        });
+
+        return response()->json(['updated' => $count]);
+    }
+
     public function detailEdit($idQuote, $id)
     {
         abort_unless(auth()->check(), 403);

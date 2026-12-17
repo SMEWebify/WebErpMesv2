@@ -1150,6 +1150,7 @@ export default function OrderLinesPage({ orderId, orderStatu: initialStatu, orde
     const [search, setSearch]           = useState('');
     const [selected, setSelected]       = useState(new Set());
     const [priceIncAmt, setPriceIncAmt] = useState('');
+    const [discountAll, setDiscountAll] = useState('');
     const [flash, setFlash]             = useState(null);
     const [taskModalLine, setTaskModalLine] = useState(null);
     const [removeFromStock, setRemoveFromStock]       = useState(false);
@@ -1392,6 +1393,32 @@ export default function OrderLinesPage({ orderId, orderStatu: initialStatu, orde
         } else {
             showFlash('danger', (L.error_price_update ?? 'Erreur lors de la mise à jour des prix'));
         }
+    };
+
+    const discountAllValid = discountAll !== '' && parseFloat(discountAll) >= 0 && parseFloat(discountAll) <= 100;
+
+    const handleDiscountAll = async (creditOverride = null) => {
+        if (!discountAllValid) return;
+        const res = await apiFetch(endpoints.discountAll, { method: 'POST', body: JSON.stringify({ discount: parseFloat(discountAll), ...creditOverride }) });
+        if (!res.ok) {
+            const data = await res.clone().json().catch(() => ({}));
+            if (data.credit_limit) {
+                const override = await askCreditOverride(data.credit_limit);
+                if (override) return handleDiscountAll(override);
+                return;
+            }
+            showFlash('danger', (L.error_price_update ?? 'Erreur lors de la mise à jour des prix'));
+            return;
+        }
+        const data      = await res.json();
+        const linesRes  = await fetch(endpoints.lines, { headers: { Accept: 'application/json' } });
+        const linesData = await linesRes.json();
+        setLines(linesData.lines ?? []);
+        setDiscountAll('');
+        const msg = fmt(L.discount_applied ?? 'Remise appliquée à :count ligne(s)', { count: data.updated ?? 0 });
+        showFlash(data.skipped ? 'warning' : 'success', data.skipped
+            ? msg + fmt(L.discount_skipped_invoiced ?? ' — :count ligne(s) déjà facturée(s) non modifiée(s)', { count: data.skipped })
+            : msg);
     };
 
     const handleToggleSelect = (id) => {
@@ -1656,6 +1683,17 @@ export default function OrderLinesPage({ orderId, orderStatu: initialStatu, orde
                                 disabled={!priceIncAmt || parseFloat(priceIncAmt) <= 0}>
                                 <i className="fas fa-plus-circle me-1" />{L.apply ?? 'Appliquer'}
                             </button>
+                    </div>
+                )}
+                {!isReadOnly && endpoints.discountAll && (
+                    <div className="input-group input-group-sm" style={{ maxWidth: 280 }} title={L.discount_all_help ?? ''}>
+                        <input type="number" className="form-control" placeholder={L.discount_all ?? 'Remise sur toutes les lignes…'}
+                            min="0" max="100" step="0.01" value={discountAll}
+                            onChange={(e) => setDiscountAll(e.target.value)} />
+                        <span className="input-group-text">%</span>
+                        <button className="btn btn-primary" onClick={() => handleDiscountAll()} disabled={!discountAllValid}>
+                            <i className="fas fa-percent me-1" />{L.apply ?? 'Appliquer'}
+                        </button>
                     </div>
                 )}
                 {!isReadOnly && orderStatu === 1 && (

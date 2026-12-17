@@ -889,6 +889,40 @@ class OrderLinesController extends Controller
     }
 
     /**
+     * Même remise (%) sur toutes les lignes article de la commande ; elle remplace celle de
+     * chaque ligne. Une ligne déjà facturée, même en partie, n'est pas touchée : les
+     * factures et avoirs anciens relisent la remise de la ligne de commande.
+     */
+    public function discountAllJson($orderId, Request $request)
+    {
+        abort_unless(auth()->check(), 403);
+        $order = Orders::findOrFail($orderId);
+        abort_if($order->statu == 6 || $order->type == 2, 403);
+
+        $discount = (float) $request->validate(['discount' => 'required|numeric|min:0|max:100'])['discount'];
+
+        $lines   = OrderLines::where('orders_id', $orderId)->articles()->get();
+        $targets = $lines->filter(fn (OrderLines $l) => (float) $l->invoiced_qty <= 0);
+
+        // Plafond d'encours : seule la hausse (remise réduite) est contrôlée.
+        $added = $targets->sum(fn (OrderLines $l) =>
+            self::lineTtc($l->qty, $l->selling_price, $discount, $l->accounting_vats_id)
+            - self::lineTtc($l->qty, $l->selling_price, $l->discount, $l->accounting_vats_id));
+        [$creditCheck, $creditRefusal] = $this->creditGuardForLines($request, $order, $added);
+        if ($creditRefusal) {
+            return $creditRefusal;
+        }
+
+        DB::transaction(fn () => $targets->each(fn (OrderLines $l) => $l->update(['discount' => $discount])));
+        app(CreditLimitGuard::class)->recordOverride($creditCheck, $order, $order->companies_id);
+
+        return response()->json([
+            'updated' => $targets->count(),
+            'skipped' => $lines->count() - $targets->count(),
+        ]);
+    }
+
+    /**
      * Plafond d'encours à l'ajout ou à la hausse de lignes d'une commande existante :
      * sans ce contrôle, une commande créée vide (contrôlée à 0) puis remplie
      * échappait au plafond. Commande client seulement ; une baisse ne contrôle rien.

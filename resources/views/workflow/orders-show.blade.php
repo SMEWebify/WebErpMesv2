@@ -448,6 +448,7 @@ if (!$orderHasInvoicedLines) {
           'delayHistory'    => route('orders.lines.json.delay-history',    ['orderId' => $Order->id, 'id' => '__ID__']),
           'calculatedPrice' => route('orders.lines.json.calculated-price', ['orderId' => $Order->id, 'id' => '__ID__']),
           'priceIncrease'   => route('orders.lines.json.price-increase',   ['orderId' => $Order->id]),
+          'discountAll'     => route('orders.lines.json.discount',         ['orderId' => $Order->id]),
           'storeDelivery'   => route('orders.lines.json.store-delivery',   ['orderId' => $Order->id]),
           'storeInvoice'    => route('orders.lines.json.store-invoice',    ['orderId' => $Order->id]),
           'createProducts'  => route('orders.lines.json.create-products',  ['orderId' => $Order->id]),

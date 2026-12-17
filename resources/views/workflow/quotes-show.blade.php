@@ -582,6 +582,7 @@ $lossDialog = app(\App\Services\Workflow\LossReasonRecorder::class)->dialog($Quo
             'storeOrder'      => route('quotes.lines.json.store-order',     ['quoteId' => $Quote->id]),
             'requiredOperations' => route('quotes.lines.json.required-operations', ['quoteId' => $Quote->id]),
             'priceIncrease'   => route('quotes.lines.json.price-increase',  ['quoteId' => $Quote->id]),
+            'discountAll'     => route('quotes.lines.json.discount',        ['quoteId' => $Quote->id]),
             'importSources'   => route('quotes.lines.json.import-sources',  ['quoteId' => $Quote->id]),
             'importFrom'      => route('quotes.lines.json.import-from',     ['quoteId' => $Quote->id]),
           ];
