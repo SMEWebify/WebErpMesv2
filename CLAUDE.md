@@ -1619,6 +1619,11 @@ Contrat commun dans `docs/pointage-scan.md` (codes `N2P:{of}*{ligne}*{op}*{seq}`
   `App\Services\Production\ScanStation` + `TaskExecution` (mêmes activités que l'écran tâche).
 - **Badges** `users.badge_code` (RH, masqué, effacé par l'anonymisation) ; compte de poste
   `workshop-kiosk` enfermé sur l'écran de scan (`RestrictWorkshopKiosk`), badge obligatoire.
+- **Permissions restrictives** (`App\Support\RestrictivePermissions` : `workshop-kiosk`, `workshop-only`) :
+  jamais accordées en bloc (seeder Admin, rôle proposé par l'assistant), retirées d'Admin par
+  `2026_12_16_000010` (#1251 : l'admin d'une installation neuve bouclait sur `/workshop/Scan`). Les deux
+  middlewares laissent passer `setup.*` (sinon boucle tant que l'installation n'est pas finie). Une nouvelle
+  permission qui restreint doit y être ajoutée. Tests : `tests/Feature/RestrictivePermissionsTest.php`.
 - **Opérateur atelier seulement** : permission `workshop-only` (donnée à personne, rôle « Opérateur ») →
   `/workshop` à la connexion quel que soit le mode choisi, pages du bureau (navigation GET `text/html`)
   renvoyées vers l'atelier (`RestrictWorkshopOnly`, écran tâche du bureau → son équivalent atelier).

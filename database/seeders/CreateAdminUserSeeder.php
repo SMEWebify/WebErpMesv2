@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use App\Models\User;
+use App\Support\RestrictivePermissions;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
 
@@ -27,8 +28,9 @@ class CreateAdminUserSeeder extends Seeder
         // Vérifier si le rôle existe avant de le créer
         $role = Role::firstOrCreate(['name' => 'Admin']);
     
-        // Associer les permissions si elles existent
-        $permissions = Permission::pluck('id')->toArray();
+        // Associer les permissions si elles existent, sauf celles qui restreignent
+        // (compte de poste, atelier seulement) : l'administrateur serait enfermé.
+        $permissions = RestrictivePermissions::without(Permission::pluck('name'));
         $role->syncPermissions($permissions);
     
         // Associer le rôle à l'utilisateur si ce n'est pas déjà fait

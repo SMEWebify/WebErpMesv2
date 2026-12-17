@@ -11,6 +11,7 @@ use App\Models\Accounting\AccountingPaymentConditions;
 use App\Models\Accounting\AccountingPaymentMethod;
 use App\Models\Accounting\AccountingDelivery;
 use App\Models\Methods\MethodsUnits;
+use App\Support\RestrictivePermissions;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
 
@@ -51,7 +52,7 @@ class SetupController extends Controller
 
         $userPermissions = $userRole
             ? $userRole->permissions->pluck('name')->toArray()
-            : array_column($permissions, 'name');
+            : RestrictivePermissions::without(array_column($permissions, 'name'));
 
         $initial = [
             'firstStep' => $this->firstIncompleteStep(),

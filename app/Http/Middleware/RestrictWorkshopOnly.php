@@ -24,6 +24,8 @@ class RestrictWorkshopOnly
     private const ALLOWED_PREFIXES = [
         'workshop', 'files.', 'guides.', 'user.profile', 'notifications.', 'me.rgpd.',
         'login', 'logout', 'password.', 'verification.', 'licence', 'rgpd.policy', 'pending.role',
+        // Installation non terminée : l'atelier renvoie vers l'assistant (#1251).
+        'setup.',
     ];
 
     /** Pages du bureau qui ont leur équivalent atelier. */
