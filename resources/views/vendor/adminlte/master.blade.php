@@ -417,6 +417,11 @@
         @livewireScripts
     @endif
 
+    {{-- Easter egg « G00 » de la recherche du haut (navigateur seul, config branding.easter_eggs) --}}
+    @if(isset($adminlte) && config('branding.easter_eggs', true))
+        <script src="{{ asset('js/easter-g00.js') }}" defer></script>
+    @endif
+
     {{-- Custom Scripts --}}
     @yield('adminlte_js')
 

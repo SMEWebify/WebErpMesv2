@@ -19,6 +19,10 @@ return [
     // Default is false — users must be created by an admin.
     'registration_enabled' => (bool) env('REGISTRATION_ENABLED', false),
 
+    // Easter eggs (G00 dans la recherche du haut → pluie de copeaux). 100 % navigateur,
+    // aucune route ni requête. EASTER_EGGS=false pour les couper sur une instance.
+    'easter_eggs' => (bool) env('EASTER_EGGS', true),
+
     // Display names
     'app_name'      => $commercial ? 'Nest2Prod ERP' : 'WEM',
     'app_name_full' => $commercial ? 'Nest2Prod ERP' : 'WEB ERP MES',
