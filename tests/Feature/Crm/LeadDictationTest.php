@@ -22,6 +22,7 @@ use Tests\TestCase;
  */
 class LeadDictationTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private User $user;

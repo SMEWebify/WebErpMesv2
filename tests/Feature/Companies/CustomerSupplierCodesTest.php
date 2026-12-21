@@ -25,6 +25,7 @@ use Tests\TestCase;
  */
 class CustomerSupplierCodesTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private Companies $customer;

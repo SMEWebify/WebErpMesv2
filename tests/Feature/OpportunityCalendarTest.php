@@ -13,6 +13,8 @@ use App\Models\Workflow\OpportunitiesActivitiesLogs;
 
 class OpportunityCalendarTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     private User $owner;
     private User $other;
     private Opportunities $opportunity;

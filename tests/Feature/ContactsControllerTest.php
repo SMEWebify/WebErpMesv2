@@ -11,6 +11,20 @@ class ContactsControllerTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Le groupe companies/contacts n'avait aucun middleware en environnement de test.
+        $this->withoutMiddleware(\App\Http\Middleware\CheckFactory::class);
+        \Spatie\Permission\Models\Permission::findOrCreate('companies-menu');
+        $role = \Spatie\Permission\Models\Role::findOrCreate('crm');
+        $role->givePermissionTo('companies-menu');
+        $user = \App\Models\User::factory()->create();
+        $user->assignRole($role);
+        $this->actingAs($user);
+    }
+
     /**
      * Test the store method of ContactsController.
      *

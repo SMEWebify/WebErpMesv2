@@ -16,6 +16,8 @@ use Tests\TestCase;
 
 class OpportunityVisitTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     private User $owner;
     private Opportunities $opportunity;
 

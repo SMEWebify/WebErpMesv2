@@ -318,6 +318,15 @@ class HumanResourcesController extends Controller
         // updpate Line
         $userExpenseReport = UserExpenseReport::findOrFail($request->id);
         $this->authorizeExpenseReport($userExpenseReport);
+
+        // The employee edits a report in progress, to submit or returned (1, 2, 4) and
+        // may only move it to 1-3: returning (4) or approving (5) stays an HR decision
+        // (valideExpenseUser), otherwise anyone could approve their own report.
+        if (! FileConfidentiality::isHr(Auth::user())) {
+            abort_unless(in_array((int) $userExpenseReport->status, [1, 2, 4], true), 403);
+            abort_if($request->filled('status') && ! in_array((int) $request->input('status'), [1, 2, 3], true), 403);
+        }
+
         $userExpenseReport->update($request->only([
             'label',
             'status',

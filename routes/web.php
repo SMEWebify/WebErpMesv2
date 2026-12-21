@@ -242,7 +242,9 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
     });
     
 
-    Route::group(['prefix' => 'companies', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    // companies-menu ne masquait que l'entrée de menu : tout rôle lisait et modifiait
+    // sociétés, contacts et adresses par l'URL (GHSA-2cj6-8m44-xw88).
+    Route::group(['prefix' => 'companies', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:companies-menu']], function () {
         Route::get('/', 'App\Http\Controllers\Companies\CompaniesController@index')->name('companies');
 
         // JSON endpoints for React
@@ -276,13 +278,14 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/store/quote/{id}', 'App\Http\Controllers\Companies\CompaniesController@storeQuote')->name('companies.store.quote');
         Route::post('/store/opportunity/{id}', 'App\Http\Controllers\Companies\CompaniesController@storeOpportunity')->whereNumber('id')->middleware('permission:opportunities-menu')->name('companies.store.opportunity');
 
-        //Rating
-        Route::post('/supplier/ratings', 'App\Http\Controllers\Companies\SupplierRatingController@store')->name('companies.ratings.store');
     });
 
-    $contactMiddleware = app()->environment('testing') ? [] : ['auth', 'verified', 'has.role', 'check.factory'];
+    // Évaluation fournisseur : fiche société et fiche commande d'achat.
+    Route::post('/companies/supplier/ratings', 'App\Http\Controllers\Companies\SupplierRatingController@store')
+        ->middleware(['auth', 'verified', 'has.role', 'check.factory', 'permission:companies-menu|purchases-menu'])
+        ->name('companies.ratings.store');
 
-    Route::group(['prefix' => 'companies/contacts', 'middleware' => $contactMiddleware], function () {
+    Route::group(['prefix' => 'companies/contacts', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:companies-menu']], function () {
         Route::post('/create/{id}', 'App\Http\Controllers\Companies\ContactsController@store')->name('contacts.store');
         Route::match(['post', 'put'], '/edit/{id}', 'App\Http\Controllers\Companies\ContactsController@update')->name('contacts.update');
         Route::get('/edit/{id}', 'App\Http\Controllers\Companies\ContactsController@edit')->name('contacts.edit');
@@ -290,7 +293,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::post('/json/update/{contact}', 'App\Http\Controllers\Companies\ContactsController@updateJson')->name('contacts.json.update');
     });
 
-    Route::group(['prefix' => 'companies', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    Route::group(['prefix' => 'companies', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:companies-menu']], function () {
         Route::post('/{company}/document-defaults/sync-contact/{contact}', 'App\Http\Controllers\Companies\CompanyDocumentDefaultsController@syncContact')->name('companies.document-defaults.sync-contact');
         Route::post('/{company}/document-defaults/sync-address/{address}', 'App\Http\Controllers\Companies\CompanyDocumentDefaultsController@syncAddress')->name('companies.document-defaults.sync-address');
     });
@@ -304,7 +307,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/return/{session}',             [\App\Http\Controllers\Workflow\LineConfiguratorController::class, 'returnPage'])->whereUuid('session')->name('configurators.return');
     });
 
-    Route::group(['prefix' => 'leads', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    Route::group(['prefix' => 'leads', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:leads-menu']], function () {
         Route::get('/', 'App\Http\Controllers\Workflow\LeadsController@index')->name('leads');
         Route::post('/edit/{id}', 'App\Http\Controllers\Workflow\LeadsController@update')->name('leads.update');
         Route::get('/store/opportunity/{id}', 'App\Http\Controllers\Workflow\LeadsController@storeOpportunity')->name('leads.store.opportunity');
@@ -328,7 +331,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::post('/{id}/json/priority', 'App\Http\Controllers\Workflow\LeadsController@changePriorityJson')->name('leads.json.priority');
     });
 
-    Route::group(['prefix' => 'opportunities', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    Route::group(['prefix' => 'opportunities', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:opportunities-menu']], function () {
         Route::get('/', 'App\Http\Controllers\Workflow\OpportunitiesController@index')->name('opportunities');
         Route::post('/edit/{id}', 'App\Http\Controllers\Workflow\OpportunitiesController@update')->name('opportunities.update');
         Route::get('/store/quote/{id}', 'App\Http\Controllers\Workflow\OpportunitiesController@storeQuote')->name('opportunities.store.quote');
@@ -364,18 +367,15 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::put('/{id}/json/risks/{risk}', 'App\Http\Controllers\Workflow\AffairRisksController@update')->middleware('permission:opportunities-menu')->name('opportunities.json.risks.update');
         Route::get('/{id}/visit', 'App\Http\Controllers\Workflow\OpportunityVisitsController@show')->name('opportunities.visit');
         Route::post('/{id}/visits/json', 'App\Http\Controllers\Workflow\OpportunityVisitsController@store')->name('opportunities.visits.store');
+    });
 
-        // store routes
-        Route::group(['prefix' => 'store'], function () {
-            Route::post('/activity/{id}', 'App\Http\Controllers\Workflow\OpportunityActivitiesController@store')->name('opportunities.store.activity');
-            Route::post('/event/{id}', 'App\Http\Controllers\Workflow\OpportunityEventsController@store')->name('opportunities.store.event');
-        });
-
-        // update routes
-        Route::group(['prefix' => 'update'], function () {
-            Route::post('/activity/{id}', 'App\Http\Controllers\Workflow\OpportunityActivitiesController@update')->name('opportunities.update.activity');
-            Route::post('/event/{id}', 'App\Http\Controllers\Workflow\OpportunityEventsController@update')->name('opportunities.update.event');
-        });
+    // Activités et événements commerciaux : fiche opportunité et onglet « Activités
+    // commerciales » de la fiche société (relance posée sur le client seul).
+    Route::group(['prefix' => 'opportunities', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:opportunities-menu|companies-menu']], function () {
+        Route::post('/store/activity/{id}', 'App\Http\Controllers\Workflow\OpportunityActivitiesController@store')->name('opportunities.store.activity');
+        Route::post('/store/event/{id}', 'App\Http\Controllers\Workflow\OpportunityEventsController@store')->name('opportunities.store.event');
+        Route::post('/update/activity/{id}', 'App\Http\Controllers\Workflow\OpportunityActivitiesController@update')->name('opportunities.update.activity');
+        Route::post('/update/event/{id}', 'App\Http\Controllers\Workflow\OpportunityEventsController@update')->name('opportunities.update.event');
     });
 
     Route::group(['prefix' => 'quotes', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'check.task.status', 'permission:quotes-menu']], function () {
@@ -808,9 +808,11 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/nc/{Document}', 'App\Http\Controllers\PrintController@getNCPdf')->name('pdf.nc');
     });
 
-    Route::group(['prefix' => 'accounting', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    // accounting-menu ne masquait que l'entrée de menu (GHSA-2cj6-8m44-xw88) ;
+    // accounting-manage garde l'accès aux écrans qu'il protège déjà.
+    Route::group(['prefix' => 'accounting', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:accounting-menu|accounting-manage']], function () {
         // Index route
-        Route::get('/', 'App\Http\Controllers\Accounting\AccountingController@index')->middleware(['auth'])->name('accounting');
+        Route::get('/', 'App\Http\Controllers\Accounting\AccountingController@index')->name('accounting');
         Route::get('/payment-conditions', 'App\Http\Controllers\Accounting\AccountingController@paymentConditions')->name('accounting.paymentConditions');
         Route::get('/payment-methods', 'App\Http\Controllers\Accounting\AccountingController@paymentMethods')->name('accounting.paymentMethods');
         Route::get('/vats', 'App\Http\Controllers\Accounting\AccountingController@vats')->name('accounting.vats');
@@ -1370,16 +1372,16 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
     });
 
     Route::group(['prefix' => 'human-resources', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
-        // Index route
-        Route::get('/', 'App\Http\Controllers\Admin\HumanResourcesController@index')->name('human.resources');
-        Route::get('/index', 'App\Http\Controllers\Admin\HumanResourcesController@index')->name('human.resources.index');
-        Route::get('/attendance', 'App\Http\Controllers\Admin\HumanResourcesController@attendanceReport')->name('human.resources.attendance');
-
-        // Index User route
-        Route::get('/users', 'App\Http\Controllers\Admin\HumanResourcesController@indexUsers')->name('human.resources.index.users');
-
-        // Show User
-        Route::get('/user/{id}', 'App\Http\Controllers\Admin\HumanResourcesController@ShowUser')->name('human.resources.show.user');
+        // Écrans RH : salariés, contrats, salaires, présence (GHSA-4fxm-cprv-pjr2 : ils
+        // n'exigeaient aucun droit). Les notes de frais, plus bas, restent ouvertes au
+        // salarié pour les siennes (contrôle dans authorizeExpenseReport()).
+        Route::middleware('permission:human-resources-menu')->group(function () {
+            Route::get('/', 'App\Http\Controllers\Admin\HumanResourcesController@index')->name('human.resources');
+            Route::get('/index', 'App\Http\Controllers\Admin\HumanResourcesController@index')->name('human.resources.index');
+            Route::get('/attendance', 'App\Http\Controllers\Admin\HumanResourcesController@attendanceReport')->name('human.resources.attendance');
+            Route::get('/users', 'App\Http\Controllers\Admin\HumanResourcesController@indexUsers')->name('human.resources.index.users');
+            Route::get('/user/{id}', 'App\Http\Controllers\Admin\HumanResourcesController@ShowUser')->name('human.resources.show.user');
+        });
     
         // Update User
         Route::match(['post', 'put'], '/update/user/{id}', 'App\Http\Controllers\Admin\HumanResourcesController@UpdateUser')->middleware('permission:human-resources-menu')->name('human.resources.update.user');
@@ -1418,12 +1420,13 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
 
         // Employment Contract
         Route::group(['prefix' => 'expense'], function () {
-            // Create Expense category
-            Route::post('/create/category', 'App\Http\Controllers\Admin\HumanResourcesController@storeUserExpenseCategorie')->name('human.resources.create.expense.category');
-            Route::post('/category', 'App\Http\Controllers\Admin\HumanResourcesController@storeUserExpenseCategorie')->name('human.resources.store.user.expense.category');
-            // Update Expense category
-            Route::post('/update/category', 'App\Http\Controllers\Admin\HumanResourcesController@updateUserExpenseCategorie')->name('human.resources.update.expense.category');
-            Route::put('/category/{id}', 'App\Http\Controllers\Admin\HumanResourcesController@updateUserExpenseCategorie')->name('human.resources.update.user.expense.category');
+            // Expense categories: HR configuration
+            Route::middleware('permission:human-resources-menu')->group(function () {
+                Route::post('/create/category', 'App\Http\Controllers\Admin\HumanResourcesController@storeUserExpenseCategorie')->name('human.resources.create.expense.category');
+                Route::post('/category', 'App\Http\Controllers\Admin\HumanResourcesController@storeUserExpenseCategorie')->name('human.resources.store.user.expense.category');
+                Route::post('/update/category', 'App\Http\Controllers\Admin\HumanResourcesController@updateUserExpenseCategorie')->name('human.resources.update.expense.category');
+                Route::put('/category/{id}', 'App\Http\Controllers\Admin\HumanResourcesController@updateUserExpenseCategorie')->name('human.resources.update.user.expense.category');
+            });
             // Create Expense Report User
             Route::post('/create/report', 'App\Http\Controllers\Admin\HumanResourcesController@storeUserExpenseReport')->name('human.resources.create.expense.report');
             Route::post('/report', 'App\Http\Controllers\Admin\HumanResourcesController@storeUserExpenseReport')->name('human.resources.store.user.expense.report');

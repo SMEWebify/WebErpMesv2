@@ -2745,11 +2745,10 @@ en commençant par les plus menacés (RE, CR, EN, VU, puis NT).
   (`quality:dispatch-calibration-alerts`)
 - **Mapping des codes rubrique paie** par éditeur (Silae, Sage, Cegid…) : l'export sort un
   format neutre, la correspondance des codes reste à faire côté client
-- **Périmètre de droits du module RH** : le groupe `human-resources` n'exige que `has.role`
-  (n'importe quel rôle), la permission `human-resources-menu` ne masque que le menu. Les
-  routes de congés ajoutées la portent, les routes historiques (fiches salarié, contrats,
-  notes de frais) restent à durcir — voir aussi `HumanResourcesController@UpdateUser` qui
-  attribue un rôle sans contrôle
+- ✅ **Périmètre de droits du module RH** : `human-resources-menu` posé sur toutes les routes RH
+  sauf les notes de frais du salarié (GHSA-4fxm-cprv-pjr2). Reste : lignes de frais encore
+  modifiables par le salarié sur une note soumise ou approuvée (`storeExpenseUser` / `updateExpenseUser`),
+  et `HumanResourcesController@UpdateUser` qui laisse un porteur du droit RH attribuer n'importe quel rôle
 - Sélects dynamiques précommande (client/adresse/contact)
 - Accessors Eloquent sans cache (formatted_price, TotalTime, Margin)
 - Try/catch sans logging
@@ -2874,6 +2873,14 @@ révision `$revisedAt` à changer à chaque modification). Reste, côté entrepr
   (`reception-document-check`). `SalesPurchasesAccessTest` échoue si une route de ces groupes
   n'a pas son droit ; les tests qui n'en traitent pas utilisent `Tests\Support\GrantsModulePermissions`.
   Pas encore couverts : GED et e-mails de ces documents.
+- Même faille sur le CRM, la comptabilité et les RH (GHSA-2cj6-8m44-xw88, GHSA-4fxm-cprv-pjr2) :
+  `companies-menu` (sociétés, contacts, adresses ; le groupe `companies/contacts` n'avait **aucun**
+  middleware en test), `leads-menu`, `opportunities-menu`, `accounting-menu|accounting-manage`,
+  `human-resources-menu` (index RH, salariés, fiche salarié, présence, catégories de frais). Partagés :
+  `companies.ratings.store` (`companies-menu|purchases-menu`, fiche achat), activités / événements
+  commerciaux (`opportunities-menu|companies-menu`, fiche société). Notes de frais ouvertes au salarié
+  pour les siennes (`authorizeExpenseReport`), qui ne peut plus les passer qu'en 1-3 (l'approbation
+  par `status=5` sur sa propre note était possible). Garde-fou : `CrmAccountingHrAccessTest`.
 - Ownership QuoteLine (9 méthodes) + OrderLine (5 méthodes)
 - Auth sur composants Livewire (QuotesIndex, OrdersIndex, etc.)
 - Route guest NC avec UUID

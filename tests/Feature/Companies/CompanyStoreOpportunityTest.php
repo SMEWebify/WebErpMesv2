@@ -28,8 +28,10 @@ class CompanyStoreOpportunityTest extends TestCase
         ]);
 
         Permission::firstOrCreate(['name' => 'opportunities-menu', 'guard_name' => 'web']);
+        Permission::firstOrCreate(['name' => 'companies-menu', 'guard_name' => 'web']);
 
         $this->user = User::factory()->create();
+        $this->user->givePermissionTo('companies-menu');
         $this->actingAs($this->user);
         $this->company = Companies::factory()->create(['statu_customer' => 2, 'label' => 'Acme Tôlerie']);
     }

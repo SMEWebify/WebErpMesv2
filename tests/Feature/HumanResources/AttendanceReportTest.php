@@ -25,6 +25,10 @@ class AttendanceReportTest extends TestCase
             \App\Http\Middleware\CheckFactory::class,
             \App\Http\Middleware\CheckTaskStatus::class,
         ]);
+
+        // L'écran de présence est réservé aux RH (GHSA-4fxm-cprv-pjr2).
+        \Spatie\Permission\Models\Permission::findOrCreate('human-resources-menu', 'web');
+        User::created(fn (User $user) => $user->givePermissionTo('human-resources-menu'));
     }
 
     /** @test */

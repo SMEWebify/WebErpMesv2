@@ -7,7 +7,7 @@ use Spatie\Permission\Models\Permission;
 
 /**
  * Donne à chaque utilisateur créé dans le test les permissions de menu des modules
- * ventes et achats, qui protègent leurs routes depuis la correction de la même faille
+ * ventes, achats, CRM et comptabilité, qui protègent leurs routes depuis la correction de la même faille
  * que GHSA-rqxq-q992-xj2h. Pour les tests qui portent sur autre chose que ces droits :
  * les permissions propres (visa de revue, BPF, passe-droits…) ne sont pas données.
  * Le refus sans permission est couvert par SalesPurchasesAccessTest.
@@ -22,6 +22,12 @@ trait GrantsModulePermissions
         'returns-menu',
         'invoices-menu',
         'purchases-menu',
+        // GHSA-2cj6-8m44-xw88 (CrmAccountingHrAccessTest). Le droit RH n'est pas donné :
+        // les tests RH vérifient justement le refus à qui ne l'a pas.
+        'companies-menu',
+        'leads-menu',
+        'opportunities-menu',
+        'accounting-menu',
     ];
 
     protected function setUpGrantsModulePermissions(): void

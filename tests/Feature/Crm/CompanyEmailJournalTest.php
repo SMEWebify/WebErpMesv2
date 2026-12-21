@@ -34,6 +34,8 @@ class CompanyEmailJournalTest extends TestCase
             Permission::findOrCreate($permission);
         }
         $this->user = User::factory()->create();
+        // Historique de la fiche société (companies-menu) ; les autres modules restent fermés.
+        $this->user->givePermissionTo(Permission::findOrCreate('companies-menu'));
         $this->actingAs($this->user);
         $this->company = Companies::factory()->create();
     }

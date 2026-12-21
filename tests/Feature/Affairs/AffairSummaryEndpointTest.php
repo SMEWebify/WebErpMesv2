@@ -45,7 +45,8 @@ class AffairSummaryEndpointTest extends TestCase
     private function userWith(array $permissions): User
     {
         $user = User::factory()->create();
-        foreach ($permissions as $name) {
+        // Le dossier d'affaire est un onglet de la fiche opportunité (opportunities-menu).
+        foreach (array_merge(['opportunities-menu'], $permissions) as $name) {
             $user->givePermissionTo(Permission::findOrCreate($name, 'web'));
         }
 

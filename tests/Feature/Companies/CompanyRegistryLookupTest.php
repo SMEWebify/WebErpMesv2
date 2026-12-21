@@ -17,6 +17,7 @@ use Tests\TestCase;
  */
 class CompanyRegistryLookupTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
     use RefreshDatabase;
 
     private const API = 'https://recherche-entreprises.api.gouv.fr/search*';
