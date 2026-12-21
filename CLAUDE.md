@@ -2691,8 +2691,8 @@ de la Liste rouge UICN France des papillons de jour de métropole
 (https://uicn.fr/wp-content/uploads/2012/03/Liste_rouge_France_Papillons_de_jour_de_metropole.pdf),
 en commençant par les plus menacés (RE, CR, EN, VU, puis NT).
 - Titre : `vX.Y.Z - Genre espèce` (nom latin seul), ex. `v2.0.1 - Parnassius mnemosyne`.
-- Dernier utilisé : *Maculinea alcon* (v3.1.0). Suivant : *Polyommatus dorylas*, puis
-  reprendre la liste UICN à cet endroit.
+- Dernier utilisé : *Polyommatus dorylas* (v3.2.0). Suivant : reprendre la liste UICN juste
+  après *Polyommatus dorylas*.
 - Mettre à jour cette ligne à chaque release, ainsi que `config/app.php` → `version`
   (affichée sur les écrans de connexion).
 - Numérotation : correctif seul → Z (2.0.1) ; nouvelles fonctionnalités → Y (2.1.0).
