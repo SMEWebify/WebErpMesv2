@@ -280,3 +280,20 @@ describe('DataTable — cartes (mobile)', () => {
         }
     });
 });
+
+describe('DataTable — classe et style par cellule', () => {
+    it('ajoute cellClass et cellStyle de la colonne, sans toucher aux autres cellules', () => {
+        const columns = [
+            { key: 'code', label: 'Code' },
+            { key: 'total', label: 'Total', align: 'right', render: r => money(r.amount),
+              cellClass: r => (r.amount > 60 ? 'bg-danger' : ''), cellStyle: r => ({ backgroundColor: r.amount ? 'red' : undefined }) },
+        ];
+        render(<DataTable rows={ROWS} columns={columns} storage={{}} forceLayout="table" />);
+        const rows = [...document.querySelectorAll('tbody tr')];
+        expect(rows[0].cells[0].className).toBe('');
+        expect(rows[0].cells[1].className).toBe('text-end bg-danger');
+        expect(rows[0].cells[1].style.whiteSpace).toBe('nowrap');
+        expect(rows[0].cells[1].style.backgroundColor).toBe('red');
+        expect(rows[1].cells[1].className).toBe('text-end');
+    });
+});

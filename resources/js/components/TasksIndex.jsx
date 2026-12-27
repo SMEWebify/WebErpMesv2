@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { formatQty } from '../utils';
-import { rowLinkProps } from '../lib/rowLink.js';
+import { DataTable, StatusFilter } from './table';
 import { formatDuration } from '../lib/duration.js';
 
 // Textes de l'écran (resources/lang/*/production_ui.php), posés par le composant principal
@@ -37,65 +37,63 @@ function endDateClass(task) {
 const LS_COL_ORDER   = 'tasks_table_col_order';
 const LS_HIDDEN_COLS = 'tasks_table_hidden_cols';
 
-const DEFAULT_COL_ORDER = [
-    'order', 'qty', 'order_label', 'label',
-    'product', 'service', 'resources',
-    'quality_required', 'seting_time', 'unit_time', 'total_time',
-    'progress', 'status', 'end_date',
-];
+const orderButton = (id, code) => (
+    <a href={`/orders/${id}`} className="btn btn-sm btn-outline-secondary">{code}</a>
+);
 
-const TEXT_FILTER_COLS = new Set(['label', 'order_label']);
-const DATE_RANGE_COLS  = new Set(['end_date']);
+function orderCode(task) {
+    if (task.sub_assembly?.order_lines_id) return task.sub_assembly.order_lines?.order?.code;
+    return task.order_lines?.order?.code;
+}
+
+function orderLabel(task) {
+    return task.sub_assembly?.child?.label ?? task.order_lines?.label ?? '';
+}
+
+function endDateText(task) {
+    if (task.type != 1 && task.type != 7) return task.service?.label;
+    return task.formatted_end_date === 'NULL' ? '' : task.formatted_end_date;
+}
 
 // ---------------------------------------------------------------------------
-// Column definitions
+// Column definitions (clés = celles enregistrées dans le navigateur)
 // ---------------------------------------------------------------------------
 
-function colDefs(t) {
-    return {
-        order: {
-            label:     t('order_trans_key'),
-            sortField: 'order_lines_id',
-            align:     '',
-            render:    (task) => {
+function taskColumns(t) {
+    return [
+        {
+            key: 'order', label: t('order_trans_key'), sortable: 'order_lines_id', sortIconSize: 'sm',
+            render: (task) => {
                 if (task.sub_assembly?.order_lines_id) {
-                    const id   = task.sub_assembly.order_lines?.orders_id;
-                    const code = task.sub_assembly.order_lines?.order?.code;
-                    return <a href={`/orders/${id}`} className="btn btn-sm btn-outline-secondary">{code}</a>;
+                    return orderButton(task.sub_assembly.order_lines?.orders_id, task.sub_assembly.order_lines?.order?.code);
                 }
-                if (task.order_lines) {
-                    const id   = task.order_lines.orders_id;
-                    const code = task.order_lines.order?.code;
-                    return <a href={`/orders/${id}`} className="btn btn-sm btn-outline-secondary">{code}</a>;
-                }
+                if (task.order_lines) return orderButton(task.order_lines.orders_id, task.order_lines.order?.code);
                 return <span className="badge text-bg-secondary">{t('generic_trans_key')}</span>;
             },
+            mobile: 'subtitle', mobileOrder: 1,
+            mobileRender: (task) => orderCode(task) ?? t('generic_trans_key'),
         },
-        qty: {
-            label:     t('qty_trans_key'),
-            sortField: null,
-            align:     '',
-            render:    (task) => {
+        {
+            key: 'qty', label: t('qty_trans_key'),
+            render: (task) => {
                 if (task.sub_assembly) return `${formatQty(task.sub_assembly.qty)} ×`;
                 if (task.order_lines)  return `${formatQty(task.order_lines.qty)} × ${formatQty(task.qty)}`;
                 return '';
             },
         },
-        order_label: {
-            label:     `${t('order_trans_key')} ${t('label_trans_key')}`,
-            sortField: null,
-            align:     '',
-            render:    (task) => {
+        {
+            key: 'order_label', label: `${t('order_trans_key')} ${t('label_trans_key')}`,
+            render: (task) => {
                 if (task.sub_assembly) return <><i className="fas fa-code-branch me-1" />{task.sub_assembly.child?.label}</>;
                 if (task.order_lines)  return task.order_lines.label;
                 return '';
             },
+            filter: 'text', filterValue: orderLabel,
+            mobile: 'subtitle', mobileOrder: 2, mobileRender: (task) => orderLabel(task) || null,
         },
-        label: {
-            label:     t('label_trans_key'),
-            sortField: 'label',
-            align:     '',
-            render:    (task) => (
+        {
+            key: 'label', label: t('label_trans_key'), sortable: true, sortIconSize: 'sm',
+            render: (task) => (
                 <>
                     <span className="text-muted small">#{task.id}</span>
                     {' — '}
@@ -106,22 +104,20 @@ function colDefs(t) {
                     {task.component_id && <span className="text-muted"> — {task.component?.label}</span>}
                 </>
             ),
+            filter: 'text', filterValue: (task) => task.label,
+            mobile: 'title', mobileRender: (task) => `#${task.id} — ${task.label ?? ''}`,
         },
-        product: {
-            label:     t('product_trans_key'),
-            sortField: null,
-            align:     'center',
-            render:    (task) =>
+        {
+            key: 'product', label: t('product_trans_key'), align: 'center',
+            render: (task) =>
                 task.component_id
                     ? <a href={`/products/${task.component_id}`} className="btn btn-sm btn-info"><i className="fas fa-eye" /></a>
                     : null,
-            cellClass: (task) => task.component_id ? `bg-${task.component?.stock_color} color-palette` : '',
+            cellClass: (task) => (task.component_id ? `bg-${task.component?.stock_color} color-palette` : ''),
         },
-        service: {
-            label:     t('service_trans_key'),
-            sortField: 'methods_services_id',
-            align:     '',
-            render:    (task) => {
+        {
+            key: 'service', label: t('service_trans_key'), sortable: 'methods_services_id', sortIconSize: 'sm',
+            render: (task) => {
                 if (!task.service) return null;
                 const style = task.service.color ? { backgroundColor: task.service.color } : {};
                 return (
@@ -138,13 +134,12 @@ function colDefs(t) {
                     </span>
                 );
             },
-            cellStyle: (task) => task.service?.color ? { backgroundColor: task.service.color } : {},
+            cellStyle: (task) => (task.service?.color ? { backgroundColor: task.service.color } : {}),
+            mobile: 'subtitle', mobileOrder: 3, mobileRender: (task) => task.service?.label ?? null,
         },
-        resources: {
-            label:     t('ressource_trans_key'),
-            sortField: null,
-            align:     '',
-            render:    (task) => (
+        {
+            key: 'resources', label: t('ressource_trans_key'),
+            render: (task) => (
                 <ul className="list-unstyled mb-0">
                     {task.resources?.map((r) => (
                         <li key={r.id}>
@@ -162,107 +157,43 @@ function colDefs(t) {
                 </ul>
             ),
         },
-        quality_required: {
-            label:     t('qty_trans_key'),
-            sortField: 'quality_required',
-            align:     'right',
-            render:    (task) =>
-                Number(task.quality_required ?? 0).toLocaleString('fr-FR', { maximumFractionDigits: 0 }),
+        {
+            key: 'quality_required', label: t('qty_trans_key'), sortable: true, sortIconSize: 'sm', align: 'right',
+            render: (task) => Number(task.quality_required ?? 0).toLocaleString('fr-FR', { maximumFractionDigits: 0 }),
         },
-        seting_time: {
-            label:     t('setting_time_trans_key'),
-            sortField: 'seting_time',
-            align:     'right',
-            render:    (task) => formatDuration(task.seting_time ?? 0, { hoursDecimals: 2 }),
+        {
+            key: 'seting_time', label: t('setting_time_trans_key'), sortable: true, sortIconSize: 'sm', align: 'right',
+            render: (task) => formatDuration(task.seting_time ?? 0, { hoursDecimals: 2 }),
         },
-        unit_time: {
-            label:     t('unit_time_trans_key'),
-            sortField: 'unit_time',
-            align:     'right',
-            render:    (task) => formatDuration(task.unit_time ?? 0, { hoursDecimals: 2 }),
+        {
+            key: 'unit_time', label: t('unit_time_trans_key'), sortable: true, sortIconSize: 'sm', align: 'right',
+            render: (task) => formatDuration(task.unit_time ?? 0, { hoursDecimals: 2 }),
         },
-        total_time: {
-            label:     t('total_time_trans_key'),
-            sortField: 'total_time',
-            align:     'right',
-            render:    (task) => formatDuration(task.total_time ?? 0, { hoursDecimals: 2 }),
+        {
+            key: 'total_time', label: t('total_time_trans_key'), sortable: true, sortIconSize: 'sm', align: 'right',
+            render: (task) => formatDuration(task.total_time ?? 0, { hoursDecimals: 2 }),
         },
-        progress: {
-            label:     t('progress_trans_key'),
-            sortField: 'progress',
-            align:     '',
-            render:    (task) => <ProgressBar value={task.progress} />,
+        {
+            key: 'progress', label: t('progress_trans_key'), sortable: true, sortIconSize: 'sm',
+            render: (task) => <ProgressBar value={task.progress} />,
         },
-        status: {
-            label:     t('status_trans_key'),
-            sortField: 'status_id',
-            align:     '',
-            render:    (task) => (
+        {
+            key: 'status', label: t('status_trans_key'), sortable: 'status_id', sortIconSize: 'sm',
+            render: (task) => (
                 <span className={`badge text-bg-${statusColor(task.status?.title ?? '')}`}>
                     {task.status?.title}
                 </span>
             ),
+            mobile: 'badge',
         },
-        end_date: {
-            label:     t('end_date_trans_key'),
-            sortField: 'formatted_end_date',
-            align:     '',
-            render:    (task) => {
-                const display = task.type != 1 && task.type != 7
-                    ? task.service?.label
-                    : task.formatted_end_date === 'NULL' ? '' : task.formatted_end_date;
-                return display;
-            },
+        {
+            key: 'end_date', label: t('end_date_trans_key'), sortable: 'formatted_end_date', sortIconSize: 'sm',
+            render: endDateText,
             cellClass: (task) => `${endDateClass(task)} color-palette`,
+            filter: 'date', filterValue: (task) => task.formatted_end_date,
+            mobile: 'subtitle', mobileOrder: 4, mobileRender: (task) => endDateText(task) || null,
         },
-    };
-}
-
-// ---------------------------------------------------------------------------
-// Per-column filter matching
-// ---------------------------------------------------------------------------
-
-function matchesColFilter(task, colId, value) {
-    if (DATE_RANGE_COLS.has(colId)) {
-        const { from, to } = value ?? {};
-        const iso = task.formatted_end_date;
-        if (!iso || iso === 'NULL') return true;
-        if (from && iso < from) return false;
-        if (to   && iso > to)   return false;
-        return true;
-    }
-    const v = (value ?? '').toLowerCase().trim();
-    if (!v) return true;
-    switch (colId) {
-        case 'label':
-            return (task.label ?? '').toLowerCase().includes(v);
-        case 'order_label': {
-            const lbl = task.sub_assembly?.child?.label ?? task.order_lines?.label ?? '';
-            return lbl.toLowerCase().includes(v);
-        }
-        default:
-            return true;
-    }
-}
-
-// ---------------------------------------------------------------------------
-// localStorage helpers
-// ---------------------------------------------------------------------------
-
-function readSavedColOrder() {
-    try {
-        const saved = JSON.parse(localStorage.getItem(LS_COL_ORDER));
-        if (Array.isArray(saved) && saved.every((c) => DEFAULT_COL_ORDER.includes(c))) return saved;
-    } catch {}
-    return DEFAULT_COL_ORDER;
-}
-
-function readSavedHiddenCols() {
-    try {
-        const saved = JSON.parse(localStorage.getItem(LS_HIDDEN_COLS));
-        if (Array.isArray(saved)) return new Set(saved.filter((c) => DEFAULT_COL_ORDER.includes(c)));
-    } catch {}
-    return new Set();
+    ];
 }
 
 // ---------------------------------------------------------------------------
@@ -284,249 +215,46 @@ function ProgressBar({ value }) {
     );
 }
 
-function SortIcon({ field, sortField, sortAsc }) {
-    if (sortField !== field) return <i className="fas fa-sort text-muted ms-1" style={{ fontSize: '0.7rem', opacity: 0.5 }} />;
-    return <i className={`fas fa-sort-${sortAsc ? 'up' : 'down'} ms-1`} style={{ fontSize: '0.7rem' }} />;
-}
-
-function StatusFilter({ statuses, selected, onChange }) {
-    const toggle = (id) => {
-        const next = selected.includes(id)
-            ? selected.filter((s) => s !== id)
-            : [...selected, id];
-        onChange(next.length ? next : [id]);
-    };
-    return (
-        <div className="d-flex flex-wrap" style={{ gap: '0.2rem' }}>
-            {statuses.map((s) => {
-                const color  = statusColor(s.title);
-                const active = selected.includes(s.id);
-                return (
-                    <button
-                        key={s.id}
-                        type="button"
-                        className={`btn btn-sm ${active ? `btn-${color}` : 'btn-outline-secondary'}`}
-                        onClick={() => toggle(s.id)}
-                    >
-                        {s.title}
-                    </button>
-                );
-            })}
-        </div>
-    );
+// Boutons de statut : les statuts de tâche viennent de la base (id, titre), la couleur
+// est déduite du titre.
+function statusFilterConfig(statuses) {
+    return Object.fromEntries(statuses.map((s) => [s.id, { badge: `text-bg-${statusColor(s.title)}`, label: s.title }]));
 }
 
 // ---------------------------------------------------------------------------
-// TasksTable — drag-to-reorder + per-column hide + column filters
+// TasksTable — tableau commun (DataTable) + infobulles d'images
 // ---------------------------------------------------------------------------
 
 function TasksTable({ tasks, sortField, sortAsc, onSort, t }) {
-    const [colOrder,    setColOrder]    = useState(readSavedColOrder);
-    const [hiddenCols,  setHiddenCols]  = useState(readSavedHiddenCols);
-    const [colFilters,  setColFilters]  = useState({});
-    const [dragOver,    setDragOver]    = useState(null);
-    const dragCol  = useRef(null);
-    const tableRef = useRef(null);
+    const wrapperRef = useRef(null);
 
-    const COLS        = colDefs(t);
-    const visibleCols = colOrder.filter((c) => !hiddenCols.has(c));
-
-    const hideCol = (colId) => {
-        const next = new Set(hiddenCols);
-        next.add(colId);
-        setHiddenCols(next);
-        localStorage.setItem(LS_HIDDEN_COLS, JSON.stringify([...next]));
-    };
-
-    const showCol = (colId) => {
-        const next = new Set(hiddenCols);
-        next.delete(colId);
-        setHiddenCols(next);
-        localStorage.setItem(LS_HIDDEN_COLS, JSON.stringify([...next]));
-    };
-
-    // Apply per-column text/date filters on top of the already-filtered task list
-    const filtered = tasks.filter((task) =>
-        visibleCols.every((colId) => matchesColFilter(task, colId, colFilters[colId] ?? ''))
-    );
-
-    // ---- drag handlers ----
-    const onDragStart = (colId) => { dragCol.current = colId; };
-    const onDragOver  = (e, colId) => { e.preventDefault(); setDragOver(colId); };
-    const onDragLeave = () => setDragOver(null);
-    const onDrop      = (targetId) => {
-        const src = dragCol.current;
-        if (!src || src === targetId) { setDragOver(null); return; }
-        const next = [...colOrder];
-        next.splice(next.indexOf(targetId), 0, next.splice(next.indexOf(src), 1)[0]);
-        setColOrder(next);
-        localStorage.setItem(LS_COL_ORDER, JSON.stringify(next));
-        setDragOver(null);
-        dragCol.current = null;
-    };
-
-    const inputStyle = { fontSize: '0.72rem', height: '24px', padding: '1px 4px' };
-
+    // Bootstrap vient du bundle chargé par AdminLTE (window.bootstrap) : l'importer
+    // depuis npm embarquerait un second exemplaire et ses écouteurs globaux.
+    // Infobulle déléguée : couvre aussi les lignes affichées après un filtre de colonne.
     useEffect(() => {
-        // Bootstrap vient du bundle chargé par AdminLTE (window.bootstrap) : l'importer
-        // depuis npm embarquerait un second exemplaire et ses écouteurs globaux.
         const Tooltip = window.bootstrap?.Tooltip;
-        if (!tableRef.current || !Tooltip) return;
-        const instances = [];
-        tableRef.current.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((el) => {
-            Tooltip.getInstance(el)?.dispose();
-            instances.push(new Tooltip(el));
-        });
-        return () => instances.forEach((tip) => tip.dispose());
-    }, [filtered]);
+        if (!wrapperRef.current || !Tooltip) return undefined;
+        const tip = new Tooltip(wrapperRef.current, { selector: '[data-bs-toggle="tooltip"]' });
+        return () => tip.dispose();
+    }, []);
 
     return (
-        <div ref={tableRef}>
-            {/* ── hidden-column restore chips ── */}
-            {hiddenCols.size > 0 && (
-                <div className="mb-2 d-flex flex-wrap px-3" style={{ gap: '4px' }}>
-                    {colOrder.filter((c) => hiddenCols.has(c)).map((colId) => (
-                        <button
-                            key={colId}
-                            type="button"
-                            className="btn btn-sm btn-outline-secondary"
-                            style={{ fontSize: '0.72rem', padding: '1px 8px' }}
-                            onClick={() => showCol(colId)}
-                            title={L.show_column ?? 'Réafficher la colonne'}
-                        >
-                            + {COLS[colId].label}
-                        </button>
-                    ))}
-                </div>
-            )}
-
-            <div className="table-responsive">
-                <table className="table table-hover table-sm">
-                    <thead>
-                        {/* ── Row 1 : column headers (draggable + sort + hide) ── */}
-                        <tr>
-                            {visibleCols.map((colId) => {
-                                const col      = COLS[colId];
-                                const alignCls = col.align === 'right' ? 'text-end' : col.align === 'center' ? 'text-center' : '';
-                                const dropping = dragOver === colId;
-                                return (
-                                    <th
-                                        key={colId}
-                                        className={alignCls}
- draggable
- style={{
-                                            cursor:     col.sortField ? 'pointer' : 'grab',
-                                            whiteSpace: 'nowrap',
-                                            userSelect: 'none',
-                                            borderLeft: dropping ? '3px solid #007bff' : undefined,
-                                            background: dropping ? '#e8f0fe' : undefined,
-                                        }}
-                                        onDragStart={() => onDragStart(colId)}
-                                        onDragOver={(e) => onDragOver(e, colId)}
-                                        onDragLeave={onDragLeave}
-                                        onDrop={() => onDrop(colId)}
-                                        onClick={() => col.sortField && onSort(col.sortField)}
-                                    >
-                                        <i className="fas fa-grip-vertical text-muted me-1" style={{ fontSize: '0.65rem', opacity: 0.4 }} />
-                                        {col.label}
-                                        {col.sortField && (
-                                            <SortIcon field={col.sortField} sortField={sortField} sortAsc={sortAsc} />
-                                        )}
-                                        <span
-                                            role="button"
-                                            aria-label={L.hide_column ?? 'Masquer la colonne'}
-                                            style={{ marginLeft: '6px', opacity: 0.4, fontSize: '0.8rem', lineHeight: 1 }}
-                                            className="text-danger"
-                                            onClick={(e) => { e.stopPropagation(); hideCol(colId); }}
-                                            onMouseEnter={(e) => (e.currentTarget.style.opacity = 1)}
-                                            onMouseLeave={(e) => (e.currentTarget.style.opacity = 0.4)}
-                                        >
-                                            ×
-                                        </span>
-                                    </th>
-                                );
-                            })}
-                        </tr>
-                        {/* ── Row 2 : per-column filter inputs ── */}
-                        <tr>
-                            {visibleCols.map((colId) => (
-                                <th key={colId} style={{ padding: '2px 4px', fontWeight: 'normal' }}>
-                                    {TEXT_FILTER_COLS.has(colId) && (
-                                        <input
-                                            type="text"
-                                            className="form-control form-control-sm"
-                                            style={inputStyle}
-                                            placeholder="⌕"
-                                            value={colFilters[colId] ?? ''}
-                                            onChange={(e) =>
-                                                setColFilters((prev) => ({ ...prev, [colId]: e.target.value }))
-                                            }
-                                        />
-                                    )}
-                                    {DATE_RANGE_COLS.has(colId) && (
-                                        <div style={{ display: 'flex', gap: '2px', minWidth: '200px' }}>
-                                            <input
-                                                type="date"
-                                                className="form-control form-control-sm"
-                                                style={{ ...inputStyle, flex: 1, minWidth: 0 }}
-                                                title={L.from ?? 'Du'}
-                                                value={(colFilters[colId] ?? {}).from ?? ''}
-                                                onChange={(e) =>
-                                                    setColFilters((prev) => ({
-                                                        ...prev,
-                                                        [colId]: { ...(prev[colId] ?? {}), from: e.target.value },
-                                                    }))
-                                                }
-                                            />
-                                            <input
-                                                type="date"
-                                                className="form-control form-control-sm"
-                                                style={{ ...inputStyle, flex: 1, minWidth: 0 }}
-                                                title={L.to ?? 'Au'}
-                                                value={(colFilters[colId] ?? {}).to ?? ''}
-                                                onChange={(e) =>
-                                                    setColFilters((prev) => ({
-                                                        ...prev,
-                                                        [colId]: { ...(prev[colId] ?? {}), to: e.target.value },
-                                                    }))
-                                                }
-                                            />
-                                        </div>
-                                    )}
-                                </th>
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {filtered.length === 0 && (
-                            <tr>
-                                <td colSpan={visibleCols.length} className="text-center text-muted py-3">
-                                    {t('no_data_trans_key')}
-                                </td>
-                            </tr>
-                        )}
-                        {filtered.map((task) => (
-                            <tr key={task.id} {...rowLinkProps(`/production/Task/Statu/Id/${task.id}`)}>
-                                {visibleCols.map((colId) => {
-                                    const col      = COLS[colId];
-                                    const alignCls = col.align === 'right' ? 'text-end' : col.align === 'center' ? 'text-center' : '';
-                                    const extraCls = col.cellClass ? col.cellClass(task) : '';
-                                    const extraSty = col.cellStyle ? col.cellStyle(task) : {};
-                                    return (
-                                        <td
-                                            key={colId}
-                                            className={`${alignCls} ${extraCls}`.trim()}
-                                            style={{ whiteSpace: col.align === 'right' ? 'nowrap' : undefined, ...extraSty }}
-                                        >
-                                            {col.render(task)}
-                                        </td>
-                                    );
-                                })}
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+        <div ref={wrapperRef}>
+            <DataTable
+                rows={tasks}
+                columns={taskColumns(t)}
+                trans={{ sort_by: L.sort_by, sort_asc: L.sort_asc, sort_desc: L.sort_desc }}
+                sortField={sortField}
+                sortAsc={sortAsc}
+                onSort={onSort}
+                storage={{ order: LS_COL_ORDER, hidden: LS_HIDDEN_COLS }}
+                unsortableIcon={false}
+                unsortableCursor="grab"
+                actionsColumn={false}
+                chipsClassName="mb-2 d-flex flex-wrap px-3"
+                emptyText={t('no_data_trans_key')}
+                rowHref={(task) => `/production/Task/Statu/Id/${task.id}`}
+            />
         </div>
     );
 }
@@ -633,9 +361,13 @@ export default function TasksIndex({
 
                     {/* Status buttons */}
                     <StatusFilter
-                        statuses={statuses}
+                        config={statusFilterConfig(statuses)}
+                        ids={statuses.map((s) => s.id)}
                         selected={selectedStatuses}
                         onChange={setSelectedStatuses}
+                        allowEmpty={false}
+                        trans={{}}
+                        buttonType="button"
                     />
 
                     {/* Spacer */}

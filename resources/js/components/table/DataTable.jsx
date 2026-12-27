@@ -25,6 +25,8 @@ import { commonText } from '../../lib/i18n.js';
  *     mobileRender: row => node,              // contenu sur la carte (défaut : render)
  *     mobileOrder: 1,                         // ordre sur la carte (défaut : ordre des colonnes)
  *     hideable:  false,                       // colonne déplaçable mais jamais masquée
+ *     cellClass: row => 'bg-danger',          // classe en plus sur la cellule (PC)
+ *     cellStyle: row => ({ … }),              // style en plus sur la cellule (PC)
  *   }
  *
  * rowClickable (vrai par défaut) : sur PC, un clic sur la ligne ouvre rowHref (hors liens,
@@ -49,6 +51,18 @@ const EMPTY_VALUES = [null, undefined, '', '—'];
 const alignClass = align => (align === 'right' ? 'text-end' : align === 'center' ? 'text-center' : '');
 const sortFieldOf = col => (col.sortable === true ? col.key : col.sortable || null);
 const renderCell = (col, row) => (col.render ? col.render(row) : row[col.key]);
+
+// Classe et style d'une cellule : alignement, gras, non-retour à la ligne, puis
+// cellClass / cellStyle propres à la colonne.
+function cellClassName(col, row) {
+    const extra = col.cellClass ? String(col.cellClass(row) ?? '').trim() : '';
+    return [alignClass(col.align), col.bold ? 'fw-bold' : '', extra].filter(Boolean).join(' ');
+}
+
+function cellStyleOf(col, row) {
+    const nowrap = (col.nowrap ?? (col.align === 'right' || col.bold)) ? { whiteSpace: 'nowrap' } : {};
+    return col.cellStyle ? { ...nowrap, ...col.cellStyle(row) } : nowrap;
+}
 
 function filterValueOf(col, row) {
     const raw = col.filterValue ? col.filterValue(row) : row[col.key];
@@ -424,8 +438,8 @@ export default function DataTable({
                                         {visible.map(col => (
                                             <td
                                                 key={col.key}
-                                                className={`${alignClass(col.align)}${col.bold ? ' fw-bold' : ''}`}
-                                                style={(col.nowrap ?? (col.align === 'right' || col.bold)) ? { whiteSpace: 'nowrap' } : {}}
+                                                className={cellClassName(col, row)}
+                                                style={cellStyleOf(col, row)}
                                             >
                                                 {renderCell(col, row)}
                                             </td>
