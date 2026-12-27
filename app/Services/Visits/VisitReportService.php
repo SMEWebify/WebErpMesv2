@@ -5,8 +5,8 @@ namespace App\Services\Visits;
 use App\Models\Workflow\OpportunityVisits;
 use App\Services\AI\AIGateway;
 use App\Services\AI\AISettingsResolver;
+use App\Services\AI\DirectTextCompletion;
 use App\Services\AI\DTOs\AIRequest;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
@@ -42,7 +42,7 @@ class VisitReportService
 
         $content = $provider === 'claude'
             ? $this->viaClaude($system, $prompt)
-            : $this->viaOpenAiCompatible($provider, $system, $prompt);
+            : $this->viaOpenAiCompatible($system, $prompt);
 
         $content = trim($content);
 
@@ -72,39 +72,14 @@ class VisitReportService
      * Appel direct sans outils : le provider de l'assistant injecte d'office le
      * registre d'outils ERP, inutile (et coûteux) pour une simple rédaction.
      */
-    private function viaOpenAiCompatible(string $provider, string $system, string $prompt): string
+    private function viaOpenAiCompatible(string $system, string $prompt): string
     {
-        $config = $this->settings->openAiCompatible($provider);
-
         try {
-            $http = Http::acceptJson()->timeout($config['timeout']);
-            if (! empty($config['api_key'])) {
-                $http = $http->withToken($config['api_key']);
-            }
-
-            $response = $http->post($config['base_url'] . '/chat/completions', [
-                'model' => $config['model'],
-                'max_tokens' => 2000,
-                'temperature' => 0.2,
-                'messages' => [
-                    ['role' => 'system', 'content' => $system],
-                    ['role' => 'user', 'content' => $prompt],
-                ],
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Visit report unreachable', ['error' => $e->getMessage()]);
+            return app(DirectTextCompletion::class)->complete($system, $prompt, 2000, 0.2);
+        } catch (RuntimeException $e) {
+            Log::warning('Visit report failed', ['error' => $e->getMessage()]);
             throw new RuntimeException(__('visits.report_failed'));
         }
-
-        if ($response->failed()) {
-            Log::warning('Visit report failed', [
-                'status' => $response->status(),
-                'body' => mb_substr($response->body(), 0, 500),
-            ]);
-            throw new RuntimeException(__('visits.report_failed'));
-        }
-
-        return (string) $response->json('choices.0.message.content', '');
     }
 
     private function systemPrompt(): string
