@@ -5,6 +5,7 @@ import { formatDuration, unitLabel } from '../lib/duration.js';
 import TimeInput from './TimeInput.jsx';
 import { fmt } from '../lib/i18n.js';
 import Modal from './ui/Modal.jsx';
+import UiDrawer from './ui/Drawer.jsx';
 
 // Textes de l'écran (resources/lang/*/production_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -61,54 +62,20 @@ function apiFetch(url, options = {}) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function Drawer({ open, title, onClose, children, footer }) {
-    // Lock body scroll when open
-    useEffect(() => {
-        document.body.style.overflow = open ? 'hidden' : '';
-        return () => { document.body.style.overflow = ''; };
-    }, [open]);
-
     return (
-        <>
-            {/* Backdrop */}
-            <div
-                onClick={onClose}
-                style={{
-                    position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)',
-                    zIndex: 1049,
-                    opacity: open ? 1 : 0,
-                    pointerEvents: open ? 'all' : 'none',
-                    transition: 'opacity 0.2s ease',
-                }}
-            />
-            {/* Panel */}
-            <div
-                style={{
-                    position: 'fixed', top: 0, right: 0, bottom: 0,
-                    width: 500, maxWidth: '95vw',
-                    background: 'var(--bs-body-bg)', zIndex: 1050,
-                    display: 'flex', flexDirection: 'column',
-                    transform: open ? 'translateX(0)' : 'translateX(100%)',
-                    transition: 'transform 0.25s ease',
-                    boxShadow: '-4px 0 16px rgba(0,0,0,0.15)',
-                }}
-            >
-                {/* Header */}
-                <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--bs-border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#343a40' }}>
-                    <h6 style={{ margin: 0, color: '#fff', fontWeight: 600 }}>{title}</h6>
-                    <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#adb5bd', fontSize: 20, cursor: 'pointer', lineHeight: 1 }}>×</button>
-                </div>
-                {/* Scrollable body */}
-                <div style={{ flex: 1, overflowY: 'auto', padding: '20px' }}>
-                    {children}
-                </div>
-                {/* Footer */}
-                {footer && (
-                    <div style={{ padding: '12px 20px', borderTop: '1px solid var(--bs-border-color)', display: 'flex', justifyContent: 'flex-end', gap: 8, background: 'var(--bs-tertiary-bg)' }}>
-                        {footer}
-                    </div>
-                )}
-            </div>
-        </>
+        <UiDrawer
+            open={open}
+            onClose={onClose}
+            title={title}
+            width={500}
+            headerClassName="border-bottom"
+            headerStyle={{ background: '#343a40', color: '#fff' }}
+            lightClose
+            footer={footer}
+            footerStyle={{ gap: 8 }}
+        >
+            {children}
+        </UiDrawer>
     );
 }
 

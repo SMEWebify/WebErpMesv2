@@ -7,6 +7,7 @@ import { canAcknowledge, canReceivePurchase, referenceDate, gapBadgeClass, forma
 import SupplierAckModal from './purchases/SupplierAckModal';
 import GuideHelp from './GuideHelp';
 import { fmt } from '../lib/i18n.js';
+import Drawer from './ui/Drawer.jsx';
 
 // Textes de l'écran (resources/lang/*/purchase_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -291,13 +292,6 @@ function LineDrawer({ open, onClose, onOpenCreate, editingLine, selectData, endp
 
     return (
         <>
-            {/* Backdrop */}
-            <div onClick={onClose} style={{
-                position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)',
-                zIndex: 1040, opacity: open ? 1 : 0,
-                pointerEvents: open ? 'auto' : 'none',
-                transition: 'opacity 0.2s',
-            }} />
 
             {/* Tab handle */}
             {canAdd && (
@@ -330,255 +324,242 @@ function LineDrawer({ open, onClose, onOpenCreate, editingLine, selectData, endp
                 </button>
             )}
 
-            {/* Panel */}
-            <div style={{
-                position: 'fixed', top: 0, right: 0, bottom: 0,
-                width: 480, maxWidth: '95vw',
-                background: 'var(--bs-body-bg)', zIndex: 1050,
-                display: 'flex', flexDirection: 'column',
-                transform: open ? 'translateX(0)' : 'translateX(100%)',
-                transition: 'transform 0.25s ease',
-                boxShadow: '-4px 0 24px rgba(0,0,0,0.15)',
-            }}>
-
-                {/* Header */}
-                <div className="d-flex align-items-center justify-content-between px-3 py-2 border-bottom bg-body-tertiary">
-                    <strong>
+            <Drawer
+                open={open}
+                onClose={onClose}
+                title={(
+                    <>
                         {editingLine
                             ? <><i className="fas fa-edit me-2 text-warning" />{L.edit_line ?? 'Modifier la ligne'}</>
                             : <><i className="fas fa-plus-circle me-2 text-info" />{L.new_purchase_line ?? 'Nouvelle ligne d\'achat'}</>}
-                    </strong>
-                    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClose}>
-                        <i className="fas fa-times" />
-                    </button>
-                </div>
-
-                {/* Body */}
-                <div className="flex-grow-1 overflow-auto p-3">
-                    {errors._global && <div className="alert alert-danger py-2">{errors._global}</div>}
-
-                    <form id="purchase-line-drawer-form" onSubmit={handleSubmit}>
-
-                        {/* Product */}
-                        <div className="mb-3 mb-2 position-relative">
-                            <label className="mb-1 small fw-bold">{L.supplier_product ?? 'Produit fournisseur'}</label>
-                            <div className="input-group input-group-sm">
-                                <span className="input-group-text"><i className="fas fa-barcode" /></span>
-                                <input
-                                    type="text"
-                                    className="form-control"
-                                    placeholder={L.search_product ?? 'Rechercher un produit…'}
-                                    value={productSearch}
-                                    onChange={(e) => { setProductSearch(e.target.value); setShowProductList(true); if (!e.target.value) handleProductClear(); }}
-                                    onFocus={() => setShowProductList(true)}
-                                    onBlur={() => setTimeout(() => setShowProductList(false), 150)}
-                                    disabled={isReadOnly}
-                                />
-                                {form.product_id && (
-                                    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={handleProductClear}>
-                                            <i className="fas fa-times" />
-                                        </button>
-                                )}
-                            </div>
-                            {showProductList && filteredProducts.length > 0 && (
-                                <div style={{
-                                    position: 'absolute', zIndex: 1060, left: 0, right: 0,
-                                    background: 'var(--bs-body-bg)', border: '1px solid #ccc',
-                                    borderRadius: '0 0 4px 4px', maxHeight: 200, overflowY: 'auto',
-                                    boxShadow: '0 4px 8px rgba(0,0,0,0.12)',
-                                }}>
-                                    {filteredProducts.map((p) => (
-                                        <div key={p.id} className="px-3 py-2"
-                                            style={{ cursor: 'pointer', fontSize: '0.85rem' }}
-                                            onMouseDown={() => handleProductSelect(p)}
-                                            onMouseEnter={(e) => e.currentTarget.style.background = '#f0f4ff'}
-                                            onMouseLeave={(e) => e.currentTarget.style.background = ''}>
-                                            <strong>{p.code}</strong>
-                                            <span className="text-muted ms-2">{p.label}</span>
-                                            {p.supplier_reference && (
-                                                <span className="badge text-bg-secondary ms-2">{L.supplier_ref_colon ?? 'Réf. fournisseur :'} {p.supplier_reference}</span>
-                                            )}
-                                            {p.supplier_label && (
-                                                <div className="small text-muted">{p.supplier_label}</div>
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
+                    </>
+                )}
+                width={480}
+                footerClassName="border-top px-3 py-2 d-flex justify-content-between align-items-center bg-body-tertiary"
+                footer={(
+                    <>
+                        <span />
+                        <div>
+                            <button type="button" className="btn btn-sm btn-outline-secondary me-2" onClick={onClose}>
+                                {L.cancel ?? 'Annuler'}
+                            </button>
+                            {!isReadOnly && (
+                                <button type="submit" form="purchase-line-drawer-form" className="btn btn-sm btn-info" disabled={saving}>
+                                    {editingLine
+                                        ? saving
+                                            ? <><i className="fas fa-spinner fa-spin me-1" />{L.saving ?? 'Enregistrement…'}</>
+                                            : <><i className="fas fa-save me-1" />{L.save ?? 'Enregistrer'}</>
+                                        : saving
+                                            ? <><i className="fas fa-spinner fa-spin me-1" />{L.adding ?? 'Ajout…'}</>
+                                            : <><i className="fas fa-plus me-1" />{L.add ?? 'Ajouter'}</>}
+                                </button>
                             )}
                         </div>
+                    </>
+                )}
+            >
+                {errors._global && <div className="alert alert-danger py-2">{errors._global}</div>}
 
-                        {/* Code externe + Réf fournisseur + Ordre */}
-                        <div className="row gx-2">
-                            <div className="mb-3 col-4 mb-2">
-                                <label className="mb-1 small fw-bold">{L.internal_ref ?? 'Réf. interne'}</label>
-                                <div className="input-group input-group-sm">
-                                    <span className="input-group-text"><i className="fas fa-tag" /></span>
-                                    <input type="text" className="form-control"
-                                        placeholder={L.internal_code ?? 'Code interne'} value={form.code}
-                                        onChange={(e) => set('code', e.target.value)} disabled={isReadOnly} />
-                                </div>
-                            </div>
-                            <div className="mb-3 col-4 mb-2">
-                                <label className="mb-1 small fw-bold">{L.supplier_ref ?? 'Réf. fournisseur'}</label>
-                                <div className="input-group input-group-sm">
-                                    <span className="input-group-text"><i className="fas fa-external-link-square-alt" /></span>
-                                    <input type="text" className="form-control"
-                                        placeholder={L.supplier_ref ?? 'Réf. fournisseur'} value={form.supplier_ref}
-                                        onChange={(e) => set('supplier_ref', e.target.value)} disabled={isReadOnly} />
-                                </div>
-                            </div>
-                            <div className="mb-3 col-2 mb-2">
-                                <label className="mb-1 small fw-bold">{L.drawing_index_short ?? 'Ind. plan'}</label>
-                                <input type="text" className={`form-control form-control-sm ${errors.ind ? 'is-invalid' : ''}`}
-                                    maxLength={50} placeholder="A, B…" value={form.ind ?? ''}
-                                    onChange={(e) => set('ind', e.target.value)} disabled={isReadOnly} />
-                            </div>
-                            <div className="mb-3 col-2 mb-2">
-                                <label className="mb-1 small fw-bold">{L.order ?? 'Ordre'}</label>
-                                <input type="number" className={`form-control form-control-sm ${errors.ordre ? 'is-invalid' : ''}`}
-                                    min="1" value={form.ordre}
-                                    onChange={(e) => set('ordre', e.target.value)} disabled={isReadOnly} />
-                            </div>
+                <form id="purchase-line-drawer-form" onSubmit={handleSubmit}>
+
+                    {/* Product */}
+                    <div className="mb-3 mb-2 position-relative">
+                        <label className="mb-1 small fw-bold">{L.supplier_product ?? 'Produit fournisseur'}</label>
+                        <div className="input-group input-group-sm">
+                            <span className="input-group-text"><i className="fas fa-barcode" /></span>
+                            <input
+                                type="text"
+                                className="form-control"
+                                placeholder={L.search_product ?? 'Rechercher un produit…'}
+                                value={productSearch}
+                                onChange={(e) => { setProductSearch(e.target.value); setShowProductList(true); if (!e.target.value) handleProductClear(); }}
+                                onFocus={() => setShowProductList(true)}
+                                onBlur={() => setTimeout(() => setShowProductList(false), 150)}
+                                disabled={isReadOnly}
+                            />
+                            {form.product_id && (
+                                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={handleProductClear}>
+                                        <i className="fas fa-times" />
+                                    </button>
+                            )}
                         </div>
-
-                        {/* Désignation fournisseur (imprimée sous la réf. fournisseur du bon de commande) */}
-                        <div className="mb-3 mb-2">
-                            <label className="mb-1 small fw-bold">{L.supplier_designation ?? 'Désignation fournisseur'}</label>
-                            <div className="input-group input-group-sm">
-                                <span className="input-group-text"><i className="fas fa-file-signature" /></span>
-                                <input type="text" className={`form-control ${errors.supplier_label ? 'is-invalid' : ''}`}
-                                    maxLength={255} placeholder={L.supplier_designation_placeholder ?? 'Désignation au catalogue du fournisseur'} value={form.supplier_label ?? ''}
-                                    onChange={(e) => set('supplier_label', e.target.value)} disabled={isReadOnly} />
+                        {showProductList && filteredProducts.length > 0 && (
+                            <div style={{
+                                position: 'absolute', zIndex: 1060, left: 0, right: 0,
+                                background: 'var(--bs-body-bg)', border: '1px solid #ccc',
+                                borderRadius: '0 0 4px 4px', maxHeight: 200, overflowY: 'auto',
+                                boxShadow: '0 4px 8px rgba(0,0,0,0.12)',
+                            }}>
+                                {filteredProducts.map((p) => (
+                                    <div key={p.id} className="px-3 py-2"
+                                        style={{ cursor: 'pointer', fontSize: '0.85rem' }}
+                                        onMouseDown={() => handleProductSelect(p)}
+                                        onMouseEnter={(e) => e.currentTarget.style.background = '#f0f4ff'}
+                                        onMouseLeave={(e) => e.currentTarget.style.background = ''}>
+                                        <strong>{p.code}</strong>
+                                        <span className="text-muted ms-2">{p.label}</span>
+                                        {p.supplier_reference && (
+                                            <span className="badge text-bg-secondary ms-2">{L.supplier_ref_colon ?? 'Réf. fournisseur :'} {p.supplier_reference}</span>
+                                        )}
+                                        {p.supplier_label && (
+                                            <div className="small text-muted">{p.supplier_label}</div>
+                                        )}
+                                    </div>
+                                ))}
                             </div>
-                        </div>
-
-                        {/* Label */}
-                        <div className="mb-3 mb-2">
-                            <label className="mb-1 small fw-bold">{L.description ?? 'Description'} <span className="text-danger">*</span></label>
-                            <div className="input-group input-group-sm">
-                                <span className="input-group-text"><i className="fas fa-tags" /></span>
-                                <input type="text" className={`form-control ${errors.label ? 'is-invalid' : ''}`}
-                                    placeholder={L.line_description ?? 'Description de la ligne'} value={form.label}
-                                    onChange={(e) => set('label', e.target.value)} disabled={isReadOnly} />
-                            </div>
-                            {errors.label && <div className="invalid-feedback d-block">{errors.label[0]}</div>}
-                        </div>
-
-                        {/* Qty + Unit */}
-                        <div className="row gx-2">
-                            <div className="mb-3 col-5 mb-2">
-                                <label className="mb-1 small fw-bold">{L.quantity ?? 'Quantité'} <span className="text-danger">*</span></label>
-                                <div className="input-group input-group-sm">
-                                    <span className="input-group-text"><i className="fas fa-times" /></span>
-                                    <input type="number" className={`form-control ${errors.qty ? 'is-invalid' : ''}`}
-                                        min="0" step="0.001" value={form.qty}
-                                        onChange={(e) => set('qty', e.target.value)} disabled={isReadOnly} />
-                                </div>
-                                {errors.qty && <div className="invalid-feedback d-block">{errors.qty[0]}</div>}
-                            </div>
-                            <div className="mb-3 col-7 mb-2">
-                                <label className="mb-1 small fw-bold">{L.unit ?? 'Unité'}</label>
-                                <select className="form-select form-select-sm" value={form.methods_units_id}
-                                    onChange={(e) => set('methods_units_id', e.target.value)} disabled={isReadOnly}>
-                                    <option value="">{L.unit_placeholder ?? '— Unité —'}</option>
-                                    {(selectData.units ?? []).map((u) => (
-                                        <option key={u.id} value={u.id}>{u.code} - {u.label}</option>
-                                    ))}
-                                </select>
-                            </div>
-                        </div>
-
-                        {/* Price + Discount */}
-                        <div className="row gx-2">
-                            <div className="mb-3 col-6 mb-2">
-                                <label className="mb-1 small fw-bold">{L.unit_price ?? 'Prix unitaire'} <span className="text-danger">*</span></label>
-                                <div className="input-group input-group-sm">
-                                    <span className="input-group-text">{selectData.currency ?? '€'}</span>
-                                    <input type="number" className={`form-control ${errors.selling_price ? 'is-invalid' : ''}`}
-                                        min="0" step="0.001" value={form.selling_price}
-                                        onChange={(e) => set('selling_price', e.target.value)} disabled={isReadOnly} />
-                                </div>
-                                {errors.selling_price && <div className="invalid-feedback d-block">{errors.selling_price[0]}</div>}
-                            </div>
-                            <div className="mb-3 col-6 mb-2">
-                                <label className="mb-1 small fw-bold">{L.discount_pct ?? 'Remise %'}</label>
-                                <div className="input-group input-group-sm">
-                                    <span className="input-group-text"><i className="fas fa-percentage" /></span>
-                                    <input type="number" className="form-control"
-                                        min="0" max="100" step="0.01" value={form.discount}
-                                        onChange={(e) => set('discount', e.target.value)} disabled={isReadOnly} />
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* VAT + Delivery date */}
-                        <div className="row gx-2">
-                            <div className="mb-3 col-6 mb-2">
-                                <label className="mb-1 small fw-bold">{L.vat ?? 'TVA'}</label>
-                                <select className="form-select form-select-sm" value={form.accounting_vats_id}
-                                    onChange={(e) => set('accounting_vats_id', e.target.value)} disabled={isReadOnly}>
-                                    <option value="">{L.vat_placeholder ?? '— TVA —'}</option>
-                                    {(selectData.vats ?? []).map((v) => (
-                                        <option key={v.id} value={v.id}>{v.label} ({v.rate} %)</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div className="mb-3 col-6 mb-2">
-                                <label className="mb-1 small fw-bold">{L.planned_delivery ?? 'Date livraison prévue'}</label>
-                                <input type="date" className="form-control form-control-sm" value={form.delivery_date}
-                                    onChange={(e) => set('delivery_date', e.target.value)} disabled={isReadOnly} />
-                            </div>
-                        </div>
-
-                        {/* Criticité : certificat, code de construction, niveau (clauses qualité) */}
-                        {selectData.criticality && (
-                            <>
-                                <div className="small fw-bold text-body-secondary mt-1 mb-1">
-                                    <i className="fas fa-shield-alt me-1" />{selectData.criticality.labels.title}
-                                    <GuideHelp guide="achats" section="commander" />
-                                </div>
-                                <div className="row gx-2">
-                                    {CRITICALITY_FIELDS.map((field) => (
-                                        <div key={field} className="mb-2 col-4">
-                                            <label className="mb-1 small fw-bold">{selectData.criticality.labels[field]}</label>
-                                            <select className={`form-select form-select-sm ${errors[field] ? 'is-invalid' : ''}`}
-                                                value={form[field] ?? ''}
-                                                onChange={(e) => set(field, e.target.value)} disabled={isReadOnly}>
-                                                <option value="">{selectData.criticality.labels.none}</option>
-                                                {criticalityChoices(selectData.criticality.options?.[field], form[field]).map((v) => (
-                                                    <option key={v} value={v}>{v}</option>
-                                                ))}
-                                            </select>
-                                            {errors[field] && <div className="invalid-feedback d-block">{errors[field][0]}</div>}
-                                        </div>
-                                    ))}
-                                </div>
-                            </>
-                        )}
-                    </form>
-                </div>
-
-                {/* Footer */}
-                <div className="border-top px-3 py-2 d-flex justify-content-between align-items-center bg-body-tertiary">
-                    <span />
-                    <div>
-                        <button type="button" className="btn btn-sm btn-outline-secondary me-2" onClick={onClose}>
-                            {L.cancel ?? 'Annuler'}
-                        </button>
-                        {!isReadOnly && (
-                            <button type="submit" form="purchase-line-drawer-form" className="btn btn-sm btn-info" disabled={saving}>
-                                {editingLine
-                                    ? saving
-                                        ? <><i className="fas fa-spinner fa-spin me-1" />{L.saving ?? 'Enregistrement…'}</>
-                                        : <><i className="fas fa-save me-1" />{L.save ?? 'Enregistrer'}</>
-                                    : saving
-                                        ? <><i className="fas fa-spinner fa-spin me-1" />{L.adding ?? 'Ajout…'}</>
-                                        : <><i className="fas fa-plus me-1" />{L.add ?? 'Ajouter'}</>}
-                            </button>
                         )}
                     </div>
-                </div>
-            </div>
+
+                    {/* Code externe + Réf fournisseur + Ordre */}
+                    <div className="row gx-2">
+                        <div className="mb-3 col-4 mb-2">
+                            <label className="mb-1 small fw-bold">{L.internal_ref ?? 'Réf. interne'}</label>
+                            <div className="input-group input-group-sm">
+                                <span className="input-group-text"><i className="fas fa-tag" /></span>
+                                <input type="text" className="form-control"
+                                    placeholder={L.internal_code ?? 'Code interne'} value={form.code}
+                                    onChange={(e) => set('code', e.target.value)} disabled={isReadOnly} />
+                            </div>
+                        </div>
+                        <div className="mb-3 col-4 mb-2">
+                            <label className="mb-1 small fw-bold">{L.supplier_ref ?? 'Réf. fournisseur'}</label>
+                            <div className="input-group input-group-sm">
+                                <span className="input-group-text"><i className="fas fa-external-link-square-alt" /></span>
+                                <input type="text" className="form-control"
+                                    placeholder={L.supplier_ref ?? 'Réf. fournisseur'} value={form.supplier_ref}
+                                    onChange={(e) => set('supplier_ref', e.target.value)} disabled={isReadOnly} />
+                            </div>
+                        </div>
+                        <div className="mb-3 col-2 mb-2">
+                            <label className="mb-1 small fw-bold">{L.drawing_index_short ?? 'Ind. plan'}</label>
+                            <input type="text" className={`form-control form-control-sm ${errors.ind ? 'is-invalid' : ''}`}
+                                maxLength={50} placeholder="A, B…" value={form.ind ?? ''}
+                                onChange={(e) => set('ind', e.target.value)} disabled={isReadOnly} />
+                        </div>
+                        <div className="mb-3 col-2 mb-2">
+                            <label className="mb-1 small fw-bold">{L.order ?? 'Ordre'}</label>
+                            <input type="number" className={`form-control form-control-sm ${errors.ordre ? 'is-invalid' : ''}`}
+                                min="1" value={form.ordre}
+                                onChange={(e) => set('ordre', e.target.value)} disabled={isReadOnly} />
+                        </div>
+                    </div>
+
+                    {/* Désignation fournisseur (imprimée sous la réf. fournisseur du bon de commande) */}
+                    <div className="mb-3 mb-2">
+                        <label className="mb-1 small fw-bold">{L.supplier_designation ?? 'Désignation fournisseur'}</label>
+                        <div className="input-group input-group-sm">
+                            <span className="input-group-text"><i className="fas fa-file-signature" /></span>
+                            <input type="text" className={`form-control ${errors.supplier_label ? 'is-invalid' : ''}`}
+                                maxLength={255} placeholder={L.supplier_designation_placeholder ?? 'Désignation au catalogue du fournisseur'} value={form.supplier_label ?? ''}
+                                onChange={(e) => set('supplier_label', e.target.value)} disabled={isReadOnly} />
+                        </div>
+                    </div>
+
+                    {/* Label */}
+                    <div className="mb-3 mb-2">
+                        <label className="mb-1 small fw-bold">{L.description ?? 'Description'} <span className="text-danger">*</span></label>
+                        <div className="input-group input-group-sm">
+                            <span className="input-group-text"><i className="fas fa-tags" /></span>
+                            <input type="text" className={`form-control ${errors.label ? 'is-invalid' : ''}`}
+                                placeholder={L.line_description ?? 'Description de la ligne'} value={form.label}
+                                onChange={(e) => set('label', e.target.value)} disabled={isReadOnly} />
+                        </div>
+                        {errors.label && <div className="invalid-feedback d-block">{errors.label[0]}</div>}
+                    </div>
+
+                    {/* Qty + Unit */}
+                    <div className="row gx-2">
+                        <div className="mb-3 col-5 mb-2">
+                            <label className="mb-1 small fw-bold">{L.quantity ?? 'Quantité'} <span className="text-danger">*</span></label>
+                            <div className="input-group input-group-sm">
+                                <span className="input-group-text"><i className="fas fa-times" /></span>
+                                <input type="number" className={`form-control ${errors.qty ? 'is-invalid' : ''}`}
+                                    min="0" step="0.001" value={form.qty}
+                                    onChange={(e) => set('qty', e.target.value)} disabled={isReadOnly} />
+                            </div>
+                            {errors.qty && <div className="invalid-feedback d-block">{errors.qty[0]}</div>}
+                        </div>
+                        <div className="mb-3 col-7 mb-2">
+                            <label className="mb-1 small fw-bold">{L.unit ?? 'Unité'}</label>
+                            <select className="form-select form-select-sm" value={form.methods_units_id}
+                                onChange={(e) => set('methods_units_id', e.target.value)} disabled={isReadOnly}>
+                                <option value="">{L.unit_placeholder ?? '— Unité —'}</option>
+                                {(selectData.units ?? []).map((u) => (
+                                    <option key={u.id} value={u.id}>{u.code} - {u.label}</option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+
+                    {/* Price + Discount */}
+                    <div className="row gx-2">
+                        <div className="mb-3 col-6 mb-2">
+                            <label className="mb-1 small fw-bold">{L.unit_price ?? 'Prix unitaire'} <span className="text-danger">*</span></label>
+                            <div className="input-group input-group-sm">
+                                <span className="input-group-text">{selectData.currency ?? '€'}</span>
+                                <input type="number" className={`form-control ${errors.selling_price ? 'is-invalid' : ''}`}
+                                    min="0" step="0.001" value={form.selling_price}
+                                    onChange={(e) => set('selling_price', e.target.value)} disabled={isReadOnly} />
+                            </div>
+                            {errors.selling_price && <div className="invalid-feedback d-block">{errors.selling_price[0]}</div>}
+                        </div>
+                        <div className="mb-3 col-6 mb-2">
+                            <label className="mb-1 small fw-bold">{L.discount_pct ?? 'Remise %'}</label>
+                            <div className="input-group input-group-sm">
+                                <span className="input-group-text"><i className="fas fa-percentage" /></span>
+                                <input type="number" className="form-control"
+                                    min="0" max="100" step="0.01" value={form.discount}
+                                    onChange={(e) => set('discount', e.target.value)} disabled={isReadOnly} />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* VAT + Delivery date */}
+                    <div className="row gx-2">
+                        <div className="mb-3 col-6 mb-2">
+                            <label className="mb-1 small fw-bold">{L.vat ?? 'TVA'}</label>
+                            <select className="form-select form-select-sm" value={form.accounting_vats_id}
+                                onChange={(e) => set('accounting_vats_id', e.target.value)} disabled={isReadOnly}>
+                                <option value="">{L.vat_placeholder ?? '— TVA —'}</option>
+                                {(selectData.vats ?? []).map((v) => (
+                                    <option key={v.id} value={v.id}>{v.label} ({v.rate} %)</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="mb-3 col-6 mb-2">
+                            <label className="mb-1 small fw-bold">{L.planned_delivery ?? 'Date livraison prévue'}</label>
+                            <input type="date" className="form-control form-control-sm" value={form.delivery_date}
+                                onChange={(e) => set('delivery_date', e.target.value)} disabled={isReadOnly} />
+                        </div>
+                    </div>
+
+                    {/* Criticité : certificat, code de construction, niveau (clauses qualité) */}
+                    {selectData.criticality && (
+                        <>
+                            <div className="small fw-bold text-body-secondary mt-1 mb-1">
+                                <i className="fas fa-shield-alt me-1" />{selectData.criticality.labels.title}
+                                <GuideHelp guide="achats" section="commander" />
+                            </div>
+                            <div className="row gx-2">
+                                {CRITICALITY_FIELDS.map((field) => (
+                                    <div key={field} className="mb-2 col-4">
+                                        <label className="mb-1 small fw-bold">{selectData.criticality.labels[field]}</label>
+                                        <select className={`form-select form-select-sm ${errors[field] ? 'is-invalid' : ''}`}
+                                            value={form[field] ?? ''}
+                                            onChange={(e) => set(field, e.target.value)} disabled={isReadOnly}>
+                                            <option value="">{selectData.criticality.labels.none}</option>
+                                            {criticalityChoices(selectData.criticality.options?.[field], form[field]).map((v) => (
+                                                <option key={v} value={v}>{v}</option>
+                                            ))}
+                                        </select>
+                                        {errors[field] && <div className="invalid-feedback d-block">{errors[field][0]}</div>}
+                                    </div>
+                                ))}
+                            </div>
+                        </>
+                    )}
+                </form>
+            </Drawer>
         </>
     );
 }

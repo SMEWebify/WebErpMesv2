@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { askCancelReason, fillPlaceholders } from '../lib/cancelReason';
 import { formatQty } from '../utils';
 import { csrfToken } from '../lib/http';
+import Drawer from './ui/Drawer.jsx';
 
 // Textes de l'écran (resources/lang/*/billing_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -87,136 +88,110 @@ function ReturnDrawer({ open, line, deliveryId, nonConformities, endpoints, tran
 
     return (
         <>
-            {/* Backdrop */}
-            <div
-                onClick={onClose}
-                style={{
-                    position: 'fixed', inset: 0,
-                    background: 'rgba(0,0,0,0.35)',
-                    zIndex: 1040,
-                    opacity: open ? 1 : 0,
-                    pointerEvents: open ? 'auto' : 'none',
-                    transition: 'opacity 0.2s',
-                }}
-            />
-
-            {/* Drawer panel */}
-            <div style={{
-                position: 'fixed', top: 0, right: 0, bottom: 0,
-                width: 460, maxWidth: '95vw',
-                background: 'var(--bs-body-bg)', zIndex: 1050,
-                display: 'flex', flexDirection: 'column',
-                transform: open ? 'translateX(0)' : 'translateX(100%)',
-                transition: 'transform 0.25s ease',
-                boxShadow: '-4px 0 24px rgba(0,0,0,0.15)',
-            }}>
-
-                {/* Header */}
-                <div className="d-flex align-items-center justify-content-between px-3 py-2 border-bottom"
-                     style={{ background: '#fff3cd' }}>
-                    <strong>
+            <Drawer
+                open={open}
+                onClose={onClose}
+                title={(
+                    <>
                         <i className="fas fa-undo me-2 text-warning" />
                         {trans.add_return ?? 'Nouveau retour'}
-                    </strong>
-                    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClose}>
-                        <i className="fas fa-times" />
-                    </button>
-                </div>
+                    </>
+                )}
+                headerClassName="border-bottom"
+                headerStyle={{ background: '#fff3cd' }}
+                footerClassName="px-3 py-2 border-top d-flex justify-content-end"
+                footerStyle={{ gap: 8, background: 'var(--bs-tertiary-bg)' }}
+                footer={(
+                    <>
+                        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClose}>
+                            {trans.cancel ?? 'Annuler'}
+                        </button>
+                        <button
+                            type="submit"
+                            form="return-drawer-form"
+                            className="btn btn-sm btn-warning"
+                            disabled={saving}
+                        >
+                            <i className="fas fa-save me-1" />
+                            {saving ? '…' : (trans.save ?? 'Enregistrer')}
+                        </button>
+                    </>
+                )}
+            >
+                {errors._global && (
+                    <div className="alert alert-danger py-2">{errors._global}</div>
+                )}
 
-                {/* Body */}
-                <div className="flex-grow-1 overflow-auto p-3">
-                    {errors._global && (
-                        <div className="alert alert-danger py-2">{errors._global}</div>
-                    )}
+                <form id="return-drawer-form" onSubmit={handleSubmit}>
 
-                    <form id="return-drawer-form" onSubmit={handleSubmit}>
-
-                        {/* Ligne de livraison — lecture seule */}
-                        <div className="mb-3 mb-3">
-                            <label className="mb-1 small fw-bold">
-                                {trans.delivery_line ?? 'Ligne de livraison'}
-                            </label>
-                            <div className="input-group input-group-sm">
-                                <span className="input-group-text bg-body-tertiary">
-                                        <i className="fas fa-box" />
-                                    </span>
-                                <input
-                                    type="text"
-                                    className="form-control bg-body-tertiary"
-                                    value={line ? `${line.code ? line.code + ' — ' : ''}${line.label ?? ''}` : ''}
-                                    readOnly
-                                />
-                            </div>
-                        </div>
-
-                        {/* Quantité */}
-                        <div className="mb-3 mb-3">
-                            <label className="mb-1 small fw-bold">
-                                {trans.qty ?? 'Quantité'}
-                            </label>
+                    {/* Ligne de livraison — lecture seule */}
+                    <div className="mb-3 mb-3">
+                        <label className="mb-1 small fw-bold">
+                            {trans.delivery_line ?? 'Ligne de livraison'}
+                        </label>
+                        <div className="input-group input-group-sm">
+                            <span className="input-group-text bg-body-tertiary">
+                                    <i className="fas fa-box" />
+                                </span>
                             <input
-                                type="number"
-                                min="1"
-                                className="form-control form-control-sm"
-                                value={qty}
-                                onChange={e => setQty(e.target.value)}
+                                type="text"
+                                className="form-control bg-body-tertiary"
+                                value={line ? `${line.code ? line.code + ' — ' : ''}${line.label ?? ''}` : ''}
+                                readOnly
                             />
                         </div>
+                    </div>
 
-                        {/* Non-conformité */}
-                        <div className="mb-3 mb-3">
-                            <label className="mb-1 small fw-bold">
-                                {trans.non_conformity ?? 'Non-conformité'}
-                            </label>
-                            <select
-                                className="form-select form-select-sm"
-                                value={ncId}
-                                onChange={e => setNcId(e.target.value)}
-                            >
-                                <option value="">{trans.choose ?? 'Choisir…'}</option>
-                                {nonConformities.map(nc => (
-                                    <option key={nc.id} value={nc.id}>{nc.code}</option>
-                                ))}
-                            </select>
-                        </div>
+                    {/* Quantité */}
+                    <div className="mb-3 mb-3">
+                        <label className="mb-1 small fw-bold">
+                            {trans.qty ?? 'Quantité'}
+                        </label>
+                        <input
+                            type="number"
+                            min="1"
+                            className="form-control form-control-sm"
+                            value={qty}
+                            onChange={e => setQty(e.target.value)}
+                        />
+                    </div>
 
-                        {/* Description du problème */}
-                        <div className="mb-3 mb-3">
-                            <label className="mb-1 small fw-bold">
-                                {trans.issue ?? 'Description du problème'}
-                            </label>
-                            <textarea
-                                className={`form-control form-control-sm ${errors['lines.0.issue_description'] ? 'is-invalid' : ''}`}
-                                rows={4}
-                                placeholder={`${trans.issue ?? 'Décrire le problème'}…`}
-                                value={issue}
-                                onChange={e => setIssue(e.target.value)}
-                            />
-                            {errors['lines.0.issue_description'] && (
-                                <div className="invalid-feedback">{errors['lines.0.issue_description'][0]}</div>
-                            )}
-                        </div>
+                    {/* Non-conformité */}
+                    <div className="mb-3 mb-3">
+                        <label className="mb-1 small fw-bold">
+                            {trans.non_conformity ?? 'Non-conformité'}
+                        </label>
+                        <select
+                            className="form-select form-select-sm"
+                            value={ncId}
+                            onChange={e => setNcId(e.target.value)}
+                        >
+                            <option value="">{trans.choose ?? 'Choisir…'}</option>
+                            {nonConformities.map(nc => (
+                                <option key={nc.id} value={nc.id}>{nc.code}</option>
+                            ))}
+                        </select>
+                    </div>
 
-                    </form>
-                </div>
+                    {/* Description du problème */}
+                    <div className="mb-3 mb-3">
+                        <label className="mb-1 small fw-bold">
+                            {trans.issue ?? 'Description du problème'}
+                        </label>
+                        <textarea
+                            className={`form-control form-control-sm ${errors['lines.0.issue_description'] ? 'is-invalid' : ''}`}
+                            rows={4}
+                            placeholder={`${trans.issue ?? 'Décrire le problème'}…`}
+                            value={issue}
+                            onChange={e => setIssue(e.target.value)}
+                        />
+                        {errors['lines.0.issue_description'] && (
+                            <div className="invalid-feedback">{errors['lines.0.issue_description'][0]}</div>
+                        )}
+                    </div>
 
-                {/* Footer */}
-                <div className="px-3 py-2 border-top d-flex justify-content-end" style={{ gap: 8, background: 'var(--bs-tertiary-bg)' }}>
-                    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClose}>
-                        {trans.cancel ?? 'Annuler'}
-                    </button>
-                    <button
-                        type="submit"
-                        form="return-drawer-form"
-                        className="btn btn-sm btn-warning"
-                        disabled={saving}
-                    >
-                        <i className="fas fa-save me-1" />
-                        {saving ? '…' : (trans.save ?? 'Enregistrer')}
-                    </button>
-                </div>
-
-            </div>
+                </form>
+            </Drawer>
         </>
     );
 }

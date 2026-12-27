@@ -4,6 +4,7 @@ import {
     RESULTS, certificateGap, commentRequired, decisionBadge, gapMessage, statusBadge,
 } from '../../lib/receiptDocumentCheck';
 import GuideHelp from '../GuideHelp';
+import Drawer from '../ui/Drawer.jsx';
 
 // Badges réutilisés par la fiche réception et la liste qualité
 export function StatusBadge({ status, texts }) {
@@ -92,29 +93,36 @@ export default function DocumentCheckDrawer({ line, endpoint, config, onClose, o
 
     return (
         <>
-            <div onClick={onClose} style={{
-                position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', zIndex: 1040,
-                opacity: open ? 1 : 0, pointerEvents: open ? 'auto' : 'none', transition: 'opacity 0.2s',
-            }} />
-            <div style={{
-                position: 'fixed', top: 0, right: 0, bottom: 0, width: 480, maxWidth: '95vw',
-                background: 'var(--bs-body-bg)', zIndex: 1050, display: 'flex', flexDirection: 'column',
-                transform: open ? 'translateX(0)' : 'translateX(100%)', transition: 'transform 0.25s ease',
-                boxShadow: '-4px 0 24px rgba(0,0,0,0.15)',
-            }}>
-                <div className="d-flex align-items-center justify-content-between px-3 py-2 text-bg-teal">
-                    <strong>
+            <Drawer
+                open={open}
+                onClose={onClose}
+                title={(
+                    <>
                         <i className="fas fa-file-shield me-2" />{texts.drawer_title}
                         <GuideHelp guide="qualite" section="visa-documentaire-des-receptions" className="text-white-50" />
                         {line && <span className="ms-2 fw-normal small">— {line.purchase_line_label}</span>}
-                    </strong>
-                    <button type="button" className="btn btn-sm btn-outline-light" onClick={onClose}>
-                        <i className="fas fa-xmark" />
-                    </button>
-                </div>
-
+                    </>
+                )}
+                width={480}
+                headerClassName="text-bg-teal"
+                lightClose
+                footerClassName="border-top px-3 py-2 d-flex justify-content-end bg-body-tertiary"
+                footerStyle={{ gap: '0.5rem' }}
+                footer={(
+                    <>
+                        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClose}>{texts.cancel}</button>
+                        {canCheck && (
+                            <button type="submit" form="document-check-form" className="btn btn-sm btn-teal" disabled={saving}>
+                                {saving
+                                    ? <><i className="fas fa-spinner fa-spin me-1" />{texts.saving}</>
+                                    : <><i className="fas fa-stamp me-1" />{texts.save}</>}
+                            </button>
+                        )}
+                    </>
+                )}
+            >
                 {line && (
-                    <div className="flex-grow-1 overflow-auto p-3">
+                    <>
                         {errors._global && <div className="alert alert-danger py-2">{errors._global}</div>}
 
                         <dl className="row small mb-3">
@@ -195,20 +203,9 @@ export default function DocumentCheckDrawer({ line, endpoint, config, onClose, o
                             </fieldset>
                         </form>
                         {!canCheck && <div className="text-body-secondary small mt-3">{texts.forbidden}</div>}
-                    </div>
+                    </>
                 )}
-
-                <div className="border-top px-3 py-2 d-flex justify-content-end bg-body-tertiary" style={{ gap: '0.5rem' }}>
-                    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClose}>{texts.cancel}</button>
-                    {canCheck && (
-                        <button type="submit" form="document-check-form" className="btn btn-sm btn-teal" disabled={saving}>
-                            {saving
-                                ? <><i className="fas fa-spinner fa-spin me-1" />{texts.saving}</>
-                                : <><i className="fas fa-stamp me-1" />{texts.save}</>}
-                        </button>
-                    )}
-                </div>
-            </div>
+            </Drawer>
         </>
     );
 }

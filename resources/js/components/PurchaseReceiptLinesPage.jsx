@@ -5,6 +5,7 @@ import DocumentCheckDrawer, { CertificateCell, DecisionBadge, StatusBadge } from
 import GuideHelp from './GuideHelp';
 import { fmt as tfmt } from '../lib/i18n.js';
 import { formatDate } from '../utils';
+import Drawer from './ui/Drawer.jsx';
 
 // Textes de l'écran (resources/lang/*/purchase_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -88,13 +89,6 @@ function InspectionDrawer({ open, line, selectData, endpoints, documentCheck, on
 
     return (
         <>
-            {/* Backdrop */}
-            <div onClick={onClose} style={{
-                position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)',
-                zIndex: 1040, opacity: open ? 1 : 0,
-                pointerEvents: open ? 'auto' : 'none', transition: 'opacity 0.2s',
-            }} />
-
             {/* Tab handle */}
             <button type="button" onClick={onClose} style={{
                 position: 'fixed', right: 0, top: '50%',
@@ -113,153 +107,144 @@ function InspectionDrawer({ open, line, selectData, endpoints, documentCheck, on
                 <i className="fas fa-clipboard-check" style={{ fontSize: 14 }} />
             </button>
 
-            {/* Panel */}
-            <div style={{
-                position: 'fixed', top: 0, right: 0, bottom: 0,
-                width: 520, maxWidth: '95vw',
-                background: 'var(--bs-body-bg)', zIndex: 1050,
-                display: 'flex', flexDirection: 'column',
-                transform: open ? 'translateX(0)' : 'translateX(100%)',
-                transition: 'transform 0.25s ease',
-                boxShadow: '-4px 0 24px rgba(0,0,0,0.15)',
-            }}>
-                {/* Header */}
-                <div className="d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style={{ background: teal, color: '#fff' }}>
-                    <strong>
+            <Drawer
+                open={open}
+                onClose={onClose}
+                title={(
+                    <>
                         <i className="fas fa-clipboard-check me-2" />
                         {L.inspection_details ?? 'Détails d\'inspection'}
                         <GuideHelp guide="achats" section="receptionner" className="text-white-50" />
                         {line && <span className="ms-2 fw-normal" style={{ opacity: 0.85, fontSize: '0.85em' }}>
                             — {line.purchase_line_label}
                         </span>}
-                    </strong>
-                    <button type="button" className="btn btn-sm btn-outline-light" onClick={onClose}>
-                        <i className="fas fa-times" />
-                    </button>
-                </div>
+                    </>
+                )}
+                width={520}
+                headerClassName="border-bottom"
+                headerStyle={{ background: teal, color: '#fff' }}
+                lightClose
+                footerStyle={{ gap: '0.5rem' }}
+                footer={(
+                    <>
+                        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClose}>{L.cancel ?? 'Annuler'}</button>
+                        <button type="submit" form="inspection-form" className="btn btn-sm" style={{ background: teal, color: '#fff' }} disabled={saving}>
+                            {saving
+                                ? <><i className="fas fa-spinner fa-spin me-1" />{L.saving ?? 'Enregistrement…'}</>
+                                : <><i className="fas fa-save me-1" />{L.save ?? 'Enregistrer'}</>}
+                        </button>
+                    </>
+                )}
+            >
+                {errors._global && <div className="alert alert-danger py-2">{errors._global}</div>}
 
-                {/* Body */}
-                <div className="flex-grow-1 overflow-auto p-3">
-                    {errors._global && <div className="alert alert-danger py-2">{errors._global}</div>}
+                {line && (
+                    <div className="alert alert-light py-2 mb-3 small">
+                        <strong>{L.received_qty_colon ?? 'Qté reçue :'}</strong> {fmt(line.receipt_qty)}
+                        {line.accepted_qty != null && <span className="ms-3"><strong>{L.accepted_colon ?? 'Acceptée :'}</strong> <span className="text-success">{fmt(line.accepted_qty)}</span></span>}
+                        {line.rejected_qty != null && line.rejected_qty > 0 && <span className="ms-3"><strong>{L.rejected_colon ?? 'Rejetée :'}</strong> <span className="text-danger">{fmt(line.rejected_qty)}</span></span>}
+                    </div>
+                )}
 
-                    {line && (
-                        <div className="alert alert-light py-2 mb-3 small">
-                            <strong>{L.received_qty_colon ?? 'Qté reçue :'}</strong> {fmt(line.receipt_qty)}
-                            {line.accepted_qty != null && <span className="ms-3"><strong>{L.accepted_colon ?? 'Acceptée :'}</strong> <span className="text-success">{fmt(line.accepted_qty)}</span></span>}
-                            {line.rejected_qty != null && line.rejected_qty > 0 && <span className="ms-3"><strong>{L.rejected_colon ?? 'Rejetée :'}</strong> <span className="text-danger">{fmt(line.rejected_qty)}</span></span>}
-                        </div>
-                    )}
-
-                    <form id="inspection-form" onSubmit={handleSubmit}>
-                        <div className="row gx-2">
-                            <div className="mb-3 col-md-6 mb-2">
-                                <label className="mb-1 small fw-bold">{L.inspected_by ?? 'Inspecté par'}</label>
-                                <select className="form-select form-select-sm" value={form.inspected_by}
-                                    onChange={(e) => set('inspected_by', e.target.value)}>
-                                    <option value="">{L.select_placeholder ?? '— Sélectionner —'}</option>
-                                    {(selectData.users ?? []).map((u) => (
-                                        <option key={u.id} value={u.id}>{u.name}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div className="mb-3 col-md-6 mb-2">
-                                <label className="mb-1 small fw-bold">{L.inspection_date ?? 'Date d\'inspection'}</label>
-                                <input type="date" className="form-control form-control-sm" value={form.inspection_date}
-                                    onChange={(e) => set('inspection_date', e.target.value)} />
-                            </div>
-                        </div>
-
-                        <div className="row gx-2">
-                            <div className="mb-3 col-md-4 mb-2">
-                                <label className="mb-1 small fw-bold">{L.accepted_qty ?? 'Qté acceptée'}</label>
-                                <input type="number" min="0" className={`form-control form-control-sm ${errors.accepted_qty ? 'is-invalid' : ''}`}
-                                    value={form.accepted_qty}
-                                    onChange={(e) => set('accepted_qty', e.target.value)} />
-                                {errors.accepted_qty && <div className="invalid-feedback d-block">{errors.accepted_qty[0]}</div>}
-                            </div>
-                            <div className="mb-3 col-md-4 mb-2">
-                                <label className="mb-1 small fw-bold">{L.rejected_qty ?? 'Qté rejetée'}</label>
-                                <input type="number" min="0" className={`form-control form-control-sm ${errors.rejected_qty ? 'is-invalid' : ''}`}
-                                    value={form.rejected_qty}
-                                    onChange={(e) => set('rejected_qty', e.target.value)} />
-                                {errors.rejected_qty && <div className="invalid-feedback d-block">{errors.rejected_qty[0]}</div>}
-                            </div>
-                            <div className="mb-3 col-md-4 mb-2">
-                                <label className="mb-1 small fw-bold">{L.non_conformity ?? 'Non-conformité'}</label>
-                                <select className="form-select form-select-sm" value={form.quality_non_conformity_id}
-                                    onChange={(e) => set('quality_non_conformity_id', e.target.value)}>
-                                    <option value="">{L.none_placeholder ?? '— Aucune —'}</option>
-                                    {(selectData.non_conformities ?? []).map((nc) => (
-                                        <option key={nc.id} value={nc.id}>{nc.code}</option>
-                                    ))}
-                                </select>
-                            </div>
-                        </div>
-
-                        <div className="mb-3">
-                            <label className="mb-1 small fw-bold">
-                                {dcTexts.received_certificate}
-                                {line?.required_certificate_type && (
-                                    <span className="fw-normal text-body-secondary ms-1">({dcTexts.required_certificate} : {line.required_certificate_type})</span>
-                                )}
-                            </label>
-                            <select className={`form-select form-select-sm ${errors.received_certificate_type ? 'is-invalid' : ''}`}
-                                value={form.received_certificate_type}
-                                onChange={(e) => set('received_certificate_type', e.target.value)}>
-                                <option value="">{dcTexts.none}</option>
-                                {certificateChoices.map((value) => <option key={value} value={value}>{value}</option>)}
+                <form id="inspection-form" onSubmit={handleSubmit}>
+                    <div className="row gx-2">
+                        <div className="mb-3 col-md-6 mb-2">
+                            <label className="mb-1 small fw-bold">{L.inspected_by ?? 'Inspecté par'}</label>
+                            <select className="form-select form-select-sm" value={form.inspected_by}
+                                onChange={(e) => set('inspected_by', e.target.value)}>
+                                <option value="">{L.select_placeholder ?? '— Sélectionner —'}</option>
+                                {(selectData.users ?? []).map((u) => (
+                                    <option key={u.id} value={u.id}>{u.name}</option>
+                                ))}
                             </select>
-                            {errors.received_certificate_type && <div className="invalid-feedback d-block">{errors.received_certificate_type[0]}</div>}
-                            {line?.document_check_result && <div className="form-text">{dcTexts.received_reset_hint}</div>}
                         </div>
-
-                        <div className="mb-3 mb-3">
-                            <label className="mb-1 small fw-bold">{L.inspection_result ?? 'Résultat d\'inspection'}</label>
-                            <input type="text" className="form-control form-control-sm" value={form.inspection_result}
-                                onChange={(e) => set('inspection_result', e.target.value)}
-                                placeholder={L.inspection_result_placeholder ?? 'Observations ou résultat…'} />
+                        <div className="mb-3 col-md-6 mb-2">
+                            <label className="mb-1 small fw-bold">{L.inspection_date ?? 'Date d\'inspection'}</label>
+                            <input type="date" className="form-control form-control-sm" value={form.inspection_date}
+                                onChange={(e) => set('inspection_date', e.target.value)} />
                         </div>
+                    </div>
 
-                        <div className="border rounded p-3">
-                            <div className="form-check form-switch mb-2">
-                                <input type="checkbox" className="form-check-input" id="create-nc-toggle"
-                                    checked={form.create_non_conformity}
-                                    onChange={(e) => set('create_non_conformity', e.target.checked)} />
-                                <label className="form-check-label" htmlFor="create-nc-toggle">
-                                    {L.quick_nc ?? 'Créer une NC rapide'}
-                                </label>
-                            </div>
-                            {form.create_non_conformity && (
-                                <div className="row gx-2">
-                                    <div className="mb-3 col-md-6 mb-0">
-                                        <label className="mb-1 small">{L.nc_label ?? 'Libellé NC'}</label>
-                                        <input type="text" className="form-control form-control-sm" value={form.new_nc_label}
-                                            onChange={(e) => set('new_nc_label', e.target.value)}
-                                            placeholder={L.nc_label_placeholder ?? 'Libellé de la non-conformité'} />
-                                    </div>
-                                    <div className="mb-3 col-md-6 mb-0">
-                                        <label className="mb-1 small">{L.comment ?? 'Commentaire'}</label>
-                                        <textarea className="form-control form-control-sm" rows="2"
-                                            value={form.new_nc_comment}
-                                            onChange={(e) => set('new_nc_comment', e.target.value)}
-                                            placeholder={L.comment_placeholder ?? 'Commentaire…'} />
-                                    </div>
-                                </div>
+                    <div className="row gx-2">
+                        <div className="mb-3 col-md-4 mb-2">
+                            <label className="mb-1 small fw-bold">{L.accepted_qty ?? 'Qté acceptée'}</label>
+                            <input type="number" min="0" className={`form-control form-control-sm ${errors.accepted_qty ? 'is-invalid' : ''}`}
+                                value={form.accepted_qty}
+                                onChange={(e) => set('accepted_qty', e.target.value)} />
+                            {errors.accepted_qty && <div className="invalid-feedback d-block">{errors.accepted_qty[0]}</div>}
+                        </div>
+                        <div className="mb-3 col-md-4 mb-2">
+                            <label className="mb-1 small fw-bold">{L.rejected_qty ?? 'Qté rejetée'}</label>
+                            <input type="number" min="0" className={`form-control form-control-sm ${errors.rejected_qty ? 'is-invalid' : ''}`}
+                                value={form.rejected_qty}
+                                onChange={(e) => set('rejected_qty', e.target.value)} />
+                            {errors.rejected_qty && <div className="invalid-feedback d-block">{errors.rejected_qty[0]}</div>}
+                        </div>
+                        <div className="mb-3 col-md-4 mb-2">
+                            <label className="mb-1 small fw-bold">{L.non_conformity ?? 'Non-conformité'}</label>
+                            <select className="form-select form-select-sm" value={form.quality_non_conformity_id}
+                                onChange={(e) => set('quality_non_conformity_id', e.target.value)}>
+                                <option value="">{L.none_placeholder ?? '— Aucune —'}</option>
+                                {(selectData.non_conformities ?? []).map((nc) => (
+                                    <option key={nc.id} value={nc.id}>{nc.code}</option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="mb-3">
+                        <label className="mb-1 small fw-bold">
+                            {dcTexts.received_certificate}
+                            {line?.required_certificate_type && (
+                                <span className="fw-normal text-body-secondary ms-1">({dcTexts.required_certificate} : {line.required_certificate_type})</span>
                             )}
-                        </div>
-                    </form>
-                </div>
+                        </label>
+                        <select className={`form-select form-select-sm ${errors.received_certificate_type ? 'is-invalid' : ''}`}
+                            value={form.received_certificate_type}
+                            onChange={(e) => set('received_certificate_type', e.target.value)}>
+                            <option value="">{dcTexts.none}</option>
+                            {certificateChoices.map((value) => <option key={value} value={value}>{value}</option>)}
+                        </select>
+                        {errors.received_certificate_type && <div className="invalid-feedback d-block">{errors.received_certificate_type[0]}</div>}
+                        {line?.document_check_result && <div className="form-text">{dcTexts.received_reset_hint}</div>}
+                    </div>
 
-                {/* Footer */}
-                <div className="border-top px-3 py-2 d-flex justify-content-end align-items-center bg-body-tertiary" style={{ gap: '0.5rem' }}>
-                    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClose}>{L.cancel ?? 'Annuler'}</button>
-                    <button type="submit" form="inspection-form" className="btn btn-sm" style={{ background: teal, color: '#fff' }} disabled={saving}>
-                        {saving
-                            ? <><i className="fas fa-spinner fa-spin me-1" />{L.saving ?? 'Enregistrement…'}</>
-                            : <><i className="fas fa-save me-1" />{L.save ?? 'Enregistrer'}</>}
-                    </button>
-                </div>
-            </div>
+                    <div className="mb-3 mb-3">
+                        <label className="mb-1 small fw-bold">{L.inspection_result ?? 'Résultat d\'inspection'}</label>
+                        <input type="text" className="form-control form-control-sm" value={form.inspection_result}
+                            onChange={(e) => set('inspection_result', e.target.value)}
+                            placeholder={L.inspection_result_placeholder ?? 'Observations ou résultat…'} />
+                    </div>
+
+                    <div className="border rounded p-3">
+                        <div className="form-check form-switch mb-2">
+                            <input type="checkbox" className="form-check-input" id="create-nc-toggle"
+                                checked={form.create_non_conformity}
+                                onChange={(e) => set('create_non_conformity', e.target.checked)} />
+                            <label className="form-check-label" htmlFor="create-nc-toggle">
+                                {L.quick_nc ?? 'Créer une NC rapide'}
+                            </label>
+                        </div>
+                        {form.create_non_conformity && (
+                            <div className="row gx-2">
+                                <div className="mb-3 col-md-6 mb-0">
+                                    <label className="mb-1 small">{L.nc_label ?? 'Libellé NC'}</label>
+                                    <input type="text" className="form-control form-control-sm" value={form.new_nc_label}
+                                        onChange={(e) => set('new_nc_label', e.target.value)}
+                                        placeholder={L.nc_label_placeholder ?? 'Libellé de la non-conformité'} />
+                                </div>
+                                <div className="mb-3 col-md-6 mb-0">
+                                    <label className="mb-1 small">{L.comment ?? 'Commentaire'}</label>
+                                    <textarea className="form-control form-control-sm" rows="2"
+                                        value={form.new_nc_comment}
+                                        onChange={(e) => set('new_nc_comment', e.target.value)}
+                                        placeholder={L.comment_placeholder ?? 'Commentaire…'} />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </form>
+            </Drawer>
         </>
     );
 }
@@ -424,128 +409,25 @@ function StockDrawer({ open, line, receiptCode, selectData, endpoints, userId, c
 
     return (
         <>
-            <div onClick={onClose} style={{
-                position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)',
-                zIndex: 1040, opacity: open ? 1 : 0,
-                pointerEvents: open ? 'auto' : 'none', transition: 'opacity 0.2s',
-            }} />
-
-            <div style={{
-                position: 'fixed', top: 0, right: 0, bottom: 0,
-                width: 480, maxWidth: '95vw',
-                background: 'var(--bs-body-bg)', zIndex: 1050,
-                display: 'flex', flexDirection: 'column',
-                transform: open ? 'translateX(0)' : 'translateX(100%)',
-                transition: 'transform 0.25s ease',
-                boxShadow: '-4px 0 24px rgba(0,0,0,0.15)',
-            }}>
-                {/* Header */}
-                <div className="d-flex align-items-center justify-content-between px-3 py-2 border-bottom bg-success text-white">
-                    <strong>
+            <Drawer
+                open={open}
+                onClose={onClose}
+                title={(
+                    <>
                         <i className="fas fa-warehouse me-2" />
                         {L.put_in_stock ?? 'Mise en stock'}
                         <GuideHelp guide="achats" section="receptionner" className="text-white-50" />
                         {line && <span className="ms-2 fw-normal" style={{ opacity: 0.85, fontSize: '0.85em' }}>
                             — {line.purchase_line_label}
                         </span>}
-                    </strong>
-                    <button type="button" className="btn btn-sm btn-outline-light" onClick={onClose}>
-                        <i className="fas fa-times" />
-                    </button>
-                </div>
-
-                {/* Body */}
-                <div className="flex-grow-1 overflow-auto p-3">
-                    {errors._global && <div className="alert alert-danger py-2">{errors._global}</div>}
-
-                    {alreadyStocked ? (
-                        <div className="alert alert-success">
-                            <i className="fas fa-check-circle me-2" />
-                            {L.assigned_stock ?? 'Stock assigné :'}{' '}
-                            <a href={line.stock_url} className="fw-bold alert-link">{line.stock_code}</a>
-                            <BatchList batches={line.batches} texts={batchTexts} />
-                        </div>
-                    ) : !hasProduct ? (
-                        <div className="alert alert-warning">
-                            <i className="fas fa-exclamation-triangle me-2" />
-                            {L.no_product ?? 'Aucun produit associé à cette ligne.'}
-                        </div>
-                    ) : (
-                        <>
-                            <div className="alert alert-light py-2 mb-3 small">
-                                <strong>{L.received_qty_colon ?? 'Qté reçue :'}</strong> {fmt(line?.receipt_qty)}
-                            </div>
-
-                            <ul className="nav nav-tabs mb-3">
-                                <li className="nav-item">
-                                    <a className={`nav-link ${activeTab === 'new' ? 'active' : ''}`} href="#"
-                                        onClick={(e) => { e.preventDefault(); setActiveTab('new'); }}>
-                                        <i className="fas fa-plus-circle me-1" />{L.new_location ?? 'Nouvel emplacement'}
-                                    </a>
-                                </li>
-                                {filteredStockProducts.length > 0 && (
-                                    <li className="nav-item">
-                                        <a className={`nav-link ${activeTab === 'existing' ? 'active' : ''}`} href="#"
-                                            onClick={(e) => { e.preventDefault(); setActiveTab('existing'); }}>
-                                            <i className="fas fa-boxes me-1" />{L.existing_open ?? 'Existant ('}{filteredStockProducts.length})
-                                        </a>
-                                    </li>
-                                )}
-                            </ul>
-
-                            {activeTab === 'new' && (
-                                <form id="stock-new-form" onSubmit={handleStoreNew}>
-                                    <div className="mb-3 mb-2">
-                                        <label className="mb-1 small fw-bold">
-                                            {L.stock_location ?? 'Emplacement de stock'} <span className="text-danger">*</span>
-                                        </label>
-                                        <div className="input-group input-group-sm">
-                                            <span className="input-group-text"><i className="fas fa-map-marker-alt" /></span>
-                                            <select className="form-select" value={stockLocationId}
-                                                onChange={(e) => setStockLocationId(e.target.value)}>
-                                                <option value="">{L.select_placeholder ?? '— Sélectionner —'}</option>
-                                                {(selectData.stock_locations ?? []).map((sl) => (
-                                                    <option key={sl.id} value={sl.id}>
-                                                        {L.stock_colon ?? 'Stock :'} {sl.stock_code} {L.location_sep ?? '| Emplacement :'} {sl.code}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                    </div>
-                                </form>
-                            )}
-
-                            {activeTab === 'existing' && (
-                                <form id="stock-existing-form" onSubmit={handleEntryExisting}>
-                                    <div className="mb-3 mb-2">
-                                        <label className="mb-1 small fw-bold">
-                                            {L.existing_stock_line ?? 'Ligne de stock existante'} <span className="text-danger">*</span>
-                                        </label>
-                                        <div className="input-group input-group-sm">
-                                            <span className="input-group-text"><i className="fas fa-boxes" /></span>
-                                            <select className="form-select" value={existingStockId}
-                                                onChange={(e) => setExistingStockId(e.target.value)}>
-                                                <option value="">{L.select_placeholder ?? '— Sélectionner —'}</option>
-                                                {filteredStockProducts.map((slp) => (
-                                                    <option key={slp.id} value={slp.id}>
-                                                        {L.location_colon ?? 'Emplacement :'} {slp.location_code} {L.stock_sep ?? '| Stock :'} {slp.code}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                    </div>
-                                </form>
-                            )}
-
-                            <BatchFields form={batchForm} onChange={setBatch} certificateTypes={certificateTypes}
-                                tracabilityType={line?.product_tracability_type} texts={batchTexts} errors={errors} />
-                        </>
-                    )}
-                </div>
-
-                {/* Footer */}
-                {!alreadyStocked && hasProduct && (
-                    <div className="border-top px-3 py-2 d-flex justify-content-end align-items-center bg-body-tertiary" style={{ gap: '0.5rem' }}>
+                    </>
+                )}
+                width={480}
+                headerClassName="border-bottom bg-success text-white"
+                lightClose
+                footerStyle={{ gap: '0.5rem' }}
+                footer={!alreadyStocked && hasProduct && (
+                    <>
                         <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClose}>{L.cancel ?? 'Annuler'}</button>
                         <button
                             type="submit"
@@ -557,9 +439,95 @@ function StockDrawer({ open, line, receiptCode, selectData, endpoints, userId, c
                                 ? <><i className="fas fa-spinner fa-spin me-1" />{L.processing ?? 'Traitement…'}</>
                                 : <><i className="fas fa-check me-1" />{L.put_in_stock_action ?? 'Mettre en stock'}</>}
                         </button>
-                    </div>
+                    </>
                 )}
-            </div>
+            >
+                {errors._global && <div className="alert alert-danger py-2">{errors._global}</div>}
+
+                {alreadyStocked ? (
+                    <div className="alert alert-success">
+                        <i className="fas fa-check-circle me-2" />
+                        {L.assigned_stock ?? 'Stock assigné :'}{' '}
+                        <a href={line.stock_url} className="fw-bold alert-link">{line.stock_code}</a>
+                        <BatchList batches={line.batches} texts={batchTexts} />
+                    </div>
+                ) : !hasProduct ? (
+                    <div className="alert alert-warning">
+                        <i className="fas fa-exclamation-triangle me-2" />
+                        {L.no_product ?? 'Aucun produit associé à cette ligne.'}
+                    </div>
+                ) : (
+                    <>
+                        <div className="alert alert-light py-2 mb-3 small">
+                            <strong>{L.received_qty_colon ?? 'Qté reçue :'}</strong> {fmt(line?.receipt_qty)}
+                        </div>
+
+                        <ul className="nav nav-tabs mb-3">
+                            <li className="nav-item">
+                                <a className={`nav-link ${activeTab === 'new' ? 'active' : ''}`} href="#"
+                                    onClick={(e) => { e.preventDefault(); setActiveTab('new'); }}>
+                                    <i className="fas fa-plus-circle me-1" />{L.new_location ?? 'Nouvel emplacement'}
+                                </a>
+                            </li>
+                            {filteredStockProducts.length > 0 && (
+                                <li className="nav-item">
+                                    <a className={`nav-link ${activeTab === 'existing' ? 'active' : ''}`} href="#"
+                                        onClick={(e) => { e.preventDefault(); setActiveTab('existing'); }}>
+                                        <i className="fas fa-boxes me-1" />{L.existing_open ?? 'Existant ('}{filteredStockProducts.length})
+                                    </a>
+                                </li>
+                            )}
+                        </ul>
+
+                        {activeTab === 'new' && (
+                            <form id="stock-new-form" onSubmit={handleStoreNew}>
+                                <div className="mb-3 mb-2">
+                                    <label className="mb-1 small fw-bold">
+                                        {L.stock_location ?? 'Emplacement de stock'} <span className="text-danger">*</span>
+                                    </label>
+                                    <div className="input-group input-group-sm">
+                                        <span className="input-group-text"><i className="fas fa-map-marker-alt" /></span>
+                                        <select className="form-select" value={stockLocationId}
+                                            onChange={(e) => setStockLocationId(e.target.value)}>
+                                            <option value="">{L.select_placeholder ?? '— Sélectionner —'}</option>
+                                            {(selectData.stock_locations ?? []).map((sl) => (
+                                                <option key={sl.id} value={sl.id}>
+                                                    {L.stock_colon ?? 'Stock :'} {sl.stock_code} {L.location_sep ?? '| Emplacement :'} {sl.code}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+                            </form>
+                        )}
+
+                        {activeTab === 'existing' && (
+                            <form id="stock-existing-form" onSubmit={handleEntryExisting}>
+                                <div className="mb-3 mb-2">
+                                    <label className="mb-1 small fw-bold">
+                                        {L.existing_stock_line ?? 'Ligne de stock existante'} <span className="text-danger">*</span>
+                                    </label>
+                                    <div className="input-group input-group-sm">
+                                        <span className="input-group-text"><i className="fas fa-boxes" /></span>
+                                        <select className="form-select" value={existingStockId}
+                                            onChange={(e) => setExistingStockId(e.target.value)}>
+                                            <option value="">{L.select_placeholder ?? '— Sélectionner —'}</option>
+                                            {filteredStockProducts.map((slp) => (
+                                                <option key={slp.id} value={slp.id}>
+                                                    {L.location_colon ?? 'Emplacement :'} {slp.location_code} {L.stock_sep ?? '| Stock :'} {slp.code}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+                            </form>
+                        )}
+
+                        <BatchFields form={batchForm} onChange={setBatch} certificateTypes={certificateTypes}
+                            tracabilityType={line?.product_tracability_type} texts={batchTexts} errors={errors} />
+                    </>
+                )}
+            </Drawer>
         </>
     );
 }
