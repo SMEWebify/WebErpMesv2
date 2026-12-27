@@ -3,6 +3,7 @@ import { DataTable, Pagination, useIndexTab } from './table';
 import { apiFetch } from '../lib/http';
 import GuideHelp from './GuideHelp';
 import { fmt } from '../lib/i18n.js';
+import Modal from './ui/Modal.jsx';
 
 // Textes de l'écran (resources/lang/*/stock_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -371,144 +372,144 @@ function CreateModal({ endpoints, trans, onClose }) {
     );
 
     return (
-        <div className="modal fade show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
-            onClick={e => e.target === e.currentTarget && onClose()}>
-            <div className="modal-dialog modal-xl" onClick={e => e.stopPropagation()}>
-                <div className="modal-content">
-                    <div className="modal-header bg-success">
-                        <h5 className="modal-title text-white">{trans.new_product}<GuideHelp guide="article" section="creer-un-article" className="text-white" /></h5>
-                        <button type="button" onClick={onClose} aria-label="Close" className="btn-close btn-close-white float-end"></button>
+        <Modal
+            onClose={onClose}
+            title={<>{trans.new_product}<GuideHelp guide="article" section="creer-un-article" className="text-white" /></>}
+            titleClassName="text-white"
+            headerClassName="bg-success"
+            lightClose
+            size="xl"
+            closeOnBackdrop
+            withBody={false}
+        >
+            <div className="modal-body" style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                <form onSubmit={handleSubmit}>
+
+                    {/* Identification */}
+                    <div className="card card-body mb-3 bg-body-tertiary">
+                        <div className="row">
+                            <div className="col-md-4">{textField('code', trans.code, true)}</div>
+                            <div className="col-md-4">{textField('label', trans.label, true)}</div>
+                            <div className="col-md-4">{textField('ind', trans.ind)}</div>
+                        </div>
                     </div>
-                    <div className="modal-body" style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-                        <form onSubmit={handleSubmit}>
 
-                            {/* Identification */}
-                            <div className="card card-body mb-3 bg-body-tertiary">
-                                <div className="row">
-                                    <div className="col-md-4">{textField('code', trans.code, true)}</div>
-                                    <div className="col-md-4">{textField('label', trans.label, true)}</div>
-                                    <div className="col-md-4">{textField('ind', trans.ind)}</div>
-                                </div>
+                    {/* Classification */}
+                    <div className="card card-body mb-3 bg-body-tertiary">
+                        {!selectData ? (
+                            <div className="text-center py-2">
+                                <i className="fas fa-spinner fa-spin text-muted" />
                             </div>
-
-                            {/* Classification */}
-                            <div className="card card-body mb-3 bg-body-tertiary">
-                                {!selectData ? (
-                                    <div className="text-center py-2">
-                                        <i className="fas fa-spinner fa-spin text-muted" />
-                                    </div>
-                                ) : (
-                                    <div className="row">
-                                        <div className="col-md-4">{selectField('methods_services_id', trans.service, selectData.services, true)}</div>
-                                        <div className="col-md-4">{selectField('methods_families_id', trans.family, selectData.families, true)}</div>
-                                        <div className="col-md-4">{selectField('methods_units_id', trans.unit, selectData.units, true)}</div>
-                                    </div>
-                                )}
+                        ) : (
+                            <div className="row">
+                                <div className="col-md-4">{selectField('methods_services_id', trans.service, selectData.services, true)}</div>
+                                <div className="col-md-4">{selectField('methods_families_id', trans.family, selectData.families, true)}</div>
+                                <div className="col-md-4">{selectField('methods_units_id', trans.unit, selectData.units, true)}</div>
                             </div>
-
-                            {/* Statut + Prix */}
-                            <div className="card card-body mb-3 bg-body-tertiary">
-                                <div className="row">
-                                    <div className="col-md-4">
-                                        <div className="mb-3 mb-2">
-                                            <label className="mb-1" style={{ fontSize: '0.85rem' }}>{trans.sold}<span className="text-danger"> *</span></label>
-                                            <select className={`form-select form-select-sm ${errors.sold ? 'is-invalid' : ''}`}
-                                                value={form.sold} onChange={set('sold')}>
-                                                <option value="">—</option>
-                                                <option value="2">{trans.no}</option>
-                                                <option value="1">{trans.yes}</option>
-                                            </select>
-                                            {errors.sold && <div className="invalid-feedback">{errors.sold[0]}</div>}
-                                        </div>
-                                    </div>
-                                    <div className="col-md-4">
-                                        <div className="mb-3 mb-2">
-                                            <label className="mb-1" style={{ fontSize: '0.85rem' }}>{trans.purchased}<span className="text-danger"> *</span></label>
-                                            <select className={`form-select form-select-sm ${errors.purchased ? 'is-invalid' : ''}`}
-                                                value={form.purchased} onChange={set('purchased')}>
-                                                <option value="">—</option>
-                                                <option value="2">{trans.no}</option>
-                                                <option value="1">{trans.yes}</option>
-                                            </select>
-                                            {errors.purchased && <div className="invalid-feedback">{errors.purchased[0]}</div>}
-                                        </div>
-                                    </div>
-                                    <div className="col-md-4">
-                                        <div className="mb-3 mb-2">
-                                            <label className="mb-1" style={{ fontSize: '0.85rem' }}>{trans.tracability}<span className="text-danger"> *</span></label>
-                                            <select className={`form-select form-select-sm ${errors.tracability_type ? 'is-invalid' : ''}`}
-                                                value={form.tracability_type} onChange={set('tracability_type')}>
-                                                <option value="">—</option>
-                                                <option value="1">{trans.no_traceability}</option>
-                                                <option value="2">{trans.batch_number}</option>
-                                                <option value="3">{trans.serial_number}</option>
-                                            </select>
-                                            {errors.tracability_type && <div className="invalid-feedback">{errors.tracability_type[0]}</div>}
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="row">
-                                    <div className="col-md-4">{numField('purchased_price', trans.purchased_price)}</div>
-                                    <div className="col-md-4">{numField('selling_price', trans.selling_price)}</div>
-                                </div>
-                            </div>
-
-                            {/* Propriétés physiques */}
-                            <div className="card card-body mb-3 bg-body-tertiary">
-                                <div className="row">
-                                    <div className="col-md-4">{textField('material', trans.material)}</div>
-                                    <div className="col-md-4">{numField('thickness', trans.thickness)}</div>
-                                    <div className="col-md-4">{numField('weight', trans.weight)}</div>
-                                </div>
-                                <div className="row">
-                                    <div className="col-md-4">{textField('finishing', trans.finishing)}</div>
-                                </div>
-                                <hr className="my-2" />
-                                <div className="row">
-                                    <div className="col-md-2">{numField('x_size', 'X')}</div>
-                                    <div className="col-md-2">{numField('y_size', 'Y')}</div>
-                                    <div className="col-md-2">{numField('z_size', 'Z')}</div>
-                                    <div className="col-md-2">{numField('x_oversize', 'X+')}</div>
-                                    <div className="col-md-2">{numField('y_oversize', 'Y+')}</div>
-                                    <div className="col-md-2">{numField('z_oversize', 'Z+')}</div>
-                                </div>
-                                <hr className="my-2" />
-                                <div className="row">
-                                    <div className="col-md-4">{numField('diameter', trans.diameter)}</div>
-                                    <div className="col-md-4">{numField('diameter_oversize', trans.diameter_oversize)}</div>
-                                    <div className="col-md-4">{numField('section_size', trans.section_size)}</div>
-                                </div>
-                            </div>
-
-                            {/* Autres informations */}
-                            <div className="card card-body mb-3 bg-body-tertiary">
-                                <div className="row">
-                                    <div className="col-md-4">{numField('qty_eco_min', trans.qty_eco_min)}</div>
-                                    <div className="col-md-4">{numField('qty_eco_max', trans.qty_eco_max)}</div>
-                                    <div className="col-md-4">
-                                        <div className="mb-3 mb-2">
-                                            <label className="mb-1" style={{ fontSize: '0.85rem' }}>{trans.comment}</label>
-                                            <textarea className="form-control form-control-sm" rows="3"
-                                                value={form.comment} onChange={set('comment')} />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="d-flex justify-content-end" style={{ gap: '0.5rem' }}>
-                                <button type="button" className="btn btn-secondary" onClick={onClose}>{trans.close}</button>
-                                <button type="submit" className="btn btn-success" disabled={submitting}>
-                                    {submitting
-                                        ? <i className="fas fa-spinner fa-spin me-1" />
-                                        : <i className="fas fa-save me-1" />}
-                                    {trans.submit}
-                                </button>
-                            </div>
-                        </form>
+                        )}
                     </div>
-                </div>
+
+                    {/* Statut + Prix */}
+                    <div className="card card-body mb-3 bg-body-tertiary">
+                        <div className="row">
+                            <div className="col-md-4">
+                                <div className="mb-3 mb-2">
+                                    <label className="mb-1" style={{ fontSize: '0.85rem' }}>{trans.sold}<span className="text-danger"> *</span></label>
+                                    <select className={`form-select form-select-sm ${errors.sold ? 'is-invalid' : ''}`}
+                                        value={form.sold} onChange={set('sold')}>
+                                        <option value="">—</option>
+                                        <option value="2">{trans.no}</option>
+                                        <option value="1">{trans.yes}</option>
+                                    </select>
+                                    {errors.sold && <div className="invalid-feedback">{errors.sold[0]}</div>}
+                                </div>
+                            </div>
+                            <div className="col-md-4">
+                                <div className="mb-3 mb-2">
+                                    <label className="mb-1" style={{ fontSize: '0.85rem' }}>{trans.purchased}<span className="text-danger"> *</span></label>
+                                    <select className={`form-select form-select-sm ${errors.purchased ? 'is-invalid' : ''}`}
+                                        value={form.purchased} onChange={set('purchased')}>
+                                        <option value="">—</option>
+                                        <option value="2">{trans.no}</option>
+                                        <option value="1">{trans.yes}</option>
+                                    </select>
+                                    {errors.purchased && <div className="invalid-feedback">{errors.purchased[0]}</div>}
+                                </div>
+                            </div>
+                            <div className="col-md-4">
+                                <div className="mb-3 mb-2">
+                                    <label className="mb-1" style={{ fontSize: '0.85rem' }}>{trans.tracability}<span className="text-danger"> *</span></label>
+                                    <select className={`form-select form-select-sm ${errors.tracability_type ? 'is-invalid' : ''}`}
+                                        value={form.tracability_type} onChange={set('tracability_type')}>
+                                        <option value="">—</option>
+                                        <option value="1">{trans.no_traceability}</option>
+                                        <option value="2">{trans.batch_number}</option>
+                                        <option value="3">{trans.serial_number}</option>
+                                    </select>
+                                    {errors.tracability_type && <div className="invalid-feedback">{errors.tracability_type[0]}</div>}
+                                </div>
+                            </div>
+                        </div>
+                        <div className="row">
+                            <div className="col-md-4">{numField('purchased_price', trans.purchased_price)}</div>
+                            <div className="col-md-4">{numField('selling_price', trans.selling_price)}</div>
+                        </div>
+                    </div>
+
+                    {/* Propriétés physiques */}
+                    <div className="card card-body mb-3 bg-body-tertiary">
+                        <div className="row">
+                            <div className="col-md-4">{textField('material', trans.material)}</div>
+                            <div className="col-md-4">{numField('thickness', trans.thickness)}</div>
+                            <div className="col-md-4">{numField('weight', trans.weight)}</div>
+                        </div>
+                        <div className="row">
+                            <div className="col-md-4">{textField('finishing', trans.finishing)}</div>
+                        </div>
+                        <hr className="my-2" />
+                        <div className="row">
+                            <div className="col-md-2">{numField('x_size', 'X')}</div>
+                            <div className="col-md-2">{numField('y_size', 'Y')}</div>
+                            <div className="col-md-2">{numField('z_size', 'Z')}</div>
+                            <div className="col-md-2">{numField('x_oversize', 'X+')}</div>
+                            <div className="col-md-2">{numField('y_oversize', 'Y+')}</div>
+                            <div className="col-md-2">{numField('z_oversize', 'Z+')}</div>
+                        </div>
+                        <hr className="my-2" />
+                        <div className="row">
+                            <div className="col-md-4">{numField('diameter', trans.diameter)}</div>
+                            <div className="col-md-4">{numField('diameter_oversize', trans.diameter_oversize)}</div>
+                            <div className="col-md-4">{numField('section_size', trans.section_size)}</div>
+                        </div>
+                    </div>
+
+                    {/* Autres informations */}
+                    <div className="card card-body mb-3 bg-body-tertiary">
+                        <div className="row">
+                            <div className="col-md-4">{numField('qty_eco_min', trans.qty_eco_min)}</div>
+                            <div className="col-md-4">{numField('qty_eco_max', trans.qty_eco_max)}</div>
+                            <div className="col-md-4">
+                                <div className="mb-3 mb-2">
+                                    <label className="mb-1" style={{ fontSize: '0.85rem' }}>{trans.comment}</label>
+                                    <textarea className="form-control form-control-sm" rows="3"
+                                        value={form.comment} onChange={set('comment')} />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="d-flex justify-content-end" style={{ gap: '0.5rem' }}>
+                        <button type="button" className="btn btn-secondary" onClick={onClose}>{trans.close}</button>
+                        <button type="submit" className="btn btn-success" disabled={submitting}>
+                            {submitting
+                                ? <i className="fas fa-spinner fa-spin me-1" />
+                                : <i className="fas fa-save me-1" />}
+                            {trans.submit}
+                        </button>
+                    </div>
+                </form>
             </div>
-        </div>
+        </Modal>
     );
 }
 
@@ -714,151 +715,148 @@ function MergeModal({ group, endpoints, onClose, onMerged }) {
     ) : null;
 
     return (
-        <div className="modal fade show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
-            onClick={e => e.target === e.currentTarget && onClose()}>
-            <div className="modal-dialog modal-lg" onClick={e => e.stopPropagation()}>
-                <div className="modal-content">
-                    <div className="modal-header bg-warning">
-                        <h5 className="modal-title">
-                            <i className="fas fa-code-branch me-2" />
-                            {L.merge_title ?? 'Fusionner les doublons — code'} <code>{group.code}</code>
-                            <GuideHelp guide="article" section="la-liste-des-articles" />
-                        </h5>
-                        <button type="button" onClick={onClose} aria-label="Close" className="btn-close float-end"></button>
-                    </div>
-
-                    <div className="modal-body">
-                        {/* Choix du master */}
-                        <p className="mb-2" style={{ fontSize: '0.85rem' }}>
-                            <strong>{L.choose_master ?? 'Choisissez le produit maître'}</strong> {L.choose_master_help ?? 'à conserver. L\'autre sera supprimé et toutes ses références seront transférées.'}
-                        </p>
-                        <div className="row mb-3">
-                            {group.products.map(p => (
-                                <div key={p.id} className="col-md-6">
-                                    <div
-                                        className={`card mb-0 ${masterId === p.id ? 'border-success' : 'border-secondary'}`}
-                                        style={{ cursor: 'pointer' }}
-                                        onClick={() => { setMasterId(p.id); setPreview(null); }}
-                                    >
-                                        <div className="card-body py-2 px-3">
-                                            <div className="d-flex align-items-center" style={{ gap: '0.5rem' }}>
-                                                <input type="radio" readOnly checked={masterId === p.id} />
-                                                <div>
-                                                    <div style={{ fontWeight: 600 }}>{p.label}</div>
-                                                    <div style={{ fontSize: '0.78rem', color: '#888' }}>
-                                                        {p.service && <span className="me-2">{p.service}</span>}
-                                                        {p.family && <span>{p.family}</span>}
-                                                    </div>
-                                                </div>
-                                                {masterId === p.id && (
-                                                    <span className="badge text-bg-success ms-auto">{L.master ?? 'Maître'}</span>
-                                                )}
-                                                {masterId !== p.id && (
-                                                    <span className="badge text-bg-danger ms-auto">{L.duplicate ?? 'Doublon'}</span>
-                                                )}
-                                            </div>
+        <Modal
+            onClose={onClose}
+            title={(
+                <>
+                    {L.merge_title ?? 'Fusionner les doublons — code'} <code>{group.code}</code>
+                    <GuideHelp guide="article" section="la-liste-des-articles" />
+                </>
+            )}
+            icon="fas fa-code-branch"
+            headerClassName="bg-warning"
+            size="lg"
+            closeOnBackdrop
+            footer={(
+                <>
+                    <button type="button" className="btn btn-secondary" onClick={onClose}>{L.cancel ?? 'Annuler'}</button>
+                    {preview && (
+                        <button
+                            type="button"
+                            className="btn btn-danger"
+                            onClick={handleMerge}
+                            disabled={merging}
+                        >
+                            {merging
+                                ? <><i className="fas fa-spinner fa-spin me-1" />{L.merging ?? 'Fusion en cours…'}</>
+                                : <><i className="fas fa-code-branch me-1" />{L.confirm_merge ?? 'Confirmer la fusion'}</>
+                            }
+                        </button>
+                    )}
+                </>
+            )}
+        >
+            {/* Choix du master */}
+            <p className="mb-2" style={{ fontSize: '0.85rem' }}>
+                <strong>{L.choose_master ?? 'Choisissez le produit maître'}</strong> {L.choose_master_help ?? 'à conserver. L\'autre sera supprimé et toutes ses références seront transférées.'}
+            </p>
+            <div className="row mb-3">
+                {group.products.map(p => (
+                    <div key={p.id} className="col-md-6">
+                        <div
+                            className={`card mb-0 ${masterId === p.id ? 'border-success' : 'border-secondary'}`}
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => { setMasterId(p.id); setPreview(null); }}
+                        >
+                            <div className="card-body py-2 px-3">
+                                <div className="d-flex align-items-center" style={{ gap: '0.5rem' }}>
+                                    <input type="radio" readOnly checked={masterId === p.id} />
+                                    <div>
+                                        <div style={{ fontWeight: 600 }}>{p.label}</div>
+                                        <div style={{ fontSize: '0.78rem', color: '#888' }}>
+                                            {p.service && <span className="me-2">{p.service}</span>}
+                                            {p.family && <span>{p.family}</span>}
                                         </div>
                                     </div>
+                                    {masterId === p.id && (
+                                        <span className="badge text-bg-success ms-auto">{L.master ?? 'Maître'}</span>
+                                    )}
+                                    {masterId !== p.id && (
+                                        <span className="badge text-bg-danger ms-auto">{L.duplicate ?? 'Doublon'}</span>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+
+            {/* Bouton aperçu */}
+            {!preview && (
+                <div className="text-center mb-3">
+                    <button className="btn btn-outline-info btn-sm" onClick={loadPreview} disabled={loading}>
+                        {loading
+                            ? <><i className="fas fa-spinner fa-spin me-1" />{L.loading ?? 'Chargement…'}</>
+                            : <><i className="fas fa-eye me-1" />{L.view_impact ?? 'Voir l\'impact'}</>
+                        }
+                    </button>
+                </div>
+            )}
+
+            {/* Aperçu */}
+            {preview && (
+                <div className="card card-body bg-body-tertiary mb-3" style={{ fontSize: '0.85rem' }}>
+                    <h6 className="mb-2">{L.transfer_impact ?? 'Impact du transfert'}</h6>
+
+                    {impactRow((L.impact_quote_lines ?? 'Lignes de devis'), preview.impact.quote_lines)}
+                    {impactRow((L.impact_order_lines ?? 'Lignes de commande'), preview.impact.order_lines)}
+                    {impactRow((L.impact_purchase_lines ?? 'Lignes d\'achat'), preview.impact.purchase_lines)}
+                    {impactRow((L.impact_rfq_lines ?? 'Lignes devis fournisseur'), preview.impact.purchase_quotation_lines)}
+                    {impactRow((L.impact_credit_note_lines ?? 'Lignes avoir'), preview.impact.credit_note_lines)}
+                    {impactRow((L.impact_tasks ?? 'Tâches'), preview.impact.tasks)}
+                    {impactRow((L.impact_sub_assemblies ?? 'Sous-assemblages'), preview.impact.sub_assemblies)}
+                    {impactRow((L.impact_serial_numbers ?? 'Numéros de série'), preview.impact.serial_numbers)}
+                    {impactRow((L.impact_batches ?? 'Lots'), preview.impact.batches)}
+                    {impactRow((L.impact_fmea ?? 'AMDEC qualité'), preview.impact.quality_amdecs)}
+                    {impactRow((L.impact_pre_order_lines ?? 'Lignes pré-commande'), preview.impact.pre_order_lines)}
+
+                    {/* Stock */}
+                    {preview.impact.stock.length > 0 && (
+                        <div className="mt-2">
+                            <div className="fw-bold mb-1">{L.stock ?? 'Stock'}</div>
+                            {preview.impact.stock.map((s, i) => (
+                                <div key={i} className="d-flex justify-content-between py-1 border-bottom">
+                                    <span className="text-muted">{L.location_hash ?? 'Emplacement #'}{s.location_id}</span>
+                                    <span>
+                                        {s.master_qty} + {s.dup_qty}
+                                        {' → '}
+                                        <strong>{s.merged_qty}</strong>
+                                        {s.conflict && <span className="badge text-bg-info ms-1">{L.merge_badge ?? 'fusion'}</span>}
+                                    </span>
                                 </div>
                             ))}
                         </div>
+                    )}
 
-                        {/* Bouton aperçu */}
-                        {!preview && (
-                            <div className="text-center mb-3">
-                                <button className="btn btn-outline-info btn-sm" onClick={loadPreview} disabled={loading}>
-                                    {loading
-                                        ? <><i className="fas fa-spinner fa-spin me-1" />{L.loading ?? 'Chargement…'}</>
-                                        : <><i className="fas fa-eye me-1" />{L.view_impact ?? 'Voir l\'impact'}</>
-                                    }
-                                </button>
-                            </div>
-                        )}
-
-                        {/* Aperçu */}
-                        {preview && (
-                            <div className="card card-body bg-body-tertiary mb-3" style={{ fontSize: '0.85rem' }}>
-                                <h6 className="mb-2">{L.transfer_impact ?? 'Impact du transfert'}</h6>
-
-                                {impactRow((L.impact_quote_lines ?? 'Lignes de devis'), preview.impact.quote_lines)}
-                                {impactRow((L.impact_order_lines ?? 'Lignes de commande'), preview.impact.order_lines)}
-                                {impactRow((L.impact_purchase_lines ?? 'Lignes d\'achat'), preview.impact.purchase_lines)}
-                                {impactRow((L.impact_rfq_lines ?? 'Lignes devis fournisseur'), preview.impact.purchase_quotation_lines)}
-                                {impactRow((L.impact_credit_note_lines ?? 'Lignes avoir'), preview.impact.credit_note_lines)}
-                                {impactRow((L.impact_tasks ?? 'Tâches'), preview.impact.tasks)}
-                                {impactRow((L.impact_sub_assemblies ?? 'Sous-assemblages'), preview.impact.sub_assemblies)}
-                                {impactRow((L.impact_serial_numbers ?? 'Numéros de série'), preview.impact.serial_numbers)}
-                                {impactRow((L.impact_batches ?? 'Lots'), preview.impact.batches)}
-                                {impactRow((L.impact_fmea ?? 'AMDEC qualité'), preview.impact.quality_amdecs)}
-                                {impactRow((L.impact_pre_order_lines ?? 'Lignes pré-commande'), preview.impact.pre_order_lines)}
-
-                                {/* Stock */}
-                                {preview.impact.stock.length > 0 && (
-                                    <div className="mt-2">
-                                        <div className="fw-bold mb-1">{L.stock ?? 'Stock'}</div>
-                                        {preview.impact.stock.map((s, i) => (
-                                            <div key={i} className="d-flex justify-content-between py-1 border-bottom">
-                                                <span className="text-muted">{L.location_hash ?? 'Emplacement #'}{s.location_id}</span>
-                                                <span>
-                                                    {s.master_qty} + {s.dup_qty}
-                                                    {' → '}
-                                                    <strong>{s.merged_qty}</strong>
-                                                    {s.conflict && <span className="badge text-bg-info ms-1">{L.merge_badge ?? 'fusion'}</span>}
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-
-                                {/* Prix clients */}
-                                <div className="alert alert-warning mt-2 mb-0 py-2 px-3" style={{ fontSize: '0.8rem' }}>
-                                    <i className="fas fa-exclamation-triangle me-1" />
-                                    <strong>{L.customer_prices ?? 'Tarifs clients :'}</strong>{' '}
-                                    {preview.impact.customer_price_lists.duplicate_count > 0
-                                        ? fmt(L.dup_prices_deleted ?? 'Les :count tarif(s) du doublon seront supprimés. ', { count: preview.impact.customer_price_lists.duplicate_count })
-                                        : (L.dup_no_price ?? 'Aucun tarif sur le doublon. ')}
-                                    {preview.impact.customer_price_lists.master_count > 0
-                                        ? fmt(L.master_prices_kept ?? 'Les :count tarif(s) du maître sont conservés.', { count: preview.impact.customer_price_lists.master_count })
-                                        : (L.master_no_price ?? 'Aucun tarif sur le maître.')}
-                                </div>
-
-                                {preview.impact.quantity_prices.duplicate_count > 0 && (
-                                    <div className="alert alert-warning mt-1 mb-0 py-2 px-3" style={{ fontSize: '0.8rem' }}>
-                                        <i className="fas fa-exclamation-triangle me-1" />
-                                        <strong>{L.quantity_prices ?? 'Tarifs quantité :'}</strong>{' '}
-                                        {fmt(L.dup_qty_prices_deleted ?? 'Les :count tarif(s) quantité du doublon seront supprimés. ', { count: preview.impact.quantity_prices.duplicate_count })}
-                                        {preview.impact.quantity_prices.master_count > 0
-                                            ? fmt(L.master_qty_prices_kept ?? 'Les :count tarif(s) quantité du maître sont conservés.', { count: preview.impact.quantity_prices.master_count })
-                                            : (L.master_no_qty_price ?? 'Aucun tarif quantité sur le maître.')}
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
-                        {error && (
-                            <div className="alert alert-danger py-2">{error}</div>
-                        )}
+                    {/* Prix clients */}
+                    <div className="alert alert-warning mt-2 mb-0 py-2 px-3" style={{ fontSize: '0.8rem' }}>
+                        <i className="fas fa-exclamation-triangle me-1" />
+                        <strong>{L.customer_prices ?? 'Tarifs clients :'}</strong>{' '}
+                        {preview.impact.customer_price_lists.duplicate_count > 0
+                            ? fmt(L.dup_prices_deleted ?? 'Les :count tarif(s) du doublon seront supprimés. ', { count: preview.impact.customer_price_lists.duplicate_count })
+                            : (L.dup_no_price ?? 'Aucun tarif sur le doublon. ')}
+                        {preview.impact.customer_price_lists.master_count > 0
+                            ? fmt(L.master_prices_kept ?? 'Les :count tarif(s) du maître sont conservés.', { count: preview.impact.customer_price_lists.master_count })
+                            : (L.master_no_price ?? 'Aucun tarif sur le maître.')}
                     </div>
 
-                    <div className="modal-footer">
-                        <button type="button" className="btn btn-secondary" onClick={onClose}>{L.cancel ?? 'Annuler'}</button>
-                        {preview && (
-                            <button
-                                type="button"
-                                className="btn btn-danger"
-                                onClick={handleMerge}
-                                disabled={merging}
-                            >
-                                {merging
-                                    ? <><i className="fas fa-spinner fa-spin me-1" />{L.merging ?? 'Fusion en cours…'}</>
-                                    : <><i className="fas fa-code-branch me-1" />{L.confirm_merge ?? 'Confirmer la fusion'}</>
-                                }
-                            </button>
-                        )}
-                    </div>
+                    {preview.impact.quantity_prices.duplicate_count > 0 && (
+                        <div className="alert alert-warning mt-1 mb-0 py-2 px-3" style={{ fontSize: '0.8rem' }}>
+                            <i className="fas fa-exclamation-triangle me-1" />
+                            <strong>{L.quantity_prices ?? 'Tarifs quantité :'}</strong>{' '}
+                            {fmt(L.dup_qty_prices_deleted ?? 'Les :count tarif(s) quantité du doublon seront supprimés. ', { count: preview.impact.quantity_prices.duplicate_count })}
+                            {preview.impact.quantity_prices.master_count > 0
+                                ? fmt(L.master_qty_prices_kept ?? 'Les :count tarif(s) quantité du maître sont conservés.', { count: preview.impact.quantity_prices.master_count })
+                                : (L.master_no_qty_price ?? 'Aucun tarif quantité sur le maître.')}
+                        </div>
+                    )}
                 </div>
-            </div>
-        </div>
+            )}
+
+            {error && (
+                <div className="alert alert-danger py-2">{error}</div>
+            )}
+        </Modal>
     );
 }
 

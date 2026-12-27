@@ -7,6 +7,7 @@ import { SupplierQualificationBadge, sendWithSupplierOverride, supplierOptionLab
 import { onTimeBadgeClass, formatOnTimeRate } from '../lib/supplierOnTime';
 import GuideHelp from './GuideHelp';
 import { shortAmount, niceMax } from '../lib/chartScale';
+import Modal from './ui/Modal.jsx';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -694,105 +695,102 @@ function CreateModal({ endpoints, trans, onClose }) {
     const selectedSupplier = (selectData?.suppliers ?? []).find(c => String(c.id) === String(form.companies_id));
 
     if (loadingData) return (
-        <div className="modal show d-block" tabIndex="-1" style={{ zIndex: 1050 }}>
-            <div className="modal-dialog"><div className="modal-content"><div className="modal-body text-center py-4"><i className="fas fa-spinner fa-spin fa-2x"></i></div></div></div>
-        </div>
+        <Modal zIndex={1050} bodyClassName="text-center py-4">
+            <i className="fas fa-spinner fa-spin fa-2x"></i>
+        </Modal>
     );
 
     return (
         <>
-            <div className="modal-backdrop fade show" style={{ zIndex: 1040 }} onClick={onClose}></div>
-            <div className="modal show d-block" tabIndex="-1" style={{ zIndex: 1050 }}>
-                <div className="modal-dialog modal-lg">
-                    <div className="modal-content">
-                        <div className="modal-header bg-success">
-                            <h5 className="modal-title">{trans.new_purchase ?? 'Nouvel achat'}</h5>
-                            <button onClick={onClose} aria-label="Close" className="btn-close float-end"></button>
-                        </div>
-                        <div className="modal-body">
-                            <div className="row">
-                                {/* Code */}
-                                <div className="col-md-4 mb-2">
-                                    <label className="mb-0 small">{trans.code ?? 'Code'} *</label>
-                                    <input className={`form-control form-control-sm ${errors.code ? 'is-invalid' : ''}`}
-                                        value={form.code} onChange={e => set('code', e.target.value)} />
-                                    {errors.code && <div className="invalid-feedback">{errors.code[0]}</div>}
-                                </div>
-                                {/* Label */}
-                                <div className="col-md-8 mb-2">
-                                    <label className="mb-0 small">{trans.label ?? 'Libellé'} *</label>
-                                    <input className={`form-control form-control-sm ${errors.label ? 'is-invalid' : ''}`}
-                                        value={form.label} onChange={e => set('label', e.target.value)} />
-                                    {errors.label && <div className="invalid-feedback">{errors.label[0]}</div>}
-                                </div>
-                                {/* Supplier */}
-                                <div className="col-md-6 mb-2">
-                                    <label className="mb-0 small">{trans.company ?? 'Fournisseur'} *</label>
-                                    <select className={`form-select form-select-sm ${errors.companies_id ? 'is-invalid' : ''}`}
-                                        value={form.companies_id} onChange={e => set('companies_id', e.target.value)}>
-                                        <option value="">—</option>
-                                        {(selectData?.suppliers ?? []).map(c => (
-                                            <option key={c.id} value={c.id}>{supplierOptionLabel(c.label ?? c.code, c.qualification, qualificationConfig)}</option>
-                                        ))}
-                                    </select>
-                                    {errors.companies_id && <div className="invalid-feedback">{errors.companies_id[0]}</div>}
-                                    {selectedSupplier && (
-                                        <div className="mt-1">
-                                            <SupplierQualificationBadge status={selectedSupplier.qualification} config={qualificationConfig} />
-                                        </div>
-                                    )}
-                                </div>
-                                {/* Contact */}
-                                <div className="col-md-6 mb-2">
-                                    <label className="mb-0 small">{trans.contact ?? 'Contact'} *</label>
-                                    <div className="input-group input-group-sm">
-                                        <select className={`form-select form-select-sm ${errors.companies_contacts_id ? 'is-invalid' : ''}`}
-                                            value={form.companies_contacts_id}
-                                            onChange={e => set('companies_contacts_id', e.target.value)}
-                                            disabled={!form.companies_id}>
-                                            <option value="">—</option>
-                                            {contactOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                                        </select>
-                                        {form.companies_id && (
-                                            <button className="btn btn-outline-secondary btn-sm" type="button" onClick={() => setShowContactModal(true)}>+</button>
-                                        )}
-                                    </div>
-                                    {errors.companies_contacts_id && <div className="invalid-feedback d-block">{errors.companies_contacts_id[0]}</div>}
-                                </div>
-                                {/* Address */}
-                                <div className="col-md-6 mb-2">
-                                    <label className="mb-0 small">{trans.address ?? 'Adresse'} *</label>
-                                    <div className="input-group input-group-sm">
-                                        <select className={`form-select form-select-sm ${errors.companies_addresses_id ? 'is-invalid' : ''}`}
-                                            value={form.companies_addresses_id}
-                                            onChange={e => set('companies_addresses_id', e.target.value)}
-                                            disabled={!form.companies_id}>
-                                            <option value="">—</option>
-                                            {addressOptions.map(a => <option key={a.id} value={a.id}>{a.label} — {a.adress}</option>)}
-                                        </select>
-                                        {form.companies_id && (
-                                            <button className="btn btn-outline-secondary btn-sm" type="button" onClick={() => setShowAddressModal(true)}>+</button>
-                                        )}
-                                    </div>
-                                    {errors.companies_addresses_id && <div className="invalid-feedback d-block">{errors.companies_addresses_id[0]}</div>}
-                                </div>
-                                {/* Comment */}
-                                <div className="col-12 mb-2">
-                                    <label className="mb-0 small">{trans.comment ?? 'Commentaire'}</label>
-                                    <textarea className="form-control form-control-sm" rows={2}
-                                        value={form.comment} onChange={e => set('comment', e.target.value)} />
-                                </div>
+            <Modal
+                onClose={onClose}
+                title={trans.new_purchase ?? 'Nouvel achat'}
+                headerClassName="bg-success"
+                size="lg"
+                zIndex={1050}
+                footer={(
+                    <>
+                        <button className="btn btn-secondary btn-sm" onClick={onClose}>{trans.cancel ?? 'Annuler'}</button>
+                        <button className="btn btn-success btn-sm" onClick={save} disabled={saving}>
+                            {saving ? (trans.saving ?? 'Enregistrement…') : (trans.save ?? 'Enregistrer')}
+                        </button>
+                    </>
+                )}
+            >
+                <div className="row">
+                    {/* Code */}
+                    <div className="col-md-4 mb-2">
+                        <label className="mb-0 small">{trans.code ?? 'Code'} *</label>
+                        <input className={`form-control form-control-sm ${errors.code ? 'is-invalid' : ''}`}
+                            value={form.code} onChange={e => set('code', e.target.value)} />
+                        {errors.code && <div className="invalid-feedback">{errors.code[0]}</div>}
+                    </div>
+                    {/* Label */}
+                    <div className="col-md-8 mb-2">
+                        <label className="mb-0 small">{trans.label ?? 'Libellé'} *</label>
+                        <input className={`form-control form-control-sm ${errors.label ? 'is-invalid' : ''}`}
+                            value={form.label} onChange={e => set('label', e.target.value)} />
+                        {errors.label && <div className="invalid-feedback">{errors.label[0]}</div>}
+                    </div>
+                    {/* Supplier */}
+                    <div className="col-md-6 mb-2">
+                        <label className="mb-0 small">{trans.company ?? 'Fournisseur'} *</label>
+                        <select className={`form-select form-select-sm ${errors.companies_id ? 'is-invalid' : ''}`}
+                            value={form.companies_id} onChange={e => set('companies_id', e.target.value)}>
+                            <option value="">—</option>
+                            {(selectData?.suppliers ?? []).map(c => (
+                                <option key={c.id} value={c.id}>{supplierOptionLabel(c.label ?? c.code, c.qualification, qualificationConfig)}</option>
+                            ))}
+                        </select>
+                        {errors.companies_id && <div className="invalid-feedback">{errors.companies_id[0]}</div>}
+                        {selectedSupplier && (
+                            <div className="mt-1">
+                                <SupplierQualificationBadge status={selectedSupplier.qualification} config={qualificationConfig} />
                             </div>
+                        )}
+                    </div>
+                    {/* Contact */}
+                    <div className="col-md-6 mb-2">
+                        <label className="mb-0 small">{trans.contact ?? 'Contact'} *</label>
+                        <div className="input-group input-group-sm">
+                            <select className={`form-select form-select-sm ${errors.companies_contacts_id ? 'is-invalid' : ''}`}
+                                value={form.companies_contacts_id}
+                                onChange={e => set('companies_contacts_id', e.target.value)}
+                                disabled={!form.companies_id}>
+                                <option value="">—</option>
+                                {contactOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                            </select>
+                            {form.companies_id && (
+                                <button className="btn btn-outline-secondary btn-sm" type="button" onClick={() => setShowContactModal(true)}>+</button>
+                            )}
                         </div>
-                        <div className="modal-footer">
-                            <button className="btn btn-secondary btn-sm" onClick={onClose}>{trans.cancel ?? 'Annuler'}</button>
-                            <button className="btn btn-success btn-sm" onClick={save} disabled={saving}>
-                                {saving ? (trans.saving ?? 'Enregistrement…') : (trans.save ?? 'Enregistrer')}
-                            </button>
+                        {errors.companies_contacts_id && <div className="invalid-feedback d-block">{errors.companies_contacts_id[0]}</div>}
+                    </div>
+                    {/* Address */}
+                    <div className="col-md-6 mb-2">
+                        <label className="mb-0 small">{trans.address ?? 'Adresse'} *</label>
+                        <div className="input-group input-group-sm">
+                            <select className={`form-select form-select-sm ${errors.companies_addresses_id ? 'is-invalid' : ''}`}
+                                value={form.companies_addresses_id}
+                                onChange={e => set('companies_addresses_id', e.target.value)}
+                                disabled={!form.companies_id}>
+                                <option value="">—</option>
+                                {addressOptions.map(a => <option key={a.id} value={a.id}>{a.label} — {a.adress}</option>)}
+                            </select>
+                            {form.companies_id && (
+                                <button className="btn btn-outline-secondary btn-sm" type="button" onClick={() => setShowAddressModal(true)}>+</button>
+                            )}
                         </div>
+                        {errors.companies_addresses_id && <div className="invalid-feedback d-block">{errors.companies_addresses_id[0]}</div>}
+                    </div>
+                    {/* Comment */}
+                    <div className="col-12 mb-2">
+                        <label className="mb-0 small">{trans.comment ?? 'Commentaire'}</label>
+                        <textarea className="form-control form-control-sm" rows={2}
+                            value={form.comment} onChange={e => set('comment', e.target.value)} />
                     </div>
                 </div>
-            </div>
+            </Modal>
 
             {showAddressModal && (
                 <CreateAddressSubModal

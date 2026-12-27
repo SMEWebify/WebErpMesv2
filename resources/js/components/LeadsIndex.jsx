@@ -5,6 +5,7 @@ import { formatDate } from '../utils';
 import GuideHelp from './GuideHelp';
 import LeadDictationModal from './leads/LeadDictationModal.jsx';
 import DonutChart from './charts/StatusDonutChart.jsx';
+import Modal from './ui/Modal.jsx';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -309,48 +310,45 @@ function ImportMailModal({ endpoint, trans, onClose }) {
     };
 
     return (
-        <div className="modal d-block" tabIndex="-1" style={{ background: 'rgba(0,0,0,0.5)' }}>
-            <div className="modal-dialog">
-                <div className="modal-content">
-                    <div className="modal-header text-bg-primary">
-                        <h5 className="modal-title">{trans.import_title ?? 'New request from an e-mail'}</h5>
-                        <button onClick={onClose} aria-label="Close" className="btn-close btn-close-white float-end"></button>
-                    </div>
-                    <div className="modal-body">
-                        <div
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => !saving && inputRef.current?.click()}
-                            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click(); }}
-                            onDragOver={e => { e.preventDefault(); setOver(true); }}
-                            onDragLeave={() => setOver(false)}
-                            onDrop={e => { e.preventDefault(); setOver(false); send(Array.from(e.dataTransfer.files)[0]); }}
-                            className="text-center p-4 rounded"
-                            style={{
-                                border: `2px dashed ${over ? 'var(--bs-primary)' : 'var(--bs-border-color)'}`,
-                                background: over ? 'var(--bs-primary-bg-subtle)' : 'var(--bs-tertiary-bg)',
-                                cursor: saving ? 'wait' : 'pointer',
-                            }}
-                        >
-                            {saving
-                                ? <i className="fas fa-spinner fa-spin fa-2x" />
-                                : <>
-                                    <i className="fas fa-envelope-open-text fa-2x mb-2 d-block" />
-                                    <strong>{trans.import_drop ?? 'Drop the e-mail here'}</strong>
-                                    <div className="small text-body-secondary">{trans.import_browse ?? 'or click to choose a file'}</div>
-                                  </>}
-                        </div>
-                        <input ref={inputRef} type="file" accept=".eml,.msg" className="d-none"
-                            onChange={e => send(e.target.files?.[0])} />
-                        {error && <div className="alert alert-danger py-1 px-2 mt-2 mb-0 small">{error}</div>}
-                        <small className="text-muted d-block mt-2">{trans.import_hint}</small>
-                    </div>
-                    <div className="modal-footer">
-                        <button className="btn btn-secondary btn-sm" onClick={onClose} disabled={saving}>{trans.close ?? 'Close'}</button>
-                    </div>
-                </div>
+        <Modal
+            onClose={onClose}
+            title={trans.import_title ?? 'New request from an e-mail'}
+            headerClassName="text-bg-primary"
+            lightClose
+            footer={(
+                <>
+                    <button className="btn btn-secondary btn-sm" onClick={onClose} disabled={saving}>{trans.close ?? 'Close'}</button>
+                </>
+            )}
+        >
+            <div
+                role="button"
+                tabIndex={0}
+                onClick={() => !saving && inputRef.current?.click()}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click(); }}
+                onDragOver={e => { e.preventDefault(); setOver(true); }}
+                onDragLeave={() => setOver(false)}
+                onDrop={e => { e.preventDefault(); setOver(false); send(Array.from(e.dataTransfer.files)[0]); }}
+                className="text-center p-4 rounded"
+                style={{
+                    border: `2px dashed ${over ? 'var(--bs-primary)' : 'var(--bs-border-color)'}`,
+                    background: over ? 'var(--bs-primary-bg-subtle)' : 'var(--bs-tertiary-bg)',
+                    cursor: saving ? 'wait' : 'pointer',
+                }}
+            >
+                {saving
+                    ? <i className="fas fa-spinner fa-spin fa-2x" />
+                    : <>
+                        <i className="fas fa-envelope-open-text fa-2x mb-2 d-block" />
+                        <strong>{trans.import_drop ?? 'Drop the e-mail here'}</strong>
+                        <div className="small text-body-secondary">{trans.import_browse ?? 'or click to choose a file'}</div>
+                      </>}
             </div>
-        </div>
+            <input ref={inputRef} type="file" accept=".eml,.msg" className="d-none"
+                onChange={e => send(e.target.files?.[0])} />
+            {error && <div className="alert alert-danger py-1 px-2 mt-2 mb-0 small">{error}</div>}
+            <small className="text-muted d-block mt-2">{trans.import_hint}</small>
+        </Modal>
     );
 }
 
@@ -512,112 +510,109 @@ function CreateModal({ endpoints, trans, onClose }) {
     };
 
     return (
-        <>
-            <div className="modal-backdrop fade show" style={{ zIndex: 1040 }} onClick={onClose} />
-            <div className="modal show d-block" tabIndex="-1" style={{ zIndex: 1050 }}>
-                <div className="modal-dialog modal-lg">
-                    <div className="modal-content">
-                        <div className="modal-header bg-success">
-                            <h5 className="modal-title text-white">{trans.new_lead ?? 'New lead'}<GuideHelp guide="vente-complete" section="enregistrer-le-lead" /></h5>
-                            <button onClick={onClose} aria-label="Close" className="btn-close btn-close-white float-end"></button>
-                        </div>
-                        <div className="modal-body">
-                            <div className="row">
-                                {/* Company */}
-                                <div className="col-12 mb-2">
-                                    <label className="mb-0 small">{trans.company ?? 'Company'} *</label>
-                                    <select className={`form-select form-select-sm ${errors.companies_id ? 'is-invalid' : ''}`}
-                                        value={form.companies_id} onChange={e => {
-                                            set('companies_id', e.target.value);
-                                            set('companies_addresses_id', '');
-                                            set('companies_contacts_id', '');
-                                        }}>
-                                        <option value="">—</option>
-                                        {(selectData?.companies ?? []).map(c => (
-                                            <option key={c.id} value={c.id}>{c.label ?? c.code}</option>
-                                        ))}
-                                    </select>
-                                    {errors.companies_id && <div className="invalid-feedback">{errors.companies_id[0]}</div>}
-                                </div>
-                                {/* Address */}
-                                <div className="col-md-6 mb-2">
-                                    <label className="mb-0 small">{trans.address_select ?? 'Address'} *</label>
-                                    <select className={`form-select form-select-sm ${errors.companies_addresses_id ? 'is-invalid' : ''}`}
-                                        value={form.companies_addresses_id}
-                                        onChange={e => set('companies_addresses_id', e.target.value)}
-                                        disabled={!form.companies_id}>
-                                        <option value="">—</option>
-                                        {addresses.map(a => <option key={a.id} value={a.id}>{a.label} — {a.adress}</option>)}
-                                    </select>
-                                    {errors.companies_addresses_id && <div className="invalid-feedback">{errors.companies_addresses_id[0]}</div>}
-                                </div>
-                                {/* Contact */}
-                                <div className="col-md-6 mb-2">
-                                    <label className="mb-0 small">{trans.contact_select ?? 'Contact'} *</label>
-                                    <select className={`form-select form-select-sm ${errors.companies_contacts_id ? 'is-invalid' : ''}`}
-                                        value={form.companies_contacts_id}
-                                        onChange={e => set('companies_contacts_id', e.target.value)}
-                                        disabled={!form.companies_id}>
-                                        <option value="">—</option>
-                                        {contacts.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                                    </select>
-                                    {errors.companies_contacts_id && <div className="invalid-feedback">{errors.companies_contacts_id[0]}</div>}
-                                </div>
-                                {/* User */}
-                                <div className="col-md-6 mb-2">
-                                    <label className="mb-0 small">{trans.user ?? 'User'} *</label>
-                                    <select className={`form-select form-select-sm ${errors.user_id ? 'is-invalid' : ''}`}
-                                        value={form.user_id} onChange={e => set('user_id', e.target.value)}>
-                                        <option value="">—</option>
-                                        {(selectData?.users ?? []).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
-                                    </select>
-                                    {errors.user_id && <div className="invalid-feedback">{errors.user_id[0]}</div>}
-                                </div>
-                                {/* Priority */}
-                                <div className="col-md-6 mb-2">
-                                    <label className="mb-0 small">{trans.priority ?? 'Priority'} *</label>
-                                    <select className={`form-select form-select-sm ${errors.priority ? 'is-invalid' : ''}`}
-                                        value={form.priority} onChange={e => set('priority', e.target.value)}>
-                                        {Object.entries(PRIORITY_CONFIG).map(([id, cfg]) => (
-                                            <option key={id} value={id}>{trans[cfg.label] ?? cfg.label}</option>
-                                        ))}
-                                    </select>
-                                    {errors.priority && <div className="invalid-feedback">{errors.priority[0]}</div>}
-                                </div>
-                                {/* Source */}
-                                <div className="col-md-6 mb-2">
-                                    <label className="mb-0 small">{trans.source ?? 'Source'} *</label>
-                                    <input className={`form-control form-control-sm ${errors.source ? 'is-invalid' : ''}`}
-                                        value={form.source} onChange={e => set('source', e.target.value)} />
-                                    {errors.source && <div className="invalid-feedback">{errors.source[0]}</div>}
-                                </div>
-                                {/* Campaign */}
-                                <div className="col-md-6 mb-2">
-                                    <label className="mb-0 small">{trans.campaign ?? 'Campaign'}</label>
-                                    <input className="form-control form-control-sm"
-                                        value={form.campaign} onChange={e => set('campaign', e.target.value)} />
-                                </div>
-                                {/* Comment */}
-                                <div className="col-12 mb-2">
-                                    <label className="mb-0 small">{trans.comment ?? 'Comment'}</label>
-                                    <textarea className="form-control form-control-sm" rows={3}
-                                        value={form.comment} onChange={e => set('comment', e.target.value)} />
-                                </div>
-                            </div>
-                        </div>
-                        <div className="modal-footer">
-                            <button className="btn btn-secondary btn-sm" onClick={onClose}>
-                                {trans.close ?? 'Close'}
-                            </button>
-                            <button className="btn btn-success btn-sm" onClick={save} disabled={saving}>
-                                <i className="fas fa-save me-1" />
-                                {saving ? '…' : (trans.submit ?? 'Submit')}
-                            </button>
-                        </div>
-                    </div>
+        <Modal
+            onClose={onClose}
+            title={<>{trans.new_lead ?? 'New lead'}<GuideHelp guide="vente-complete" section="enregistrer-le-lead" /></>}
+            titleClassName="text-white"
+            headerClassName="bg-success"
+            lightClose
+            size="lg"
+            zIndex={1050}
+            footer={(
+                <>
+                    <button className="btn btn-secondary btn-sm" onClick={onClose}>
+                        {trans.close ?? 'Close'}
+                    </button>
+                    <button className="btn btn-success btn-sm" onClick={save} disabled={saving}>
+                        <i className="fas fa-save me-1" />
+                        {saving ? '…' : (trans.submit ?? 'Submit')}
+                    </button>
+                </>
+            )}
+        >
+            <div className="row">
+                {/* Company */}
+                <div className="col-12 mb-2">
+                    <label className="mb-0 small">{trans.company ?? 'Company'} *</label>
+                    <select className={`form-select form-select-sm ${errors.companies_id ? 'is-invalid' : ''}`}
+                        value={form.companies_id} onChange={e => {
+                            set('companies_id', e.target.value);
+                            set('companies_addresses_id', '');
+                            set('companies_contacts_id', '');
+                        }}>
+                        <option value="">—</option>
+                        {(selectData?.companies ?? []).map(c => (
+                            <option key={c.id} value={c.id}>{c.label ?? c.code}</option>
+                        ))}
+                    </select>
+                    {errors.companies_id && <div className="invalid-feedback">{errors.companies_id[0]}</div>}
+                </div>
+                {/* Address */}
+                <div className="col-md-6 mb-2">
+                    <label className="mb-0 small">{trans.address_select ?? 'Address'} *</label>
+                    <select className={`form-select form-select-sm ${errors.companies_addresses_id ? 'is-invalid' : ''}`}
+                        value={form.companies_addresses_id}
+                        onChange={e => set('companies_addresses_id', e.target.value)}
+                        disabled={!form.companies_id}>
+                        <option value="">—</option>
+                        {addresses.map(a => <option key={a.id} value={a.id}>{a.label} — {a.adress}</option>)}
+                    </select>
+                    {errors.companies_addresses_id && <div className="invalid-feedback">{errors.companies_addresses_id[0]}</div>}
+                </div>
+                {/* Contact */}
+                <div className="col-md-6 mb-2">
+                    <label className="mb-0 small">{trans.contact_select ?? 'Contact'} *</label>
+                    <select className={`form-select form-select-sm ${errors.companies_contacts_id ? 'is-invalid' : ''}`}
+                        value={form.companies_contacts_id}
+                        onChange={e => set('companies_contacts_id', e.target.value)}
+                        disabled={!form.companies_id}>
+                        <option value="">—</option>
+                        {contacts.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                    {errors.companies_contacts_id && <div className="invalid-feedback">{errors.companies_contacts_id[0]}</div>}
+                </div>
+                {/* User */}
+                <div className="col-md-6 mb-2">
+                    <label className="mb-0 small">{trans.user ?? 'User'} *</label>
+                    <select className={`form-select form-select-sm ${errors.user_id ? 'is-invalid' : ''}`}
+                        value={form.user_id} onChange={e => set('user_id', e.target.value)}>
+                        <option value="">—</option>
+                        {(selectData?.users ?? []).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                    </select>
+                    {errors.user_id && <div className="invalid-feedback">{errors.user_id[0]}</div>}
+                </div>
+                {/* Priority */}
+                <div className="col-md-6 mb-2">
+                    <label className="mb-0 small">{trans.priority ?? 'Priority'} *</label>
+                    <select className={`form-select form-select-sm ${errors.priority ? 'is-invalid' : ''}`}
+                        value={form.priority} onChange={e => set('priority', e.target.value)}>
+                        {Object.entries(PRIORITY_CONFIG).map(([id, cfg]) => (
+                            <option key={id} value={id}>{trans[cfg.label] ?? cfg.label}</option>
+                        ))}
+                    </select>
+                    {errors.priority && <div className="invalid-feedback">{errors.priority[0]}</div>}
+                </div>
+                {/* Source */}
+                <div className="col-md-6 mb-2">
+                    <label className="mb-0 small">{trans.source ?? 'Source'} *</label>
+                    <input className={`form-control form-control-sm ${errors.source ? 'is-invalid' : ''}`}
+                        value={form.source} onChange={e => set('source', e.target.value)} />
+                    {errors.source && <div className="invalid-feedback">{errors.source[0]}</div>}
+                </div>
+                {/* Campaign */}
+                <div className="col-md-6 mb-2">
+                    <label className="mb-0 small">{trans.campaign ?? 'Campaign'}</label>
+                    <input className="form-control form-control-sm"
+                        value={form.campaign} onChange={e => set('campaign', e.target.value)} />
+                </div>
+                {/* Comment */}
+                <div className="col-12 mb-2">
+                    <label className="mb-0 small">{trans.comment ?? 'Comment'}</label>
+                    <textarea className="form-control form-control-sm" rows={3}
+                        value={form.comment} onChange={e => set('comment', e.target.value)} />
                 </div>
             </div>
-        </>
+        </Modal>
     );
 }
 

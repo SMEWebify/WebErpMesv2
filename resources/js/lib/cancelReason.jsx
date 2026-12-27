@@ -9,6 +9,7 @@
 
 import React, { useState } from 'react';
 import { mountDialog } from './mountDialog';
+import Modal from '../components/ui/Modal.jsx';
 
 export const MIN_REASON_LENGTH = 3;
 
@@ -25,49 +26,43 @@ function CancelReasonDialog({ texts, onClose }) {
     const valid = reason.trim().length >= MIN_REASON_LENGTH;
 
     return (
-        <>
-            <div className="modal-backdrop fade show" style={{ zIndex: 1060 }} />
-            <div className="modal show d-block" tabIndex="-1" role="dialog" style={{ zIndex: 1070 }}>
-                <div className="modal-dialog">
-                    <div className="modal-content">
-                        <div className="modal-header text-bg-danger">
-                            <h5 className="modal-title">
-                                <i className="fas fa-ban me-2" />
-                                {texts.title}
-                            </h5>
-                            <button type="button" className="btn-close btn-close-white" aria-label="Close" onClick={() => onClose(null)} />
-                        </div>
-                        <div className="modal-body">
-                            {texts.message && <p>{texts.message}</p>}
-                            <label className="form-label fw-bold" htmlFor="cancel-reason">{texts.reason} *</label>
-                            <textarea
-                                id="cancel-reason"
-                                className="form-control"
-                                rows={3}
-                                maxLength={255}
-                                value={reason}
-                                onChange={e => setReason(e.target.value)}
-                                autoFocus
-                            />
-                            {texts.reason_help && <div className="form-text">{texts.reason_help}</div>}
-                        </div>
-                        <div className="modal-footer">
-                            <button type="button" className="btn btn-outline-secondary" onClick={() => onClose(null)}>
-                                {texts.close}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-danger"
-                                disabled={!valid}
-                                onClick={() => onClose(reason.trim())}
-                            >
-                                {texts.confirm}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </>
+        <Modal
+            onClose={() => onClose(null)}
+            title={texts.title}
+            icon="fas fa-ban"
+            headerClassName="text-bg-danger"
+            lightClose
+            zIndex={1070}
+            closeOnEscape
+            footer={(
+                <>
+                    <button type="button" className="btn btn-outline-secondary" onClick={() => onClose(null)}>
+                        {texts.close}
+                    </button>
+                    <button
+                        type="button"
+                        className="btn btn-danger"
+                        disabled={!valid}
+                        onClick={() => onClose(reason.trim())}
+                    >
+                        {texts.confirm}
+                    </button>
+                </>
+            )}
+        >
+            {texts.message && <p>{texts.message}</p>}
+            <label className="form-label fw-bold" htmlFor="cancel-reason">{texts.reason} *</label>
+            <textarea
+                id="cancel-reason"
+                className="form-control"
+                rows={3}
+                maxLength={255}
+                value={reason}
+                onChange={e => setReason(e.target.value)}
+                autoFocus
+            />
+            {texts.reason_help && <div className="form-text">{texts.reason_help}</div>}
+        </Modal>
     );
 }
 

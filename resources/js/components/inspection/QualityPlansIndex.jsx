@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { DataTable, Pagination, useIndexTab } from '../table';
 import { apiFetch } from '../../lib/http';
 import PlanThumbnail from './PlanThumbnail.jsx';
+import Modal from '../ui/Modal.jsx';
 
 const TABS = ['needs', 'draft', 'approved', 'in_progress', 'closed'];
 const TAB_ICONS = {
@@ -126,39 +127,36 @@ function NewControlDialog({ plan, endpoints, trans, onClose }) {
     };
 
     return (
-        <div className="modal d-block" tabIndex="-1" style={{ background: 'rgba(0,0,0,.4)' }} onClick={onClose}>
-            <div className="modal-dialog" onClick={e => e.stopPropagation()}>
-                <form className="modal-content" onSubmit={submit}>
-                    <div className="modal-header">
-                        <h5 className="modal-title">{trans.new_control} — {plan.product_code} {plan.revision ? `(${trans.revision} ${plan.revision})` : ''}</h5>
-                        <button type="button" className="btn-close" onClick={onClose} />
-                    </div>
-                    <div className="modal-body">
-                        <p className="small text-secondary">{trans.new_control_hint}</p>
-                        <div className="mb-2">
-                            <label className="form-label">{trans.parts_to_inspect}</label>
-                            <input type="number" min="1" className="form-control" value={qty} onChange={e => setQty(e.target.value)} required />
-                        </div>
-                        <div className="mb-2">
-                            <label className="form-label">{trans.label}</label>
-                            <input type="text" className="form-control" maxLength={255} placeholder={trans.free_control_placeholder}
-                                   value={title} onChange={e => setTitle(e.target.value)} />
-                        </div>
-                        <div className="form-check form-switch">
-                            <input className="form-check-input" type="checkbox" id="new-control-fai" checked={isFai} onChange={e => setIsFai(e.target.checked)} />
-                            <label className="form-check-label" htmlFor="new-control-fai">{trans.control_fai}</label>
-                        </div>
-                        {error && <div className="alert alert-danger py-1 small mt-2 mb-0">{error}</div>}
-                    </div>
-                    <div className="modal-footer">
-                        <button type="button" className="btn btn-outline-secondary" onClick={onClose}>{trans.cancel}</button>
-                        <button type="submit" className="btn btn-primary" disabled={busy}>
-                            <i className={`fas ${busy ? 'fa-spinner fa-spin' : 'fa-ruler-combined'} me-1`} />{trans.start_control}
-                        </button>
-                    </div>
-                </form>
+        <Modal
+            onClose={onClose}
+            title={<>{trans.new_control} — {plan.product_code} {plan.revision ? `(${trans.revision} ${plan.revision})` : ''}</>}
+            closeOnBackdrop
+            onSubmit={submit}
+            footer={(
+                <>
+                    <button type="button" className="btn btn-outline-secondary" onClick={onClose}>{trans.cancel}</button>
+                    <button type="submit" className="btn btn-primary" disabled={busy}>
+                        <i className={`fas ${busy ? 'fa-spinner fa-spin' : 'fa-ruler-combined'} me-1`} />{trans.start_control}
+                    </button>
+                </>
+            )}
+        >
+            <p className="small text-secondary">{trans.new_control_hint}</p>
+            <div className="mb-2">
+                <label className="form-label">{trans.parts_to_inspect}</label>
+                <input type="number" min="1" className="form-control" value={qty} onChange={e => setQty(e.target.value)} required />
             </div>
-        </div>
+            <div className="mb-2">
+                <label className="form-label">{trans.label}</label>
+                <input type="text" className="form-control" maxLength={255} placeholder={trans.free_control_placeholder}
+                       value={title} onChange={e => setTitle(e.target.value)} />
+            </div>
+            <div className="form-check form-switch">
+                <input className="form-check-input" type="checkbox" id="new-control-fai" checked={isFai} onChange={e => setIsFai(e.target.checked)} />
+                <label className="form-check-label" htmlFor="new-control-fai">{trans.control_fai}</label>
+            </div>
+            {error && <div className="alert alert-danger py-1 small mt-2 mb-0">{error}</div>}
+        </Modal>
     );
 }
 

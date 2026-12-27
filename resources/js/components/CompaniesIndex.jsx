@@ -6,6 +6,7 @@ import GuideHelp from './GuideHelp';
 import CompanyRegistrySearch from './company/CompanyRegistrySearch';
 import { applyRegistryResult, formatAddress, registryAddress } from '../lib/companyRegistry';
 import { formatSlashedDate as formatDate } from '../utils';
+import Modal from './ui/Modal.jsx';
 
 // Textes de l'écran (resources/lang/*/crm_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -393,155 +394,157 @@ function CreateModal({ show, onClose, endpoints, trans }) {
     if (!show) return null;
 
     return (
-        <div className="modal fade show d-block" tabIndex="-1" style={{ background: 'rgba(0,0,0,.5)', zIndex: 1050 }}>
-            <div className="modal-dialog modal-dialog-centered modal-xl">
-                <div className="modal-content">
-                    <div className="modal-header bg-success">
-                        <h5 className="modal-title text-white">{trans.new_company}<GuideHelp guide="vente-complete" section="creer-le-prospect" /></h5>
-                        <button type="button" onClick={onClose} aria-label="Close" className="btn-close btn-close-white float-end"></button>
-                    </div>
-                    <form onSubmit={handleSubmit}>
-                        <div className="modal-body">
-                            {!selectData && (
-                                <div className="text-center py-4"><i className="fas fa-spinner fa-spin fa-2x text-secondary" /></div>
-                            )}
-                            {selectData && (
-                                <>
-                                    {endpoints.registry && !isIndividual && (
-                                        <div className="card card-body mb-3 bg-body-tertiary">
-                                            <CompanyRegistrySearch
-                                                url={endpoints.registry}
-                                                trans={rt}
-                                                onSelect={r => {
-                                                    setForm(prev => ({ ...applyRegistryResult(prev, r), address: registryAddress(r) }));
-                                                    setRegistryPick(r);
-                                                }}
-                                            />
-                                            {registryPick && (
-                                                <div className={`alert ${registryPick.active ? 'alert-info' : 'alert-warning'} py-2 mb-0 small`}>
-                                                    {!registryPick.active && <div className="fw-bold">{rt.closed_warning}</div>}
-                                                    {rt.filled}
-                                                </div>
-                                            )}
+        <Modal
+            onClose={onClose}
+            title={<>{trans.new_company}<GuideHelp guide="vente-complete" section="creer-le-prospect" /></>}
+            titleClassName="text-white"
+            headerClassName="bg-success"
+            lightClose
+            size="xl"
+            centered
+            zIndex={1050}
+            withBody={false}
+        >
+            <form onSubmit={handleSubmit}>
+                <div className="modal-body">
+                    {!selectData && (
+                        <div className="text-center py-4"><i className="fas fa-spinner fa-spin fa-2x text-secondary" /></div>
+                    )}
+                    {selectData && (
+                        <>
+                            {endpoints.registry && !isIndividual && (
+                                <div className="card card-body mb-3 bg-body-tertiary">
+                                    <CompanyRegistrySearch
+                                        url={endpoints.registry}
+                                        trans={rt}
+                                        onSelect={r => {
+                                            setForm(prev => ({ ...applyRegistryResult(prev, r), address: registryAddress(r) }));
+                                            setRegistryPick(r);
+                                        }}
+                                    />
+                                    {registryPick && (
+                                        <div className={`alert ${registryPick.active ? 'alert-info' : 'alert-warning'} py-2 mb-0 small`}>
+                                            {!registryPick.active && <div className="fw-bold">{rt.closed_warning}</div>}
+                                            {rt.filled}
                                         </div>
                                     )}
-                                    <div className="card card-body mb-3">
-                                        <div className="row gx-2">
-                                            <div className="mb-3 col-md-4">
-                                                <label>{trans.external_id}</label>
-                                                <input className="form-control" value={form.code} onChange={set('code')} />
-                                                {fe('code')}
-                                            </div>
-                                            <div className="mb-3 col-md-4">
-                                                <label>{trans.customer_type}</label>
-                                                <select
-                                                    className="form-control"
-                                                    value={form.client_type}
-                                                    onChange={e => {
-                                                        const t = parseInt(e.target.value);
-                                                        setVal('client_type', t);
-                                                        if (t === 1) { setVal('civility', ''); setVal('last_name', ''); }
-                                                    }}
-                                                >
-                                                    <option value={1}>{trans.legal_entity}</option>
-                                                    <option value={2}>{trans.individual}</option>
-                                                </select>
-                                                {fe('client_type')}
-                                            </div>
-                                            <div className="mb-3 col-md-4">
-                                                <label>{trans.user_management}</label>
-                                                <select className="form-select" value={form.user_id} onChange={set('user_id')}>
-                                                    <option value="">—</option>
-                                                    {selectData.users.map(u => (
-                                                        <option key={u.id} value={u.id}>{u.name}</option>
-                                                    ))}
-                                                </select>
-                                                {fe('user_id')}
-                                            </div>
-                                        </div>
-                                        <div className="row gx-2">
-                                            {!isIndividual && (
-                                                <div className="mb-3 col-md-12">
-                                                    <label>{trans.name_company} *</label>
-                                                    <input className="form-control" value={form.label} onChange={set('label')} placeholder={trans.name_company} />
-                                                    {fe('label')}
-                                                </div>
-                                            )}
-                                            {isIndividual && (
-                                                <>
-                                                    <div className="mb-3 col-md-3">
-                                                        <label>{trans.civility}</label>
-                                                        <input className="form-control" value={form.civility} onChange={set('civility')} placeholder={trans.civility} />
-                                                        {fe('civility')}
-                                                    </div>
-                                                    <div className="mb-3 col-md-4">
-                                                        <label>{trans.first_name} *</label>
-                                                        <input className="form-control" value={form.label} onChange={set('label')} placeholder={trans.first_name} />
-                                                        {fe('label')}
-                                                    </div>
-                                                    <div className="mb-3 col-md-5">
-                                                        <label>{trans.contact_name} *</label>
-                                                        <input className="form-control" value={form.last_name} onChange={set('last_name')} placeholder={trans.contact_name} />
-                                                        {fe('last_name')}
-                                                    </div>
-                                                </>
-                                            )}
-                                        </div>
-                                        {!isIndividual && (
-                                            <div className="row gx-2">
-                                                <div className="mb-3 col-md-4">
-                                                    <label>{rt.siren}</label>
-                                                    <input className="form-control" value={form.siren} onChange={set('siren')} />
-                                                    {fe('siren')}
-                                                </div>
-                                                <div className="mb-3 col-md-3">
-                                                    <label>{rt.naf_code}</label>
-                                                    <input className="form-control" value={form.naf_code} onChange={set('naf_code')} />
-                                                    {fe('naf_code')}
-                                                </div>
-                                                <div className="mb-3 col-md-5">
-                                                    <label>{rt.vat}</label>
-                                                    <input className="form-control" value={form.intra_community_vat} onChange={set('intra_community_vat')} />
-                                                    {registryPick && form.intra_community_vat && (
-                                                        <small className="form-text text-body-secondary">{rt.vat_hint}</small>
-                                                    )}
-                                                    {fe('intra_community_vat')}
-                                                </div>
-                                            </div>
-                                        )}
-                                        {!isIndividual && form.address && (
-                                            <div className="d-flex align-items-center justify-content-between gap-2 border rounded p-2">
-                                                <div>
-                                                    <div className="small text-body-secondary">{rt.address}</div>
-                                                    <div>{formatAddress(form.address)}{form.address.country && form.address.country !== 'France' ? ` (${form.address.country})` : ''}</div>
-                                                    {fe('address.adress')}{fe('address.zipcode')}{fe('address.city')}
-                                                </div>
-                                                <button type="button" className="btn btn-sm btn-outline-secondary"
-                                                        title={rt.remove_address}
-                                                        onClick={() => setVal('address', null)}>
-                                                    <i className="fas fa-xmark" />
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div className="card card-body mb-3">
-                                        <label>{trans.comment}</label>
-                                        <textarea className="form-control" rows="3" value={form.comment} onChange={set('comment')} placeholder="..." />
-                                        {fe('comment')}
-                                    </div>
-                                </>
+                                </div>
                             )}
-                        </div>
-                        <div className="modal-footer">
-                            <button type="button" className="btn btn-secondary" onClick={onClose}>{trans.cancel}</button>
-                            <button type="submit" className="btn btn-success" disabled={saving || !selectData}>
-                                {saving ? <><i className="fas fa-spinner fa-spin me-1" />{trans.saving}</> : trans.save}
-                            </button>
-                        </div>
-                    </form>
+                            <div className="card card-body mb-3">
+                                <div className="row gx-2">
+                                    <div className="mb-3 col-md-4">
+                                        <label>{trans.external_id}</label>
+                                        <input className="form-control" value={form.code} onChange={set('code')} />
+                                        {fe('code')}
+                                    </div>
+                                    <div className="mb-3 col-md-4">
+                                        <label>{trans.customer_type}</label>
+                                        <select
+                                            className="form-control"
+                                            value={form.client_type}
+                                            onChange={e => {
+                                                const t = parseInt(e.target.value);
+                                                setVal('client_type', t);
+                                                if (t === 1) { setVal('civility', ''); setVal('last_name', ''); }
+                                            }}
+                                        >
+                                            <option value={1}>{trans.legal_entity}</option>
+                                            <option value={2}>{trans.individual}</option>
+                                        </select>
+                                        {fe('client_type')}
+                                    </div>
+                                    <div className="mb-3 col-md-4">
+                                        <label>{trans.user_management}</label>
+                                        <select className="form-select" value={form.user_id} onChange={set('user_id')}>
+                                            <option value="">—</option>
+                                            {selectData.users.map(u => (
+                                                <option key={u.id} value={u.id}>{u.name}</option>
+                                            ))}
+                                        </select>
+                                        {fe('user_id')}
+                                    </div>
+                                </div>
+                                <div className="row gx-2">
+                                    {!isIndividual && (
+                                        <div className="mb-3 col-md-12">
+                                            <label>{trans.name_company} *</label>
+                                            <input className="form-control" value={form.label} onChange={set('label')} placeholder={trans.name_company} />
+                                            {fe('label')}
+                                        </div>
+                                    )}
+                                    {isIndividual && (
+                                        <>
+                                            <div className="mb-3 col-md-3">
+                                                <label>{trans.civility}</label>
+                                                <input className="form-control" value={form.civility} onChange={set('civility')} placeholder={trans.civility} />
+                                                {fe('civility')}
+                                            </div>
+                                            <div className="mb-3 col-md-4">
+                                                <label>{trans.first_name} *</label>
+                                                <input className="form-control" value={form.label} onChange={set('label')} placeholder={trans.first_name} />
+                                                {fe('label')}
+                                            </div>
+                                            <div className="mb-3 col-md-5">
+                                                <label>{trans.contact_name} *</label>
+                                                <input className="form-control" value={form.last_name} onChange={set('last_name')} placeholder={trans.contact_name} />
+                                                {fe('last_name')}
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                                {!isIndividual && (
+                                    <div className="row gx-2">
+                                        <div className="mb-3 col-md-4">
+                                            <label>{rt.siren}</label>
+                                            <input className="form-control" value={form.siren} onChange={set('siren')} />
+                                            {fe('siren')}
+                                        </div>
+                                        <div className="mb-3 col-md-3">
+                                            <label>{rt.naf_code}</label>
+                                            <input className="form-control" value={form.naf_code} onChange={set('naf_code')} />
+                                            {fe('naf_code')}
+                                        </div>
+                                        <div className="mb-3 col-md-5">
+                                            <label>{rt.vat}</label>
+                                            <input className="form-control" value={form.intra_community_vat} onChange={set('intra_community_vat')} />
+                                            {registryPick && form.intra_community_vat && (
+                                                <small className="form-text text-body-secondary">{rt.vat_hint}</small>
+                                            )}
+                                            {fe('intra_community_vat')}
+                                        </div>
+                                    </div>
+                                )}
+                                {!isIndividual && form.address && (
+                                    <div className="d-flex align-items-center justify-content-between gap-2 border rounded p-2">
+                                        <div>
+                                            <div className="small text-body-secondary">{rt.address}</div>
+                                            <div>{formatAddress(form.address)}{form.address.country && form.address.country !== 'France' ? ` (${form.address.country})` : ''}</div>
+                                            {fe('address.adress')}{fe('address.zipcode')}{fe('address.city')}
+                                        </div>
+                                        <button type="button" className="btn btn-sm btn-outline-secondary"
+                                                title={rt.remove_address}
+                                                onClick={() => setVal('address', null)}>
+                                            <i className="fas fa-xmark" />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="card card-body mb-3">
+                                <label>{trans.comment}</label>
+                                <textarea className="form-control" rows="3" value={form.comment} onChange={set('comment')} placeholder="..." />
+                                {fe('comment')}
+                            </div>
+                        </>
+                    )}
                 </div>
-            </div>
-        </div>
+                <div className="modal-footer">
+                    <button type="button" className="btn btn-secondary" onClick={onClose}>{trans.cancel}</button>
+                    <button type="submit" className="btn btn-success" disabled={saving || !selectData}>
+                        {saving ? <><i className="fas fa-spinner fa-spin me-1" />{trans.saving}</> : trans.save}
+                    </button>
+                </div>
+            </form>
+        </Modal>
     );
 }
 

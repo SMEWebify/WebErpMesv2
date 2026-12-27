@@ -8,6 +8,7 @@ import QuoteLossStats from './quotes/QuoteLossStats.jsx';
 import { affairCategoryColumn, AffairCategoryFilter, AffairCategoryField } from './affairs/affairCategory.jsx';
 import GuideHelp from './GuideHelp';
 import { shortAmount, niceMax } from '../lib/chartScale';
+import Modal from './ui/Modal.jsx';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -628,175 +629,176 @@ function CreateModal({ show, onClose, endpoints, trans, initialTemplateId = null
 
     return (
         <>
-            <div className="modal fade show d-block" tabIndex="-1" style={{ background: 'rgba(0,0,0,.5)' }}>
-                <div className="modal-dialog modal-dialog-centered modal-xl">
-                    <div className="modal-content">
-                        <div className="modal-header bg-success">
-                            <h5 className="modal-title text-white">{trans.new_quote}<GuideHelp guide="devis-avance" section="creer-le-devis-ou-partir-dune-trame" /></h5>
-                            <button type="button" onClick={onClose} aria-label="Close" className="btn-close btn-close-white float-end"></button>
-                        </div>
-                        <form onSubmit={handleSubmit}>
-                            <div className="modal-body">
-                                {!selectData && <div className="text-center py-4"><i className="fas fa-spinner fa-spin fa-2x" /></div>}
-                                {selectData && (
-                                    <div className="card card-body mb-3">
-                                        {templates.length > 0 && (
-                                            <div className="row gx-2">
-                                                <div className="mb-3 col-md-12">
-                                                    <label><i className="fas fa-layer-group me-1 text-info" />{trans.start_from_template}</label>
-                                                    <select className="form-select" value={form.template_id} onChange={e => handleTemplateChange(e.target.value)}>
-                                                        <option value="">{trans.no_template}</option>
-                                                        {templates.map(t => (
-                                                            <option key={t.id} value={t.id}>
-                                                                {t.label} ({t.quote_lines_count} {String(trans.lines ?? '').toLowerCase()})
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                    {fieldError('template_id')}
-                                                </div>
-                                            </div>
-                                        )}
-                                        <div className="row gx-2">
-                                            <div className="mb-3 col-md-4">
-                                                <label>{trans.code}</label>
-                                                <input className="form-control" value={form.code} onChange={set('code')} />
-                                                {fieldError('code')}
-                                            </div>
-                                            <div className="mb-3 col-md-4">
-                                                <label>{trans.label}</label>
-                                                <input className="form-control" value={form.label} onChange={set('label')} />
-                                                {fieldError('label')}
-                                            </div>
-                                            <div className="mb-3 col-md-4">
-                                                <label>{trans.customer_reference}</label>
-                                                <input className="form-control" value={form.customer_reference} onChange={set('customer_reference')} />
-                                            </div>
-                                        </div>
-                                        <div className="row gx-2">
-                                            {/* Company */}
-                                            <div className="mb-3 col-md-4">
-                                                <label>{trans.company} *</label>
-                                                <select className="form-select" value={form.companies_id} onChange={e => handleCompanyChange(e.target.value)}>
-                                                    <option value="">—</option>
-                                                    {selectData.companies.map(c => (
-                                                        <option key={c.id} value={c.id}>{c.label}</option>
-                                                    ))}
-                                                </select>
-                                                {fieldError('companies_id')}
-                                            </div>
-                                            {/* Address + button */}
-                                            <div className="mb-3 col-md-4">
-                                                <label className="d-flex justify-content-between align-items-center">
-                                                    <span>{trans.address} *</span>
-                                                    {hasCompany && (
-                                                        <button type="button" className="btn btn-sm btn-outline-primary py-0 px-1" onClick={() => setShowAddrModal(true)}>
-                                                            <i className="fas fa-plus" />
-                                                        </button>
-                                                    )}
-                                                </label>
-                                                <select className="form-select" value={form.companies_addresses_id} onChange={set('companies_addresses_id')} disabled={!hasCompany}>
-                                                    <option value="">—</option>
-                                                    {addresses.map(a => (
-                                                        <option key={a.id} value={a.id}>{a.label} — {a.adress}</option>
-                                                    ))}
-                                                </select>
-                                                {fieldError('companies_addresses_id')}
-                                            </div>
-                                            {/* Contact + button */}
-                                            <div className="mb-3 col-md-4">
-                                                <label className="d-flex justify-content-between align-items-center">
-                                                    <span>{trans.contact} *</span>
-                                                    {hasCompany && (
-                                                        <button type="button" className="btn btn-sm btn-outline-info py-0 px-1" onClick={() => setShowCtctModal(true)}>
-                                                            <i className="fas fa-plus" />
-                                                        </button>
-                                                    )}
-                                                </label>
-                                                <select className="form-select" value={form.companies_contacts_id} onChange={set('companies_contacts_id')} disabled={!hasCompany}>
-                                                    <option value="">—</option>
-                                                    {contacts.map(c => (
-                                                        <option key={c.id} value={c.id}>{c.name}</option>
-                                                    ))}
-                                                </select>
-                                                {fieldError('companies_contacts_id')}
-                                            </div>
-                                        </div>
-                                        <div className="row gx-2">
-                                            <div className="mb-3 col-md-4">
-                                                <label>{trans.payment_condition} *</label>
-                                                <select className="form-select" value={form.accounting_payment_conditions_id} onChange={set('accounting_payment_conditions_id')}>
-                                                    <option value="">—</option>
-                                                    {selectData.payment_conditions.map(x => (
-                                                        <option key={x.id} value={x.id}>{x.label}</option>
-                                                    ))}
-                                                </select>
-                                                {fieldError('accounting_payment_conditions_id')}
-                                            </div>
-                                            <div className="mb-3 col-md-4">
-                                                <label>{trans.payment_method} *</label>
-                                                <select className="form-select" value={form.accounting_payment_methods_id} onChange={set('accounting_payment_methods_id')}>
-                                                    <option value="">—</option>
-                                                    {selectData.payment_methods.map(x => (
-                                                        <option key={x.id} value={x.id}>{x.label}</option>
-                                                    ))}
-                                                </select>
-                                                {fieldError('accounting_payment_methods_id')}
-                                            </div>
-                                            <div className="mb-3 col-md-4">
-                                                <label>{trans.delivery} *</label>
-                                                <select className="form-select" value={form.accounting_deliveries_id} onChange={set('accounting_deliveries_id')}>
-                                                    <option value="">—</option>
-                                                    {selectData.deliveries.map(x => (
-                                                        <option key={x.id} value={x.id}>{x.label}</option>
-                                                    ))}
-                                                </select>
-                                                {fieldError('accounting_deliveries_id')}
-                                            </div>
-                                        </div>
-                                        <div className="row gx-2">
-                                            <div className="mb-3 col-md-4">
-                                                <label>{trans.assignee} *</label>
-                                                <select className="form-select" value={form.user_id} onChange={set('user_id')}>
-                                                    <option value="">—</option>
-                                                    {selectData.users.map(u => (
-                                                        <option key={u.id} value={u.id}>{u.name}</option>
-                                                    ))}
-                                                </select>
-                                                {fieldError('user_id')}
-                                            </div>
-                                            <div className="mb-3 col-md-4">
-                                                <label>{trans.validity_date}</label>
-                                                <input type="date" className="form-control" value={form.validity_date} onChange={set('validity_date')} />
-                                            </div>
-                                            {selectData.affair_categories?.length > 0 && (
-                                                <div className="mb-3 col-md-4">
-                                                    <AffairCategoryField
-                                                        categories={selectData.affair_categories}
-                                                        value={form.affair_category_id}
-                                                        onChange={v => setForm(f => ({ ...f, affair_category_id: v }))}
-                                                        trans={trans}
-                                                        error={errors.affair_category_id?.[0]}
-                                                    />
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="mb-3">
-                                            <label>{trans.comment}</label>
-                                            <textarea className="form-control" rows="2" value={form.comment} onChange={set('comment')} />
+            <Modal
+                onClose={onClose}
+                title={<>{trans.new_quote}<GuideHelp guide="devis-avance" section="creer-le-devis-ou-partir-dune-trame" /></>}
+                titleClassName="text-white"
+                headerClassName="bg-success"
+                lightClose
+                size="xl"
+                centered
+                withBody={false}
+            >
+                <form onSubmit={handleSubmit}>
+                    <div className="modal-body">
+                        {!selectData && <div className="text-center py-4"><i className="fas fa-spinner fa-spin fa-2x" /></div>}
+                        {selectData && (
+                            <div className="card card-body mb-3">
+                                {templates.length > 0 && (
+                                    <div className="row gx-2">
+                                        <div className="mb-3 col-md-12">
+                                            <label><i className="fas fa-layer-group me-1 text-info" />{trans.start_from_template}</label>
+                                            <select className="form-select" value={form.template_id} onChange={e => handleTemplateChange(e.target.value)}>
+                                                <option value="">{trans.no_template}</option>
+                                                {templates.map(t => (
+                                                    <option key={t.id} value={t.id}>
+                                                        {t.label} ({t.quote_lines_count} {String(trans.lines ?? '').toLowerCase()})
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            {fieldError('template_id')}
                                         </div>
                                     </div>
                                 )}
+                                <div className="row gx-2">
+                                    <div className="mb-3 col-md-4">
+                                        <label>{trans.code}</label>
+                                        <input className="form-control" value={form.code} onChange={set('code')} />
+                                        {fieldError('code')}
+                                    </div>
+                                    <div className="mb-3 col-md-4">
+                                        <label>{trans.label}</label>
+                                        <input className="form-control" value={form.label} onChange={set('label')} />
+                                        {fieldError('label')}
+                                    </div>
+                                    <div className="mb-3 col-md-4">
+                                        <label>{trans.customer_reference}</label>
+                                        <input className="form-control" value={form.customer_reference} onChange={set('customer_reference')} />
+                                    </div>
+                                </div>
+                                <div className="row gx-2">
+                                    {/* Company */}
+                                    <div className="mb-3 col-md-4">
+                                        <label>{trans.company} *</label>
+                                        <select className="form-select" value={form.companies_id} onChange={e => handleCompanyChange(e.target.value)}>
+                                            <option value="">—</option>
+                                            {selectData.companies.map(c => (
+                                                <option key={c.id} value={c.id}>{c.label}</option>
+                                            ))}
+                                        </select>
+                                        {fieldError('companies_id')}
+                                    </div>
+                                    {/* Address + button */}
+                                    <div className="mb-3 col-md-4">
+                                        <label className="d-flex justify-content-between align-items-center">
+                                            <span>{trans.address} *</span>
+                                            {hasCompany && (
+                                                <button type="button" className="btn btn-sm btn-outline-primary py-0 px-1" onClick={() => setShowAddrModal(true)}>
+                                                    <i className="fas fa-plus" />
+                                                </button>
+                                            )}
+                                        </label>
+                                        <select className="form-select" value={form.companies_addresses_id} onChange={set('companies_addresses_id')} disabled={!hasCompany}>
+                                            <option value="">—</option>
+                                            {addresses.map(a => (
+                                                <option key={a.id} value={a.id}>{a.label} — {a.adress}</option>
+                                            ))}
+                                        </select>
+                                        {fieldError('companies_addresses_id')}
+                                    </div>
+                                    {/* Contact + button */}
+                                    <div className="mb-3 col-md-4">
+                                        <label className="d-flex justify-content-between align-items-center">
+                                            <span>{trans.contact} *</span>
+                                            {hasCompany && (
+                                                <button type="button" className="btn btn-sm btn-outline-info py-0 px-1" onClick={() => setShowCtctModal(true)}>
+                                                    <i className="fas fa-plus" />
+                                                </button>
+                                            )}
+                                        </label>
+                                        <select className="form-select" value={form.companies_contacts_id} onChange={set('companies_contacts_id')} disabled={!hasCompany}>
+                                            <option value="">—</option>
+                                            {contacts.map(c => (
+                                                <option key={c.id} value={c.id}>{c.name}</option>
+                                            ))}
+                                        </select>
+                                        {fieldError('companies_contacts_id')}
+                                    </div>
+                                </div>
+                                <div className="row gx-2">
+                                    <div className="mb-3 col-md-4">
+                                        <label>{trans.payment_condition} *</label>
+                                        <select className="form-select" value={form.accounting_payment_conditions_id} onChange={set('accounting_payment_conditions_id')}>
+                                            <option value="">—</option>
+                                            {selectData.payment_conditions.map(x => (
+                                                <option key={x.id} value={x.id}>{x.label}</option>
+                                            ))}
+                                        </select>
+                                        {fieldError('accounting_payment_conditions_id')}
+                                    </div>
+                                    <div className="mb-3 col-md-4">
+                                        <label>{trans.payment_method} *</label>
+                                        <select className="form-select" value={form.accounting_payment_methods_id} onChange={set('accounting_payment_methods_id')}>
+                                            <option value="">—</option>
+                                            {selectData.payment_methods.map(x => (
+                                                <option key={x.id} value={x.id}>{x.label}</option>
+                                            ))}
+                                        </select>
+                                        {fieldError('accounting_payment_methods_id')}
+                                    </div>
+                                    <div className="mb-3 col-md-4">
+                                        <label>{trans.delivery} *</label>
+                                        <select className="form-select" value={form.accounting_deliveries_id} onChange={set('accounting_deliveries_id')}>
+                                            <option value="">—</option>
+                                            {selectData.deliveries.map(x => (
+                                                <option key={x.id} value={x.id}>{x.label}</option>
+                                            ))}
+                                        </select>
+                                        {fieldError('accounting_deliveries_id')}
+                                    </div>
+                                </div>
+                                <div className="row gx-2">
+                                    <div className="mb-3 col-md-4">
+                                        <label>{trans.assignee} *</label>
+                                        <select className="form-select" value={form.user_id} onChange={set('user_id')}>
+                                            <option value="">—</option>
+                                            {selectData.users.map(u => (
+                                                <option key={u.id} value={u.id}>{u.name}</option>
+                                            ))}
+                                        </select>
+                                        {fieldError('user_id')}
+                                    </div>
+                                    <div className="mb-3 col-md-4">
+                                        <label>{trans.validity_date}</label>
+                                        <input type="date" className="form-control" value={form.validity_date} onChange={set('validity_date')} />
+                                    </div>
+                                    {selectData.affair_categories?.length > 0 && (
+                                        <div className="mb-3 col-md-4">
+                                            <AffairCategoryField
+                                                categories={selectData.affair_categories}
+                                                value={form.affair_category_id}
+                                                onChange={v => setForm(f => ({ ...f, affair_category_id: v }))}
+                                                trans={trans}
+                                                error={errors.affair_category_id?.[0]}
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="mb-3">
+                                    <label>{trans.comment}</label>
+                                    <textarea className="form-control" rows="2" value={form.comment} onChange={set('comment')} />
+                                </div>
                             </div>
-                            <div className="modal-footer">
-                                <button type="button" className="btn btn-secondary" onClick={onClose}>{trans.cancel}</button>
-                                <button type="submit" className="btn btn-success" disabled={saving || !selectData}>
-                                    {saving ? <><i className="fas fa-spinner fa-spin me-1" />{trans.saving}</> : trans.save}
-                                </button>
-                            </div>
-                        </form>
+                        )}
                     </div>
-                </div>
-            </div>
+                    <div className="modal-footer">
+                        <button type="button" className="btn btn-secondary" onClick={onClose}>{trans.cancel}</button>
+                        <button type="submit" className="btn btn-success" disabled={saving || !selectData}>
+                            {saving ? <><i className="fas fa-spinner fa-spin me-1" />{trans.saving}</> : trans.save}
+                        </button>
+                    </div>
+                </form>
+            </Modal>
 
             {/* Sub-modals rendered on top */}
             <CreateAddressSubModal

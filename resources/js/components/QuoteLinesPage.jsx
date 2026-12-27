@@ -20,6 +20,7 @@ import { fmt } from '../lib/i18n.js';
 import SubAssemblyBadge from './table/SubAssemblyBadge';
 import LineTasksTable from './lines/LineTasksTable.jsx';
 import PriceGrid from './lines/PriceGrid.jsx';
+import Modal from './ui/Modal.jsx';
 
 // Textes de l'écran (resources/lang/*/sales_lines.php), posés par QuoteLinesPage
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -998,47 +999,42 @@ function ConvertOrderModal({ count, onConfirm, onClose }) {
     const [presentation, setPresentation] = useState('keep');
 
     return (
-        <div className="modal d-block" tabIndex={-1} style={{ background: 'rgba(0,0,0,0.4)' }}>
-            <div className="modal-dialog">
-                <div className="modal-content">
-                    <div className="modal-header">
-                        <h5 className="modal-title">{fmt(count > 1 ? (L.create_order_title_many ?? 'Créer une commande (:count lignes)') : (L.create_order_title_one ?? 'Créer une commande (:count ligne)'), { count })}<GuideHelp guide="vente-complete" section="transformer-le-devis-en-commande" /></h5>
-                        <button type="button" onClick={onClose} aria-label="Close" className="btn-close float-end"></button>
+        <Modal
+            onClose={onClose}
+            title={<>{fmt(count > 1 ? (L.create_order_title_many ?? 'Créer une commande (:count lignes)') : (L.create_order_title_one ?? 'Créer une commande (:count ligne)'), { count })}<GuideHelp guide="vente-complete" section="transformer-le-devis-en-commande" /></>}
+            footer={(
+                <>
+                    <button type="button" className="btn btn-outline-secondary btn-sm" onClick={onClose}>{L.cancel ?? 'Annuler'}</button>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => onConfirm(presentation)}>
+                        <i className="fas fa-folder me-1" />{L.create_order_confirm ?? 'Créer la commande'}
+                    </button>
+                </>
+            )}
+        >
+            <p className="mb-2">{L.convert_intro ?? 'Ce devis contient des sections, sous-totaux ou textes. Sur la commande :'}</p>
+            <div className="form-check mb-2">
+                <input type="radio" id="presentation-keep" className="form-check-input"
+                    checked={presentation === 'keep'} onChange={() => setPresentation('keep')} />
+                <label className="form-check-label" htmlFor="presentation-keep">
+                    <strong>{L.convert_keep ?? 'Reporter la mise en page'}</strong>
+                    <div className="small text-muted">
+                        {L.convert_keep_help ?? 'Les sections des lignes choisies, leurs sous-totaux et textes, les forfaits et lignes masquées : le PDF de commande ressemble au devis.'}
                     </div>
-                    <div className="modal-body">
-                        <p className="mb-2">{L.convert_intro ?? 'Ce devis contient des sections, sous-totaux ou textes. Sur la commande :'}</p>
-                        <div className="form-check mb-2">
-                            <input type="radio" id="presentation-keep" className="form-check-input"
-                                checked={presentation === 'keep'} onChange={() => setPresentation('keep')} />
-                            <label className="form-check-label" htmlFor="presentation-keep">
-                                <strong>{L.convert_keep ?? 'Reporter la mise en page'}</strong>
-                                <div className="small text-muted">
-                                    {L.convert_keep_help ?? 'Les sections des lignes choisies, leurs sous-totaux et textes, les forfaits et lignes masquées : le PDF de commande ressemble au devis.'}
-                                </div>
-                            </label>
-                        </div>
-                        <div className="form-check ">
-                            <input type="radio" id="presentation-drop" className="form-check-input"
-                                checked={presentation === 'drop'} onChange={() => setPresentation('drop')} />
-                            <label className="form-check-label" htmlFor="presentation-drop">
-                                <strong>{L.convert_drop ?? 'Articles seuls'}</strong>
-                                <div className="small text-muted">{L.convert_drop_help ?? 'La commande ne reprend que les lignes article.'}</div>
-                            </label>
-                        </div>
-                        <p className="small text-muted mt-3 mb-0">
-                            <i className="fas fa-info-circle me-1" />
-                            {L.convert_note ?? 'Dans les deux cas, seuls les articles se livrent et se facturent.'}
-                        </p>
-                    </div>
-                    <div className="modal-footer">
-                        <button type="button" className="btn btn-outline-secondary btn-sm" onClick={onClose}>{L.cancel ?? 'Annuler'}</button>
-                        <button type="button" className="btn btn-primary btn-sm" onClick={() => onConfirm(presentation)}>
-                            <i className="fas fa-folder me-1" />{L.create_order_confirm ?? 'Créer la commande'}
-                        </button>
-                    </div>
-                </div>
+                </label>
             </div>
-        </div>
+            <div className="form-check ">
+                <input type="radio" id="presentation-drop" className="form-check-input"
+                    checked={presentation === 'drop'} onChange={() => setPresentation('drop')} />
+                <label className="form-check-label" htmlFor="presentation-drop">
+                    <strong>{L.convert_drop ?? 'Articles seuls'}</strong>
+                    <div className="small text-muted">{L.convert_drop_help ?? 'La commande ne reprend que les lignes article.'}</div>
+                </label>
+            </div>
+            <p className="small text-muted mt-3 mb-0">
+                <i className="fas fa-info-circle me-1" />
+                {L.convert_note ?? 'Dans les deux cas, seuls les articles se livrent et se facturent.'}
+            </p>
+        </Modal>
     );
 }
 
@@ -1094,84 +1090,83 @@ function ImportLinesModal({ endpoints, onImported, onClose }) {
     const money = (v) => Number(v ?? 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     return (
-        <div className="modal fade show d-block" tabIndex="-1" style={{ background: 'rgba(0,0,0,.5)' }}>
-            <div className="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-                <div className="modal-content">
-                    <div className="modal-header">
-                        <h5 className="modal-title"><i className="fas fa-file-import me-2" />{L.import_title ?? 'Importer des lignes d\'un autre devis'}<GuideHelp guide="devis-avance" section="copier-des-lignes-dun-autre-devis-ou-dune-trame" /></h5>
-                        <button type="button" onClick={onClose} aria-label="Close" className="btn-close float-end"></button>
-                    </div>
-                    <div className="modal-body">
-                        <div className="input-group input-group-sm mb-3">
-                            <span className="input-group-text"><i className="fas fa-search" /></span>
-                            <input type="text" className="form-control" autoFocus
-                                placeholder={L.import_search ?? 'Code, libellé, client ou ligne…'}
-                                value={search} onChange={(e) => setSearch(e.target.value)} />
-                        </div>
-                        <p className="text-muted small">
-                            {L.import_help ?? 'Les lignes sont recopiées en fin de devis avec leur détail technique, leur gamme, leur nomenclature et leurs fichiers.'}
-                        </p>
-                        {error && <div className="alert alert-danger py-2">{error}</div>}
-                        {sources === null ? (
-                            <div className="text-center py-4"><i className="fas fa-spinner fa-spin me-2" />{L.loading ?? 'Chargement…'}</div>
-                        ) : sources.length === 0 ? (
-                            <p className="text-muted text-center py-4">{L.import_none ?? 'Aucun devis ne correspond.'}</p>
-                        ) : sources.map((source) => {
-                            const isOpen   = open.has(source.id);
-                            const selected = source.lines.filter((l) => picked.has(l.id)).length;
-                            return (
-                                <div key={source.id} className="card card-outline card-secondary mb-2">
-                                    <div className="card-header py-2 d-flex align-items-center" style={{ cursor: 'pointer', gap: '.5rem' }}
-                                        onClick={() => toggle(open, setOpen, source.id)}>
-                                        <input type="checkbox" onClick={(e) => e.stopPropagation()}
-                                            checked={selected > 0 && selected === source.lines.length}
-                                            ref={(el) => { if (el) el.indeterminate = selected > 0 && selected < source.lines.length; }}
-                                            onChange={() => toggleQuote(source)} />
-                                        <i className={`fas fa-chevron-${isOpen ? 'down' : 'right'} text-muted`} />
-                                        {source.is_template
-                                            ? <span className="badge text-bg-info"><i className="fas fa-layer-group me-1" />{L.template ?? 'Trame'}</span>
-                                            : <span className="badge text-bg-light">{source.code}</span>}
-                                        <strong className="text-truncate">{source.label}</strong>
-                                        {source.companie && <span className="text-muted small text-truncate">— {source.companie}</span>}
-                                        <span className="ms-auto badge text-bg-secondary">
-                                            {selected > 0 ? `${selected} / ` : ''}{nLines(source.lines.length)}
-                                        </span>
-                                    </div>
-                                    {isOpen && (
-                                        <div className="card-body p-0">
-                                            <table className="table table-sm table-hover mb-0">
-                                                <tbody>
-                                                    {source.lines.map((l) => (
-                                                        <tr key={l.id} style={{ cursor: 'pointer' }} onClick={() => toggle(picked, setPicked, l.id)}>
-                                                            <td style={{ width: 32 }}>
-                                                                <input type="checkbox" checked={picked.has(l.id)} readOnly />
-                                                            </td>
-                                                            <td className="text-muted small">{l.code}</td>
-                                                            <td>{l.label}</td>
-                                                            <td className="text-end">{formatQty(l.qty)}</td>
-                                                            <td className="text-end text-nowrap">{money(l.selling_price)}</td>
-                                                        </tr>
-                                                    ))}
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    )}
-                                </div>
-                            );
-                        })}
-                    </div>
-                    <div className="modal-footer">
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>{L.cancel ?? 'Annuler'}</button>
-                        <button type="button" className="btn btn-primary btn-sm" disabled={picked.size === 0 || saving} onClick={handleImport}>
-                            {saving ? <i className="fas fa-spinner fa-spin me-1" /> : <i className="fas fa-file-import me-1" />}
-                            {picked.size > 0
-                                ? fmt(picked.size > 1 ? (L.import_n_lines_many ?? 'Importer :count lignes') : (L.import_n_lines_one ?? 'Importer :count ligne'), { count: picked.size })
-                                : (L.import ?? 'Importer')}
-                        </button>
-                    </div>
-                </div>
+        <Modal
+            onClose={onClose}
+            title={<>{L.import_title ?? 'Importer des lignes d\'un autre devis'}<GuideHelp guide="devis-avance" section="copier-des-lignes-dun-autre-devis-ou-dune-trame" /></>}
+            icon="fas fa-file-import"
+            size="lg"
+            centered
+            scrollable
+            footer={(
+                <>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>{L.cancel ?? 'Annuler'}</button>
+                    <button type="button" className="btn btn-primary btn-sm" disabled={picked.size === 0 || saving} onClick={handleImport}>
+                        {saving ? <i className="fas fa-spinner fa-spin me-1" /> : <i className="fas fa-file-import me-1" />}
+                        {picked.size > 0
+                            ? fmt(picked.size > 1 ? (L.import_n_lines_many ?? 'Importer :count lignes') : (L.import_n_lines_one ?? 'Importer :count ligne'), { count: picked.size })
+                            : (L.import ?? 'Importer')}
+                    </button>
+                </>
+            )}
+        >
+            <div className="input-group input-group-sm mb-3">
+                <span className="input-group-text"><i className="fas fa-search" /></span>
+                <input type="text" className="form-control" autoFocus
+                    placeholder={L.import_search ?? 'Code, libellé, client ou ligne…'}
+                    value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
-        </div>
+            <p className="text-muted small">
+                {L.import_help ?? 'Les lignes sont recopiées en fin de devis avec leur détail technique, leur gamme, leur nomenclature et leurs fichiers.'}
+            </p>
+            {error && <div className="alert alert-danger py-2">{error}</div>}
+            {sources === null ? (
+                <div className="text-center py-4"><i className="fas fa-spinner fa-spin me-2" />{L.loading ?? 'Chargement…'}</div>
+            ) : sources.length === 0 ? (
+                <p className="text-muted text-center py-4">{L.import_none ?? 'Aucun devis ne correspond.'}</p>
+            ) : sources.map((source) => {
+                const isOpen   = open.has(source.id);
+                const selected = source.lines.filter((l) => picked.has(l.id)).length;
+                return (
+                    <div key={source.id} className="card card-outline card-secondary mb-2">
+                        <div className="card-header py-2 d-flex align-items-center" style={{ cursor: 'pointer', gap: '.5rem' }}
+                            onClick={() => toggle(open, setOpen, source.id)}>
+                            <input type="checkbox" onClick={(e) => e.stopPropagation()}
+                                checked={selected > 0 && selected === source.lines.length}
+                                ref={(el) => { if (el) el.indeterminate = selected > 0 && selected < source.lines.length; }}
+                                onChange={() => toggleQuote(source)} />
+                            <i className={`fas fa-chevron-${isOpen ? 'down' : 'right'} text-muted`} />
+                            {source.is_template
+                                ? <span className="badge text-bg-info"><i className="fas fa-layer-group me-1" />{L.template ?? 'Trame'}</span>
+                                : <span className="badge text-bg-light">{source.code}</span>}
+                            <strong className="text-truncate">{source.label}</strong>
+                            {source.companie && <span className="text-muted small text-truncate">— {source.companie}</span>}
+                            <span className="ms-auto badge text-bg-secondary">
+                                {selected > 0 ? `${selected} / ` : ''}{nLines(source.lines.length)}
+                            </span>
+                        </div>
+                        {isOpen && (
+                            <div className="card-body p-0">
+                                <table className="table table-sm table-hover mb-0">
+                                    <tbody>
+                                        {source.lines.map((l) => (
+                                            <tr key={l.id} style={{ cursor: 'pointer' }} onClick={() => toggle(picked, setPicked, l.id)}>
+                                                <td style={{ width: 32 }}>
+                                                    <input type="checkbox" checked={picked.has(l.id)} readOnly />
+                                                </td>
+                                                <td className="text-muted small">{l.code}</td>
+                                                <td>{l.label}</td>
+                                                <td className="text-end">{formatQty(l.qty)}</td>
+                                                <td className="text-end text-nowrap">{money(l.selling_price)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </div>
+                );
+            })}
+        </Modal>
     );
 }
 

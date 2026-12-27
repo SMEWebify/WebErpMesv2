@@ -6,6 +6,7 @@ import { affairCategoryColumn, AffairCategoryFilter, AffairCategoryField } from 
 import { sendWithLossReason } from '../lib/lossReason.jsx';
 import GuideHelp from './GuideHelp';
 import DonutChart from './charts/StatusDonutChart.jsx';
+import Modal from './ui/Modal.jsx';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -398,125 +399,122 @@ function CreateModal({ endpoints, trans, onClose }) {
     };
 
     return (
-        <>
-            <div className="modal-backdrop fade show" style={{ zIndex: 1040 }} onClick={onClose} />
-            <div className="modal show d-block" tabIndex="-1" style={{ zIndex: 1050 }}>
-                <div className="modal-dialog modal-lg">
-                    <div className="modal-content">
-                        <div className="modal-header bg-success">
-                            <h5 className="modal-title text-white">{trans.new_opportunity ?? 'New opportunity'}<GuideHelp guide="vente-complete" section="transformer-le-lead-en-opportunite" /></h5>
-                            <button onClick={onClose} aria-label="Close" className="btn-close btn-close-white float-end"></button>
-                        </div>
-                        <div className="modal-body">
-                            <div className="row">
-                                {/* Label */}
-                                <div className="col-md-8 mb-2">
-                                    <label className="mb-0 small">{trans.opportunity_name ?? 'Name'} *</label>
-                                    <input className={`form-control form-control-sm ${errors.label ? 'is-invalid' : ''}`}
-                                        value={form.label} onChange={e => set('label', e.target.value)} />
-                                    {errors.label && <div className="invalid-feedback">{errors.label[0]}</div>}
-                                </div>
-                                {/* User */}
-                                <div className="col-md-4 mb-2">
-                                    <label className="mb-0 small">{trans.user ?? 'User'} *</label>
-                                    <select className={`form-select form-select-sm ${errors.user_id ? 'is-invalid' : ''}`}
-                                        value={form.user_id} onChange={e => set('user_id', e.target.value)}>
-                                        <option value="">—</option>
-                                        {(selectData?.users ?? []).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
-                                    </select>
-                                    {errors.user_id && <div className="invalid-feedback">{errors.user_id[0]}</div>}
-                                </div>
-                                {/* Company */}
-                                <div className="col-12 mb-2">
-                                    <label className="mb-0 small">{trans.company ?? 'Company'} *</label>
-                                    <select className={`form-select form-select-sm ${errors.companies_id ? 'is-invalid' : ''}`}
-                                        value={form.companies_id} onChange={e => {
-                                            set('companies_id', e.target.value);
-                                            set('companies_addresses_id', '');
-                                            set('companies_contacts_id', '');
-                                        }}>
-                                        <option value="">—</option>
-                                        {(selectData?.companies ?? []).map(c => (
-                                            <option key={c.id} value={c.id}>{c.label ?? c.code}</option>
-                                        ))}
-                                    </select>
-                                    {errors.companies_id && <div className="invalid-feedback">{errors.companies_id[0]}</div>}
-                                </div>
-                                {/* Address */}
-                                <div className="col-md-6 mb-2">
-                                    <label className="mb-0 small">{trans.address_select ?? 'Address'} *</label>
-                                    <select className={`form-select form-select-sm ${errors.companies_addresses_id ? 'is-invalid' : ''}`}
-                                        value={form.companies_addresses_id}
-                                        onChange={e => set('companies_addresses_id', e.target.value)}
-                                        disabled={!form.companies_id}>
-                                        <option value="">—</option>
-                                        {addresses.map(a => <option key={a.id} value={a.id}>{a.label} — {a.adress}</option>)}
-                                    </select>
-                                    {errors.companies_addresses_id && <div className="invalid-feedback">{errors.companies_addresses_id[0]}</div>}
-                                </div>
-                                {/* Contact */}
-                                <div className="col-md-6 mb-2">
-                                    <label className="mb-0 small">{trans.contact_select ?? 'Contact'} *</label>
-                                    <select className={`form-select form-select-sm ${errors.companies_contacts_id ? 'is-invalid' : ''}`}
-                                        value={form.companies_contacts_id}
-                                        onChange={e => set('companies_contacts_id', e.target.value)}
-                                        disabled={!form.companies_id}>
-                                        <option value="">—</option>
-                                        {contacts.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                                    </select>
-                                    {errors.companies_contacts_id && <div className="invalid-feedback">{errors.companies_contacts_id[0]}</div>}
-                                </div>
-                                {/* Probability */}
-                                <div className="col-md-6 mb-2">
-                                    <label className="mb-0 small">{trans.probability ?? 'Probability'} * (%)</label>
-                                    <input type="number" min="0" max="100"
-                                        className={`form-control form-control-sm ${errors.probality ? 'is-invalid' : ''}`}
-                                        value={form.probality} onChange={e => set('probality', e.target.value)} />
-                                    {errors.probality && <div className="invalid-feedback">{errors.probality[0]}</div>}
-                                </div>
-                                {/* Budget */}
-                                <div className="col-md-6 mb-2">
-                                    <label className="mb-0 small">{trans.budget ?? 'Budget'} *</label>
-                                    <input type="number" min="0" step="0.01"
-                                        className={`form-control form-control-sm ${errors.budget ? 'is-invalid' : ''}`}
-                                        value={form.budget} onChange={e => set('budget', e.target.value)} />
-                                    {errors.budget && <div className="invalid-feedback">{errors.budget[0]}</div>}
-                                </div>
-                                {/* Affair category */}
-                                {selectData?.affair_categories?.length > 0 && (
-                                    <div className="col-md-6 mb-2">
-                                        <AffairCategoryField
-                                            categories={selectData.affair_categories}
-                                            value={form.affair_category_id}
-                                            onChange={v => set('affair_category_id', v)}
-                                            trans={trans}
-                                            error={errors.affair_category_id?.[0]}
-                                            className="form-select form-select-sm"
-                                            labelClassName="mb-0 small"
-                                        />
-                                    </div>
-                                )}
-                                {/* Comment */}
-                                <div className="col-12 mb-2">
-                                    <label className="mb-0 small">{trans.comment ?? 'Comment'}</label>
-                                    <textarea className="form-control form-control-sm" rows={3}
-                                        value={form.comment} onChange={e => set('comment', e.target.value)} />
-                                </div>
-                            </div>
-                        </div>
-                        <div className="modal-footer">
-                            <button className="btn btn-secondary btn-sm" onClick={onClose}>
-                                {trans.close ?? 'Close'}
-                            </button>
-                            <button className="btn btn-success btn-sm" onClick={save} disabled={saving}>
-                                <i className="fas fa-save me-1" />
-                                {saving ? '…' : (trans.submit ?? 'Submit')}
-                            </button>
-                        </div>
+        <Modal
+            onClose={onClose}
+            title={<>{trans.new_opportunity ?? 'New opportunity'}<GuideHelp guide="vente-complete" section="transformer-le-lead-en-opportunite" /></>}
+            titleClassName="text-white"
+            headerClassName="bg-success"
+            lightClose
+            size="lg"
+            zIndex={1050}
+            footer={(
+                <>
+                    <button className="btn btn-secondary btn-sm" onClick={onClose}>
+                        {trans.close ?? 'Close'}
+                    </button>
+                    <button className="btn btn-success btn-sm" onClick={save} disabled={saving}>
+                        <i className="fas fa-save me-1" />
+                        {saving ? '…' : (trans.submit ?? 'Submit')}
+                    </button>
+                </>
+            )}
+        >
+            <div className="row">
+                {/* Label */}
+                <div className="col-md-8 mb-2">
+                    <label className="mb-0 small">{trans.opportunity_name ?? 'Name'} *</label>
+                    <input className={`form-control form-control-sm ${errors.label ? 'is-invalid' : ''}`}
+                        value={form.label} onChange={e => set('label', e.target.value)} />
+                    {errors.label && <div className="invalid-feedback">{errors.label[0]}</div>}
+                </div>
+                {/* User */}
+                <div className="col-md-4 mb-2">
+                    <label className="mb-0 small">{trans.user ?? 'User'} *</label>
+                    <select className={`form-select form-select-sm ${errors.user_id ? 'is-invalid' : ''}`}
+                        value={form.user_id} onChange={e => set('user_id', e.target.value)}>
+                        <option value="">—</option>
+                        {(selectData?.users ?? []).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                    </select>
+                    {errors.user_id && <div className="invalid-feedback">{errors.user_id[0]}</div>}
+                </div>
+                {/* Company */}
+                <div className="col-12 mb-2">
+                    <label className="mb-0 small">{trans.company ?? 'Company'} *</label>
+                    <select className={`form-select form-select-sm ${errors.companies_id ? 'is-invalid' : ''}`}
+                        value={form.companies_id} onChange={e => {
+                            set('companies_id', e.target.value);
+                            set('companies_addresses_id', '');
+                            set('companies_contacts_id', '');
+                        }}>
+                        <option value="">—</option>
+                        {(selectData?.companies ?? []).map(c => (
+                            <option key={c.id} value={c.id}>{c.label ?? c.code}</option>
+                        ))}
+                    </select>
+                    {errors.companies_id && <div className="invalid-feedback">{errors.companies_id[0]}</div>}
+                </div>
+                {/* Address */}
+                <div className="col-md-6 mb-2">
+                    <label className="mb-0 small">{trans.address_select ?? 'Address'} *</label>
+                    <select className={`form-select form-select-sm ${errors.companies_addresses_id ? 'is-invalid' : ''}`}
+                        value={form.companies_addresses_id}
+                        onChange={e => set('companies_addresses_id', e.target.value)}
+                        disabled={!form.companies_id}>
+                        <option value="">—</option>
+                        {addresses.map(a => <option key={a.id} value={a.id}>{a.label} — {a.adress}</option>)}
+                    </select>
+                    {errors.companies_addresses_id && <div className="invalid-feedback">{errors.companies_addresses_id[0]}</div>}
+                </div>
+                {/* Contact */}
+                <div className="col-md-6 mb-2">
+                    <label className="mb-0 small">{trans.contact_select ?? 'Contact'} *</label>
+                    <select className={`form-select form-select-sm ${errors.companies_contacts_id ? 'is-invalid' : ''}`}
+                        value={form.companies_contacts_id}
+                        onChange={e => set('companies_contacts_id', e.target.value)}
+                        disabled={!form.companies_id}>
+                        <option value="">—</option>
+                        {contacts.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                    {errors.companies_contacts_id && <div className="invalid-feedback">{errors.companies_contacts_id[0]}</div>}
+                </div>
+                {/* Probability */}
+                <div className="col-md-6 mb-2">
+                    <label className="mb-0 small">{trans.probability ?? 'Probability'} * (%)</label>
+                    <input type="number" min="0" max="100"
+                        className={`form-control form-control-sm ${errors.probality ? 'is-invalid' : ''}`}
+                        value={form.probality} onChange={e => set('probality', e.target.value)} />
+                    {errors.probality && <div className="invalid-feedback">{errors.probality[0]}</div>}
+                </div>
+                {/* Budget */}
+                <div className="col-md-6 mb-2">
+                    <label className="mb-0 small">{trans.budget ?? 'Budget'} *</label>
+                    <input type="number" min="0" step="0.01"
+                        className={`form-control form-control-sm ${errors.budget ? 'is-invalid' : ''}`}
+                        value={form.budget} onChange={e => set('budget', e.target.value)} />
+                    {errors.budget && <div className="invalid-feedback">{errors.budget[0]}</div>}
+                </div>
+                {/* Affair category */}
+                {selectData?.affair_categories?.length > 0 && (
+                    <div className="col-md-6 mb-2">
+                        <AffairCategoryField
+                            categories={selectData.affair_categories}
+                            value={form.affair_category_id}
+                            onChange={v => set('affair_category_id', v)}
+                            trans={trans}
+                            error={errors.affair_category_id?.[0]}
+                            className="form-select form-select-sm"
+                            labelClassName="mb-0 small"
+                        />
                     </div>
+                )}
+                {/* Comment */}
+                <div className="col-12 mb-2">
+                    <label className="mb-0 small">{trans.comment ?? 'Comment'}</label>
+                    <textarea className="form-control form-control-sm" rows={3}
+                        value={form.comment} onChange={e => set('comment', e.target.value)} />
                 </div>
             </div>
-        </>
+        </Modal>
     );
 }
 

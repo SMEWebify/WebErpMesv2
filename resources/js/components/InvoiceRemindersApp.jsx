@@ -3,6 +3,7 @@ import { DataTable } from './table';
 import { apiFetchOrThrow } from '../lib/http';
 import { formatCurrency, formatDate } from '../utils';
 import GuideHelp from './GuideHelp';
+import Modal from './ui/Modal.jsx';
 
 // Écran « Factures à relancer » : factures échues non soldées, groupées par
 // client, niveau proposé selon le retard (InvoiceReminderService). Rien ne
@@ -53,63 +54,60 @@ function SendModal({ group, endpoints, trans, onClose, onDone }) {
     const set = (k, v) => setDraft(d => ({ ...d, [k]: v }));
 
     return (
-        <>
-            <div className="modal-backdrop fade show" style={{ zIndex: 1040 }} onClick={onClose} />
-            <div className="modal show d-block" tabIndex="-1" style={{ zIndex: 1050 }}>
-                <div className="modal-dialog modal-lg modal-dialog-scrollable">
-                    <div className="modal-content">
-                        <div className="modal-header">
-                            <h5 className="modal-title">
-                                <i className="fas fa-envelope me-2" />
-                                {(trans.send_title ?? '').replace(':client', group.companyLabel)}
-                                <GuideHelp guide="facturation" section="relancer-les-impayes" />
-                                {draft?.label && <span className="ms-2"><LevelBadge label={draft.label} color={group.color} /></span>}
-                            </h5>
-                            <button type="button" className="btn-close" aria-label="Close" onClick={onClose} />
-                        </div>
-                        <div className="modal-body">
-                            {error && <div className="alert alert-danger">{error}</div>}
-                            {!draft && !error && <div className="text-center py-4"><i className="fas fa-spinner fa-spin fa-2x" /></div>}
-                            {draft && (
-                                <>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-bold" htmlFor="reminder-to">{trans.to}</label>
-                                        <input id="reminder-to" type="email" className="form-control" value={draft.to} onChange={e => set('to', e.target.value)} />
-                                    </div>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-bold" htmlFor="reminder-subject">{trans.subject}</label>
-                                        <input id="reminder-subject" type="text" className="form-control" value={draft.subject} onChange={e => set('subject', e.target.value)} />
-                                    </div>
-                                    <div className="mb-2 d-flex justify-content-between align-items-center">
-                                        <span className="form-label fw-bold mb-0">{trans.message}</span>
-                                        <div className="form-check form-switch mb-0">
-                                            <input id="reminder-edit-html" type="checkbox" className="form-check-input" checked={editHtml} onChange={e => setEditHtml(e.target.checked)} />
-                                            <label className="form-check-label small" htmlFor="reminder-edit-html">{trans.edit_html}</label>
-                                        </div>
-                                    </div>
-                                    {editHtml ? (
-                                        <textarea className="form-control font-monospace small" rows={12} value={draft.message} onChange={e => set('message', e.target.value)} />
-                                    ) : (
-                                        // HTML nettoyé côté serveur (SafeHtml) et variables échappées.
-                                        <div className="border rounded p-3 bg-body-tertiary" dangerouslySetInnerHTML={{ __html: draft.message }} />
-                                    )}
-                                    <div className="mt-3 small">
-                                        <span className="fw-bold me-2"><i className="fas fa-paperclip me-1" />{trans.attachments} :</span>
-                                        {draft.invoices.map(code => <span key={code} className="badge text-bg-light border me-1">{code}.pdf</span>)}
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                        <div className="modal-footer">
-                            <button type="button" className="btn btn-outline-secondary" onClick={onClose}>{trans.cancel}</button>
-                            <button type="button" className="btn btn-primary" disabled={!draft || busy || !draft.to} onClick={send}>
-                                {busy ? <><i className="fas fa-spinner fa-spin me-1" />{trans.sending}</> : <><i className="fas fa-paper-plane me-1" />{trans.send}</>}
-                            </button>
+        <Modal
+            onClose={onClose}
+            title={(
+                <>
+                    {(trans.send_title ?? '').replace(':client', group.companyLabel)}
+                    <GuideHelp guide="facturation" section="relancer-les-impayes" />
+                    {draft?.label && <span className="ms-2"><LevelBadge label={draft.label} color={group.color} /></span>}
+                </>
+            )}
+            icon="fas fa-envelope"
+            size="lg"
+            scrollable
+            zIndex={1050}
+            footer={(
+                <>
+                    <button type="button" className="btn btn-outline-secondary" onClick={onClose}>{trans.cancel}</button>
+                    <button type="button" className="btn btn-primary" disabled={!draft || busy || !draft.to} onClick={send}>
+                        {busy ? <><i className="fas fa-spinner fa-spin me-1" />{trans.sending}</> : <><i className="fas fa-paper-plane me-1" />{trans.send}</>}
+                    </button>
+                </>
+            )}
+        >
+            {error && <div className="alert alert-danger">{error}</div>}
+            {!draft && !error && <div className="text-center py-4"><i className="fas fa-spinner fa-spin fa-2x" /></div>}
+            {draft && (
+                <>
+                    <div className="mb-3">
+                        <label className="form-label fw-bold" htmlFor="reminder-to">{trans.to}</label>
+                        <input id="reminder-to" type="email" className="form-control" value={draft.to} onChange={e => set('to', e.target.value)} />
+                    </div>
+                    <div className="mb-3">
+                        <label className="form-label fw-bold" htmlFor="reminder-subject">{trans.subject}</label>
+                        <input id="reminder-subject" type="text" className="form-control" value={draft.subject} onChange={e => set('subject', e.target.value)} />
+                    </div>
+                    <div className="mb-2 d-flex justify-content-between align-items-center">
+                        <span className="form-label fw-bold mb-0">{trans.message}</span>
+                        <div className="form-check form-switch mb-0">
+                            <input id="reminder-edit-html" type="checkbox" className="form-check-input" checked={editHtml} onChange={e => setEditHtml(e.target.checked)} />
+                            <label className="form-check-label small" htmlFor="reminder-edit-html">{trans.edit_html}</label>
                         </div>
                     </div>
-                </div>
-            </div>
-        </>
+                    {editHtml ? (
+                        <textarea className="form-control font-monospace small" rows={12} value={draft.message} onChange={e => set('message', e.target.value)} />
+                    ) : (
+                        // HTML nettoyé côté serveur (SafeHtml) et variables échappées.
+                        <div className="border rounded p-3 bg-body-tertiary" dangerouslySetInnerHTML={{ __html: draft.message }} />
+                    )}
+                    <div className="mt-3 small">
+                        <span className="fw-bold me-2"><i className="fas fa-paperclip me-1" />{trans.attachments} :</span>
+                        {draft.invoices.map(code => <span key={code} className="badge text-bg-light border me-1">{code}.pdf</span>)}
+                    </div>
+                </>
+            )}
+        </Modal>
     );
 }
 
@@ -138,41 +136,35 @@ function LogModal({ group, endpoints, trans, onClose, onDone }) {
     };
 
     return (
-        <>
-            <div className="modal-backdrop fade show" style={{ zIndex: 1040 }} onClick={onClose} />
-            <div className="modal show d-block" tabIndex="-1" style={{ zIndex: 1050 }}>
-                <div className="modal-dialog">
-                    <div className="modal-content">
-                        <div className="modal-header">
-                            <h5 className="modal-title"><i className="fas fa-phone me-2" />{trans.log_manual} — {group.companyLabel}<GuideHelp guide="facturation" section="relancer-les-impayes" /></h5>
-                            <button type="button" className="btn-close" aria-label="Close" onClick={onClose} />
-                        </div>
-                        <div className="modal-body">
-                            {error && <div className="alert alert-danger">{error}</div>}
-                            <div className="mb-3">
-                                <label className="form-label fw-bold" htmlFor="reminder-channel">{trans.channel}</label>
-                                <select id="reminder-channel" className="form-select" value={channel} onChange={e => setChannel(e.target.value)}>
-                                    <option value="phone">{trans.channels?.phone}</option>
-                                    <option value="letter">{trans.channels?.letter}</option>
-                                </select>
-                            </div>
-                            <div className="mb-2">
-                                <label className="form-label fw-bold" htmlFor="reminder-note">{trans.note}</label>
-                                <textarea id="reminder-note" className="form-control" rows={3} value={note}
-                                          placeholder={trans.note_placeholder} onChange={e => setNote(e.target.value)} />
-                            </div>
-                            <div className="small text-body-secondary">{group.codes.join(', ')}</div>
-                        </div>
-                        <div className="modal-footer">
-                            <button type="button" className="btn btn-outline-secondary" onClick={onClose}>{trans.cancel}</button>
-                            <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>
-                                <i className="fas fa-check me-1" />{trans.save_log}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+        <Modal
+            onClose={onClose}
+            title={<>{trans.log_manual} — {group.companyLabel}<GuideHelp guide="facturation" section="relancer-les-impayes" /></>}
+            icon="fas fa-phone"
+            zIndex={1050}
+            footer={(
+                <>
+                    <button type="button" className="btn btn-outline-secondary" onClick={onClose}>{trans.cancel}</button>
+                    <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>
+                        <i className="fas fa-check me-1" />{trans.save_log}
+                    </button>
+                </>
+            )}
+        >
+            {error && <div className="alert alert-danger">{error}</div>}
+            <div className="mb-3">
+                <label className="form-label fw-bold" htmlFor="reminder-channel">{trans.channel}</label>
+                <select id="reminder-channel" className="form-select" value={channel} onChange={e => setChannel(e.target.value)}>
+                    <option value="phone">{trans.channels?.phone}</option>
+                    <option value="letter">{trans.channels?.letter}</option>
+                </select>
             </div>
-        </>
+            <div className="mb-2">
+                <label className="form-label fw-bold" htmlFor="reminder-note">{trans.note}</label>
+                <textarea id="reminder-note" className="form-control" rows={3} value={note}
+                          placeholder={trans.note_placeholder} onChange={e => setNote(e.target.value)} />
+            </div>
+            <div className="small text-body-secondary">{group.codes.join(', ')}</div>
+        </Modal>
     );
 }
 

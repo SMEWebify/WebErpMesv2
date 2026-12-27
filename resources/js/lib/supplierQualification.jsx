@@ -13,6 +13,7 @@ import React, { useState } from 'react';
 import { mountDialog } from './mountDialog';
 import { apiRequest } from './http';
 import GuideHelp from '../components/GuideHelp';
+import Modal from '../components/ui/Modal.jsx';
 
 export const QUALIFIED      = 'qualified';
 export const REVIEW_OVERDUE = 'review_overdue';
@@ -68,67 +69,66 @@ export function SupplierOverrideDialog({ config, onClose }) {
     const valid = canSubmitOverride(reason);
 
     return (
-        <>
-            <div className="modal-backdrop fade show" style={{ zIndex: 1060 }} />
-            <div className="modal show d-block" tabIndex="-1" role="dialog" style={{ zIndex: 1070 }}>
-                <div className="modal-dialog">
-                    <div className="modal-content">
-                        <div className="modal-header text-bg-danger">
-                            <h5 className="modal-title">
-                                <i className="fas fa-user-slash me-2" />
-                                {texts.title}
-                                <GuideHelp guide="fournisseurs-qualifies" section="la-commande-est-refusee-le-passe-droit" className="text-white" />
-                            </h5>
-                            <button type="button" className="btn-close btn-close-white" aria-label={texts.cancel} onClick={() => onClose(null)} />
-                        </div>
-                        <div className="modal-body">
-                            <p>{texts.message}</p>
-                            <ul className="list-unstyled mb-3">
-                                {(config.suppliers ?? []).map(s => (
-                                    <li key={s.id} className="mb-1">
-                                        <strong>{s.label}</strong>{' '}
-                                        <SupplierQualificationBadge status={s.status} config={{ enabled: true, texts: { [s.status]: s.status_label } }} />
-                                        <div className="small text-body-secondary">{s.detail}</div>
-                                    </li>
-                                ))}
-                            </ul>
-                            {config.can_override ? (
-                                <div>
-                                    <label className="form-label fw-bold" htmlFor="supplier-override-reason">{texts.reason_label} *</label>
-                                    <textarea
-                                        id="supplier-override-reason"
-                                        className="form-control"
-                                        rows={3}
-                                        maxLength={2000}
-                                        value={reason}
-                                        onChange={e => setReason(e.target.value)}
-                                        autoFocus
-                                    />
-                                    <div className="form-text">{texts.reason_help}</div>
-                                </div>
-                            ) : (
-                                <div className="alert alert-secondary mb-0">{texts.no_permission}</div>
-                            )}
-                        </div>
-                        <div className="modal-footer">
-                            <button type="button" className="btn btn-outline-secondary" onClick={() => onClose(null)}>
-                                {texts.cancel}
-                            </button>
-                            {config.can_override && (
-                                <button
-                                    type="button"
-                                    className="btn btn-danger"
-                                    disabled={!valid}
-                                    onClick={() => onClose(overridePayload(reason))}
-                                >
-                                    {texts.override}
-                                </button>
-                            )}
-                        </div>
-                    </div>
+        <Modal
+            onClose={() => onClose(null)}
+            title={(
+                <>
+                    {texts.title}
+                    <GuideHelp guide="fournisseurs-qualifies" section="la-commande-est-refusee-le-passe-droit" className="text-white" />
+                </>
+            )}
+            icon="fas fa-user-slash"
+            headerClassName="text-bg-danger"
+            lightClose
+            closeLabel={texts.cancel}
+            zIndex={1070}
+            closeOnEscape
+            footer={(
+                <>
+                    <button type="button" className="btn btn-outline-secondary" onClick={() => onClose(null)}>
+                        {texts.cancel}
+                    </button>
+                    {config.can_override && (
+                        <button
+                            type="button"
+                            className="btn btn-danger"
+                            disabled={!valid}
+                            onClick={() => onClose(overridePayload(reason))}
+                        >
+                            {texts.override}
+                        </button>
+                    )}
+                </>
+            )}
+        >
+            <p>{texts.message}</p>
+            <ul className="list-unstyled mb-3">
+                {(config.suppliers ?? []).map(s => (
+                    <li key={s.id} className="mb-1">
+                        <strong>{s.label}</strong>{' '}
+                        <SupplierQualificationBadge status={s.status} config={{ enabled: true, texts: { [s.status]: s.status_label } }} />
+                        <div className="small text-body-secondary">{s.detail}</div>
+                    </li>
+                ))}
+            </ul>
+            {config.can_override ? (
+                <div>
+                    <label className="form-label fw-bold" htmlFor="supplier-override-reason">{texts.reason_label} *</label>
+                    <textarea
+                        id="supplier-override-reason"
+                        className="form-control"
+                        rows={3}
+                        maxLength={2000}
+                        value={reason}
+                        onChange={e => setReason(e.target.value)}
+                        autoFocus
+                    />
+                    <div className="form-text">{texts.reason_help}</div>
                 </div>
-            </div>
-        </>
+            ) : (
+                <div className="alert alert-secondary mb-0">{texts.no_permission}</div>
+            )}
+        </Modal>
     );
 }
 

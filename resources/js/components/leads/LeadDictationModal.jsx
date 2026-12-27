@@ -3,6 +3,7 @@ import { apiFetch, csrfToken } from '../../lib/http';
 import { appendText } from '../../lib/quoteDictation.js';
 import useVoiceRecorder, { extensionFor } from '../../hooks/useVoiceRecorder.js';
 import { leadPayload } from '../../lib/leadDictation.js';
+import Modal from '../ui/Modal.jsx';
 
 function formatDuration(seconds) {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -119,152 +120,153 @@ export default function LeadDictationModal({ endpoints, trans: t = {}, onClose }
     );
 
     return (
-        <div className="modal fade show d-block" tabIndex="-1" style={{ background: 'rgba(0,0,0,.5)' }}>
-            <div className="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable modal-fullscreen-md-down">
-                <div className="modal-content">
-                    <div className="modal-header">
-                        <h5 className="modal-title"><i className="fas fa-microphone me-2" />{t.title}</h5>
-                        <button type="button" onClick={onClose} aria-label="Close" className="btn-close" disabled={busy === 'creating'}></button>
-                    </div>
-                    <div className="modal-body">
-                        {error && <div className="alert alert-danger py-2">{error}</div>}
+        <Modal
+            onClose={onClose}
+            title={t.title}
+            icon="fas fa-microphone"
+            closeDisabled={busy === 'creating'}
+            size="lg"
+            centered
+            scrollable
+            fullscreen="md-down"
+            footer={(
+                <>
+                    {step === 'text' ? (
+                        <>
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>{t.cancel}</button>
+                            <button type="button" className="btn btn-primary btn-sm" disabled={locked || !text.trim()} onClick={propose}>
+                                {busy === 'proposing' ? <i className="fas fa-spinner fa-spin me-1" /> : <i className="fas fa-magic me-1" />}
+                                {t.propose}
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <button type="button" className="btn btn-outline-secondary btn-sm me-auto" disabled={busy !== null} onClick={() => setStep('text')}>
+                                <i className="fas fa-arrow-left me-1" />{t.back}
+                            </button>
+                            <button type="button" className="btn btn-success btn-sm" disabled={busy !== null} onClick={create}>
+                                {busy === 'creating' ? <i className="fas fa-spinner fa-spin me-1" /> : <i className="fas fa-check me-1" />}
+                                {t.create}
+                            </button>
+                        </>
+                    )}
+                </>
+            )}
+        >
+            {error && <div className="alert alert-danger py-2">{error}</div>}
 
-                        {step === 'text' && (
-                            <>
-                                <p className="mb-1">{t.intro}</p>
-                                <p className="text-muted small">{t.example}</p>
+            {step === 'text' && (
+                <>
+                    <p className="mb-1">{t.intro}</p>
+                    <p className="text-muted small">{t.example}</p>
 
-                                <div className="d-flex flex-wrap gap-2 mb-2">
-                                    {voice.canRecord && (!voice.recording ? (
-                                        <button type="button" className="btn btn-danger" disabled={locked} onClick={voice.start}>
-                                            <i className="fas fa-microphone me-2" />{t.record}
-                                        </button>
-                                    ) : (
-                                        <button type="button" className="btn btn-dark" onClick={voice.stop}>
-                                            <span className="spinner-grow spinner-grow-sm text-danger me-2" />{t.stop} — {formatDuration(voice.seconds)}
-                                        </button>
-                                    ))}
-                                    {voice.canDictate && (
-                                        <button type="button" className={`btn ${voice.dictating ? 'btn-dark' : 'btn-danger'}`}
-                                            disabled={busy !== null} onClick={voice.toggleDictation}>
-                                            {voice.dictating
-                                                ? <><span className="spinner-grow spinner-grow-sm text-danger me-2" />{t.stop_dictation}</>
-                                                : <><i className="fas fa-microphone me-2" />{t.dictate}</>}
-                                        </button>
-                                    )}
-                                    {pending && busy === null && (
-                                        <>
-                                            <button type="button" className="btn btn-outline-primary" onClick={() => transcribe(pending)}>{t.retry}</button>
-                                            <button type="button" className="btn btn-outline-danger" onClick={() => { setPending(null); setError(null); }}>{t.discard}</button>
-                                        </>
-                                    )}
-                                </div>
-                                {voice.denied && <div className="alert alert-warning py-2">{t.microphone_denied}</div>}
-                                {!voice.canRecord && !voice.canDictate && <p className="small text-muted">{t.no_microphone}</p>}
-                                {busy === 'transcribing' && (
-                                    <div className="alert alert-info py-2"><span className="spinner-border spinner-border-sm me-2" />{t.transcribing}</div>
-                                )}
-
-                                <label className="small fw-bold mb-1" htmlFor="lead-dictation-text">{t.text}</label>
-                                <textarea id="lead-dictation-text" className="form-control" rows="6" maxLength={5000}
-                                    value={text} onChange={(e) => setText(e.target.value)} disabled={busy !== null} />
-
-                                {busy === 'proposing' && (
-                                    <div className="alert alert-info py-2 mt-2"><span className="spinner-border spinner-border-sm me-2" />{t.proposing}</div>
-                                )}
-                                <p className="small text-muted mt-2 mb-0">
-                                    {voice.canRecord && <>{t.privacy_audio} </>}
-                                    {voice.canDictate && <>{t.privacy_browser} </>}
-                                    {privacy}
-                                </p>
-                            </>
-                        )}
-
-                        {step === 'draft' && draft && (
-                            <>
-                                <h6 className="mb-2">{t.draft}</h6>
-
-                                <fieldset className="border rounded p-2 mb-2">
-                                    <legend className="float-none w-auto px-1 small fw-bold mb-0">{t.company}</legend>
-                                    <select className="form-select form-select-sm mb-1" value={draft.companies_id}
-                                        onChange={(e) => set('companies_id', e.target.value)} disabled={busy !== null}>
-                                        <option value="">{t.company_new}</option>
-                                        {candidates.map((c) => (
-                                            <option key={c.id} value={String(c.id)}>{c.code ? `${c.code} - ` : ''}{c.label}</option>
-                                        ))}
-                                    </select>
-                                    {draft.companies_id
-                                        ? <div className="small text-success"><i className="fas fa-check-circle me-1" />{t.company_matched}</div>
-                                        : (
-                                            <>
-                                                {candidates.length > 0 && <div className="small text-warning mb-1">{t.company_hint}</div>}
-                                                <div className="row g-2">{field('company_label', t.company_label, { col: 'col-12' })}</div>
-                                            </>
-                                        )}
-                                </fieldset>
-
-                                <fieldset className="border rounded p-2 mb-2">
-                                    <legend className="float-none w-auto px-1 small fw-bold mb-0">{t.contact}</legend>
-                                    {!newCompany && (
-                                        <select className="form-select form-select-sm mb-1" value={draft.companies_contacts_id}
-                                            onChange={(e) => set('companies_contacts_id', e.target.value)} disabled={busy !== null}>
-                                            <option value="">{t.contact_new}</option>
-                                            {contacts.map((c) => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
-                                        </select>
-                                    )}
-                                    {newContact && (
-                                        <div className="row g-2">
-                                            {field('contact_first_name', t.first_name)}
-                                            {field('contact_name', `${t.name} *`)}
-                                            {field('contact_function', t.function)}
-                                            {field('contact_mail', t.mail, { type: 'email' })}
-                                            {field('contact_number', t.number, { max: 50 })}
-                                        </div>
-                                    )}
-                                </fieldset>
-
-                                <div className="row g-2">
-                                    {field('subject', t.subject, { col: 'col-12' })}
-                                    <div className="col-12">
-                                        <label className="small mb-0" htmlFor="lead-dictation-comment">{t.comment}</label>
-                                        <textarea id="lead-dictation-comment" className="form-control form-control-sm" rows="4" maxLength={5000}
-                                            value={draft.comment ?? ''} onChange={(e) => set('comment', e.target.value)} disabled={busy !== null} />
-                                    </div>
-                                    {field('source', t.source)}
-                                    <div className="col-12 col-md-6">
-                                        <label className="small mb-0" htmlFor="lead-dictation-priority">{t.priority}</label>
-                                        <select id="lead-dictation-priority" className="form-select form-select-sm" value={draft.priority ?? 3}
-                                            onChange={(e) => set('priority', Number(e.target.value))} disabled={busy !== null}>
-                                            {[1, 2, 3, 4].map((p) => <option key={p} value={p}>{t.priorities?.[p] ?? p}</option>)}
-                                        </select>
-                                    </div>
-                                </div>
-                            </>
-                        )}
-                    </div>
-                    <div className="modal-footer">
-                        {step === 'text' ? (
-                            <>
-                                <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>{t.cancel}</button>
-                                <button type="button" className="btn btn-primary btn-sm" disabled={locked || !text.trim()} onClick={propose}>
-                                    {busy === 'proposing' ? <i className="fas fa-spinner fa-spin me-1" /> : <i className="fas fa-magic me-1" />}
-                                    {t.propose}
-                                </button>
-                            </>
+                    <div className="d-flex flex-wrap gap-2 mb-2">
+                        {voice.canRecord && (!voice.recording ? (
+                            <button type="button" className="btn btn-danger" disabled={locked} onClick={voice.start}>
+                                <i className="fas fa-microphone me-2" />{t.record}
+                            </button>
                         ) : (
+                            <button type="button" className="btn btn-dark" onClick={voice.stop}>
+                                <span className="spinner-grow spinner-grow-sm text-danger me-2" />{t.stop} — {formatDuration(voice.seconds)}
+                            </button>
+                        ))}
+                        {voice.canDictate && (
+                            <button type="button" className={`btn ${voice.dictating ? 'btn-dark' : 'btn-danger'}`}
+                                disabled={busy !== null} onClick={voice.toggleDictation}>
+                                {voice.dictating
+                                    ? <><span className="spinner-grow spinner-grow-sm text-danger me-2" />{t.stop_dictation}</>
+                                    : <><i className="fas fa-microphone me-2" />{t.dictate}</>}
+                            </button>
+                        )}
+                        {pending && busy === null && (
                             <>
-                                <button type="button" className="btn btn-outline-secondary btn-sm me-auto" disabled={busy !== null} onClick={() => setStep('text')}>
-                                    <i className="fas fa-arrow-left me-1" />{t.back}
-                                </button>
-                                <button type="button" className="btn btn-success btn-sm" disabled={busy !== null} onClick={create}>
-                                    {busy === 'creating' ? <i className="fas fa-spinner fa-spin me-1" /> : <i className="fas fa-check me-1" />}
-                                    {t.create}
-                                </button>
+                                <button type="button" className="btn btn-outline-primary" onClick={() => transcribe(pending)}>{t.retry}</button>
+                                <button type="button" className="btn btn-outline-danger" onClick={() => { setPending(null); setError(null); }}>{t.discard}</button>
                             </>
                         )}
                     </div>
-                </div>
-            </div>
-        </div>
+                    {voice.denied && <div className="alert alert-warning py-2">{t.microphone_denied}</div>}
+                    {!voice.canRecord && !voice.canDictate && <p className="small text-muted">{t.no_microphone}</p>}
+                    {busy === 'transcribing' && (
+                        <div className="alert alert-info py-2"><span className="spinner-border spinner-border-sm me-2" />{t.transcribing}</div>
+                    )}
+
+                    <label className="small fw-bold mb-1" htmlFor="lead-dictation-text">{t.text}</label>
+                    <textarea id="lead-dictation-text" className="form-control" rows="6" maxLength={5000}
+                        value={text} onChange={(e) => setText(e.target.value)} disabled={busy !== null} />
+
+                    {busy === 'proposing' && (
+                        <div className="alert alert-info py-2 mt-2"><span className="spinner-border spinner-border-sm me-2" />{t.proposing}</div>
+                    )}
+                    <p className="small text-muted mt-2 mb-0">
+                        {voice.canRecord && <>{t.privacy_audio} </>}
+                        {voice.canDictate && <>{t.privacy_browser} </>}
+                        {privacy}
+                    </p>
+                </>
+            )}
+
+            {step === 'draft' && draft && (
+                <>
+                    <h6 className="mb-2">{t.draft}</h6>
+
+                    <fieldset className="border rounded p-2 mb-2">
+                        <legend className="float-none w-auto px-1 small fw-bold mb-0">{t.company}</legend>
+                        <select className="form-select form-select-sm mb-1" value={draft.companies_id}
+                            onChange={(e) => set('companies_id', e.target.value)} disabled={busy !== null}>
+                            <option value="">{t.company_new}</option>
+                            {candidates.map((c) => (
+                                <option key={c.id} value={String(c.id)}>{c.code ? `${c.code} - ` : ''}{c.label}</option>
+                            ))}
+                        </select>
+                        {draft.companies_id
+                            ? <div className="small text-success"><i className="fas fa-check-circle me-1" />{t.company_matched}</div>
+                            : (
+                                <>
+                                    {candidates.length > 0 && <div className="small text-warning mb-1">{t.company_hint}</div>}
+                                    <div className="row g-2">{field('company_label', t.company_label, { col: 'col-12' })}</div>
+                                </>
+                            )}
+                    </fieldset>
+
+                    <fieldset className="border rounded p-2 mb-2">
+                        <legend className="float-none w-auto px-1 small fw-bold mb-0">{t.contact}</legend>
+                        {!newCompany && (
+                            <select className="form-select form-select-sm mb-1" value={draft.companies_contacts_id}
+                                onChange={(e) => set('companies_contacts_id', e.target.value)} disabled={busy !== null}>
+                                <option value="">{t.contact_new}</option>
+                                {contacts.map((c) => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
+                            </select>
+                        )}
+                        {newContact && (
+                            <div className="row g-2">
+                                {field('contact_first_name', t.first_name)}
+                                {field('contact_name', `${t.name} *`)}
+                                {field('contact_function', t.function)}
+                                {field('contact_mail', t.mail, { type: 'email' })}
+                                {field('contact_number', t.number, { max: 50 })}
+                            </div>
+                        )}
+                    </fieldset>
+
+                    <div className="row g-2">
+                        {field('subject', t.subject, { col: 'col-12' })}
+                        <div className="col-12">
+                            <label className="small mb-0" htmlFor="lead-dictation-comment">{t.comment}</label>
+                            <textarea id="lead-dictation-comment" className="form-control form-control-sm" rows="4" maxLength={5000}
+                                value={draft.comment ?? ''} onChange={(e) => set('comment', e.target.value)} disabled={busy !== null} />
+                        </div>
+                        {field('source', t.source)}
+                        <div className="col-12 col-md-6">
+                            <label className="small mb-0" htmlFor="lead-dictation-priority">{t.priority}</label>
+                            <select id="lead-dictation-priority" className="form-select form-select-sm" value={draft.priority ?? 3}
+                                onChange={(e) => set('priority', Number(e.target.value))} disabled={busy !== null}>
+                                {[1, 2, 3, 4].map((p) => <option key={p} value={p}>{t.priorities?.[p] ?? p}</option>)}
+                            </select>
+                        </div>
+                    </div>
+                </>
+            )}
+        </Modal>
     );
 }

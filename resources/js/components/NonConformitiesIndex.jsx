@@ -5,6 +5,7 @@ import GuideHelp from './GuideHelp';
 import NonConformityImpact from './quality/NonConformityImpact';
 import NonQualityCostCard from './quality/NonQualityCostCard';
 import { csrfToken } from '../lib/http';
+import UiModal from './ui/Modal.jsx';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -67,17 +68,9 @@ function Modal({ id, title, show, onClose, size, children }) {
     if (!show) return null;
 
     return (
-        <div className="modal fade show" tabIndex="-1" style={{ display: 'block', background: 'rgba(0,0,0,0.5)' }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-            <div className={`modal-dialog modal-dialog-centered ${size === 'lg' ? 'modal-lg' : ''}`}>
-                <div className="modal-content">
-                    <div className="modal-header">
-                        <h5 className="modal-title">{title}</h5>
-                        <button type="button" onClick={onClose} aria-label="Close" className="btn-close float-end"></button>
-                    </div>
-                    <div className="modal-body">{children}</div>
-                </div>
-            </div>
-        </div>
+        <UiModal onClose={onClose} title={title} size={size === 'lg' ? 'lg' : undefined} centered closeOnBackdrop>
+            {children}
+        </UiModal>
     );
 }
 

@@ -14,6 +14,7 @@ import React, { useState } from 'react';
 import GuideHelp from '../components/GuideHelp';
 import { mountDialog } from './mountDialog';
 import { apiRequest } from './http';
+import Modal from '../components/ui/Modal.jsx';
 
 /** Le formulaire peut-il partir ? Le motif n'est obligatoire que si le serveur l'exige. */
 export function canSubmitLoss(config, reasonId) {
@@ -51,83 +52,82 @@ export function LossReasonDialog({ config, onClose }) {
     const valid = canSubmitLoss(config, reasonId);
 
     return (
-        <>
-            <div className="modal-backdrop fade show" style={{ zIndex: 1060 }} />
-            <div className="modal show d-block" tabIndex="-1" role="dialog" style={{ zIndex: 1070 }}>
-                <div className="modal-dialog">
-                    <div className="modal-content">
-                        <div className="modal-header text-bg-danger">
-                            <h5 className="modal-title">
-                                <i className="fas fa-heart-broken me-2" />
-                                {texts.title}
-                                <GuideHelp guide="devis-avance" section="gagne-ou-perdu" className="text-white" />
-                            </h5>
-                            <button type="button" className="btn-close btn-close-white" aria-label={texts.cancel} onClick={() => onClose(null)} />
-                        </div>
-                        <div className="modal-body">
-                            <div className="mb-3">
-                                <label className="form-label fw-bold" htmlFor="loss-reason-select">
-                                    {texts.reason}{config.required ? ' *' : ''}
-                                </label>
-                                <select
-                                    id="loss-reason-select"
-                                    className="form-select"
-                                    value={reasonId ?? ''}
-                                    onChange={e => setReasonId(e.target.value)}
-                                    autoFocus
-                                >
-                                    <option value="">{texts.choose}</option>
-                                    {(config.reasons ?? []).map(r => (
-                                        <option key={r.id} value={r.id}>{r.label}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div>
-                                <label className="form-label" htmlFor="loss-reason-comment">{texts.comment}</label>
-                                <textarea
-                                    id="loss-reason-comment"
-                                    className="form-control"
-                                    rows={3}
-                                    maxLength={2000}
-                                    value={comment ?? ''}
-                                    onChange={e => setComment(e.target.value)}
-                                />
-                                <div className="form-text">{texts.comment_help}</div>
-                            </div>
-                            {config.follow_up && (
-                                <div className="mt-3">
-                                    <label className="form-label" htmlFor="loss-follow-up-date">
-                                        <i className="fas fa-bell me-1" />{texts.follow_up}
-                                    </label>
-                                    <input
-                                        id="loss-follow-up-date"
-                                        type="date"
-                                        className="form-control"
-                                        min={todayIso()}
-                                        value={followUp}
-                                        onChange={e => setFollowUp(e.target.value)}
-                                    />
-                                    <div className="form-text">{texts.follow_up_help}</div>
-                                </div>
-                            )}
-                        </div>
-                        <div className="modal-footer">
-                            <button type="button" className="btn btn-outline-secondary" onClick={() => onClose(null)}>
-                                {texts.cancel}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-danger"
-                                disabled={!valid}
-                                onClick={() => onClose(lossPayload(reasonId, comment, followUp))}
-                            >
-                                {texts.confirm}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+        <Modal
+            onClose={() => onClose(null)}
+            title={(
+                <>
+                    {texts.title}
+                    <GuideHelp guide="devis-avance" section="gagne-ou-perdu" className="text-white" />
+                </>
+            )}
+            icon="fas fa-heart-broken"
+            headerClassName="text-bg-danger"
+            lightClose
+            closeLabel={texts.cancel}
+            zIndex={1070}
+            closeOnEscape
+            footer={(
+                <>
+                    <button type="button" className="btn btn-outline-secondary" onClick={() => onClose(null)}>
+                        {texts.cancel}
+                    </button>
+                    <button
+                        type="button"
+                        className="btn btn-danger"
+                        disabled={!valid}
+                        onClick={() => onClose(lossPayload(reasonId, comment, followUp))}
+                    >
+                        {texts.confirm}
+                    </button>
+                </>
+            )}
+        >
+            <div className="mb-3">
+                <label className="form-label fw-bold" htmlFor="loss-reason-select">
+                    {texts.reason}{config.required ? ' *' : ''}
+                </label>
+                <select
+                    id="loss-reason-select"
+                    className="form-select"
+                    value={reasonId ?? ''}
+                    onChange={e => setReasonId(e.target.value)}
+                    autoFocus
+                >
+                    <option value="">{texts.choose}</option>
+                    {(config.reasons ?? []).map(r => (
+                        <option key={r.id} value={r.id}>{r.label}</option>
+                    ))}
+                </select>
             </div>
-        </>
+            <div>
+                <label className="form-label" htmlFor="loss-reason-comment">{texts.comment}</label>
+                <textarea
+                    id="loss-reason-comment"
+                    className="form-control"
+                    rows={3}
+                    maxLength={2000}
+                    value={comment ?? ''}
+                    onChange={e => setComment(e.target.value)}
+                />
+                <div className="form-text">{texts.comment_help}</div>
+            </div>
+            {config.follow_up && (
+                <div className="mt-3">
+                    <label className="form-label" htmlFor="loss-follow-up-date">
+                        <i className="fas fa-bell me-1" />{texts.follow_up}
+                    </label>
+                    <input
+                        id="loss-follow-up-date"
+                        type="date"
+                        className="form-control"
+                        min={todayIso()}
+                        value={followUp}
+                        onChange={e => setFollowUp(e.target.value)}
+                    />
+                    <div className="form-text">{texts.follow_up_help}</div>
+                </div>
+            )}
+        </Modal>
     );
 }
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import GuideHelp from '../GuideHelp';
 import { fmt } from '../../lib/i18n.js';
+import Modal from '../ui/Modal.jsx';
 
 // Textes de l'écran (resources/lang/*/stock_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -166,81 +167,78 @@ function CreateInventoryModal({ endpoints, trans, stockLocations, categories, on
     const optionsForScope = scopeType === 'location' ? stockLocations : categories;
 
     return (
-        <div className="modal show d-block" tabIndex="-1" style={{ background: 'rgba(0,0,0,0.4)' }}>
-            <div className="modal-dialog modal-dialog-centered">
-                <form className="modal-content" onSubmit={handleSubmit}>
-                    <div className="modal-header">
-                        <h5 className="modal-title">{trans.new_inventory}<GuideHelp guide="article" section="les-inventaires" /></h5>
-                        <button type="button" onClick={onClose} aria-label="Close" className="btn-close float-end"></button>
-                    </div>
-                    <div className="modal-body">
-                        <div className="alert alert-warning py-2">
-                            <i className="fas fa-exclamation-triangle me-1"></i>
-                            {trans.pause_moves_warning}
-                        </div>
-
-                        <div className="mb-3">
-                            <label>{trans.label}</label>
-                            <input
-                                type="text"
-                                className="form-control"
-                                value={label}
-                                onChange={e => setLabel(e.target.value)}
-                            />
-                        </div>
-
-                        <div className="mb-3">
-                            <label>{trans.scope}</label>
-                            <div>
-                                <label className="me-3">
-                                    <input type="radio" checked={scopeType === 'all'} onChange={() => { setScopeType('all'); setScopeIds([]); }} />
-                                    {' '}{trans.scope_all}
-                                </label>
-                                <label className="me-3">
-                                    <input type="radio" checked={scopeType === 'location'} onChange={() => { setScopeType('location'); setScopeIds([]); }} />
-                                    {' '}{trans.scope_location}
-                                </label>
-                                <label>
-                                    <input type="radio" checked={scopeType === 'category'} onChange={() => { setScopeType('category'); setScopeIds([]); }} />
-                                    {' '}{trans.scope_category}
-                                </label>
-                            </div>
-                        </div>
-
-                        {scopeType !== 'all' && (
-                            <div className="mb-3">
-                                <label>{scopeType === 'location' ? trans.select_locations : trans.select_categories}</label>
-                                <select
-                                    multiple
-                                    className="form-select"
-                                    size={Math.min(8, (optionsForScope || []).length + 1)}
-                                    value={scopeIds.map(String)}
-                                    onChange={e => {
-                                        const selected = Array.from(e.target.selectedOptions).map(o => Number(o.value));
-                                        setScopeIds(selected);
-                                    }}
-                                >
-                                    {(optionsForScope || []).map(o => (
-                                        <option key={o.id} value={o.id}>
-                                            {o.code ? `${o.code} — ${o.label ?? o.name ?? ''}` : (o.label ?? o.name ?? o.id)}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                        )}
-
-                        {error && <div className="alert alert-danger py-2 mt-2">{error}</div>}
-                    </div>
-                    <div className="modal-footer">
-                        <button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>
-                            {trans.cancel}
-                        </button>
-                        <button type="submit" className="btn btn-primary" disabled={submitting}>
-                            {trans.create}
-                        </button>
-                    </div>
-                </form>
+        <Modal
+            onClose={onClose}
+            title={<>{trans.new_inventory}<GuideHelp guide="article" section="les-inventaires" /></>}
+            centered
+            onSubmit={handleSubmit}
+            footer={(
+                <>
+                    <button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>
+                        {trans.cancel}
+                    </button>
+                    <button type="submit" className="btn btn-primary" disabled={submitting}>
+                        {trans.create}
+                    </button>
+                </>
+            )}
+        >
+            <div className="alert alert-warning py-2">
+                <i className="fas fa-exclamation-triangle me-1"></i>
+                {trans.pause_moves_warning}
             </div>
-        </div>
+
+            <div className="mb-3">
+                <label>{trans.label}</label>
+                <input
+                    type="text"
+                    className="form-control"
+                    value={label}
+                    onChange={e => setLabel(e.target.value)}
+                />
+            </div>
+
+            <div className="mb-3">
+                <label>{trans.scope}</label>
+                <div>
+                    <label className="me-3">
+                        <input type="radio" checked={scopeType === 'all'} onChange={() => { setScopeType('all'); setScopeIds([]); }} />
+                        {' '}{trans.scope_all}
+                    </label>
+                    <label className="me-3">
+                        <input type="radio" checked={scopeType === 'location'} onChange={() => { setScopeType('location'); setScopeIds([]); }} />
+                        {' '}{trans.scope_location}
+                    </label>
+                    <label>
+                        <input type="radio" checked={scopeType === 'category'} onChange={() => { setScopeType('category'); setScopeIds([]); }} />
+                        {' '}{trans.scope_category}
+                    </label>
+                </div>
+            </div>
+
+            {scopeType !== 'all' && (
+                <div className="mb-3">
+                    <label>{scopeType === 'location' ? trans.select_locations : trans.select_categories}</label>
+                    <select
+                        multiple
+                        className="form-select"
+                        size={Math.min(8, (optionsForScope || []).length + 1)}
+                        value={scopeIds.map(String)}
+                        onChange={e => {
+                            const selected = Array.from(e.target.selectedOptions).map(o => Number(o.value));
+                            setScopeIds(selected);
+                        }}
+                    >
+                        {(optionsForScope || []).map(o => (
+                            <option key={o.id} value={o.id}>
+                                {o.code ? `${o.code} — ${o.label ?? o.name ?? ''}` : (o.label ?? o.name ?? o.id)}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            )}
+
+            {error && <div className="alert alert-danger py-2 mt-2">{error}</div>}
+        </Modal>
     );
 }

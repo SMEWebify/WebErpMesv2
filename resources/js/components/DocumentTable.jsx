@@ -1,49 +1,45 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import FileViewer from './files/FileViewer.jsx';
+import Modal from './ui/Modal.jsx';
 
 function PreviewModal({ doc, translations, onClose }) {
     const viewerTrans = translations.viewer ?? {};
     const t = useCallback((key) => viewerTrans[key] ?? key, [viewerTrans]);
 
-    useEffect(() => {
-        const onKey = (event) => { if (event.key === 'Escape') onClose(); };
-        document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
-    }, [onClose]);
-
     return (
-        <>
-            <div className="modal-backdrop fade show" style={{ zIndex: 1040 }} onClick={onClose} />
-            <div className="modal show d-block" tabIndex="-1" style={{ zIndex: 1050 }} onClick={onClose}>
-                <div className="modal-dialog modal-xl modal-dialog-scrollable" onClick={(e) => e.stopPropagation()}>
-                    <div className="modal-content">
-                        <div className="modal-header">
-                            <h5 className="modal-title text-truncate">
-                                <i className={`${doc.icon} me-2`} />
-                                {doc.name}
-                            </h5>
-                            <button type="button" className="btn-close" aria-label={translations.close} onClick={onClose} />
-                        </div>
-                        <div className="modal-body">
-                            <FileViewer file={doc} t={t} />
-                        </div>
-                        <div className="modal-footer">
-                            <a className="btn btn-outline-secondary" href={doc.view_url} target="_blank" rel="noopener noreferrer">
-                                <i className="fas fa-up-right-from-square me-1" />
-                                {t('open_new_tab')}
-                            </a>
-                            <a className="btn btn-primary" href={doc.download_url}>
-                                <i className="fas fa-download me-1" />
-                                {t('download')}
-                            </a>
-                            <button type="button" className="btn btn-secondary" onClick={onClose}>
-                                {translations.close}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </>
+        <Modal
+            onClose={onClose}
+            title={(
+                <>
+                    <i className={`${doc.icon} me-2`} />
+                    {doc.name}
+                </>
+            )}
+            titleClassName="text-truncate"
+            closeLabel={translations.close}
+            size="xl"
+            scrollable
+            zIndex={1050}
+            closeOnBackdrop
+            closeOnEscape
+            footer={(
+                <>
+                    <a className="btn btn-outline-secondary" href={doc.view_url} target="_blank" rel="noopener noreferrer">
+                        <i className="fas fa-up-right-from-square me-1" />
+                        {t('open_new_tab')}
+                    </a>
+                    <a className="btn btn-primary" href={doc.download_url}>
+                        <i className="fas fa-download me-1" />
+                        {t('download')}
+                    </a>
+                    <button type="button" className="btn btn-secondary" onClick={onClose}>
+                        {translations.close}
+                    </button>
+                </>
+            )}
+        >
+            <FileViewer file={doc} t={t} />
+        </Modal>
     );
 }
 

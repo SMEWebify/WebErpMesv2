@@ -4,6 +4,7 @@ import { LinksCell, PlannedQtyCell, setRoutingTexts } from './planning/RoutingCe
 import { formatDuration, unitLabel } from '../lib/duration.js';
 import TimeInput from './TimeInput.jsx';
 import { fmt } from '../lib/i18n.js';
+import Modal from './ui/Modal.jsx';
 
 // Textes de l'écran (resources/lang/*/production_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -904,41 +905,38 @@ function CsvImportModal({ open, endpoint, onImported, onClose }) {
     if (!open) return null;
 
     return (
-        <div className="modal" style={{ display: 'block', background: 'rgba(0,0,0,0.5)' }} tabIndex="-1">
-            <div className="modal-dialog modal-dialog-centered">
-                <div className="modal-content">
-                    <div className="modal-header">
-                        <h5 className="modal-title">{L.import_title ?? 'Importer la gamme / nomenclature (CSV ou Excel)'}</h5>
-                        <button type="button" onClick={onClose} aria-label="Close" className="btn-close float-end"></button>
-                    </div>
-                    <form onSubmit={handleSubmit}>
-                        <div className="modal-body">
-                            <p style={{ fontSize: 12, color: 'var(--bs-secondary-color)' }}>
-                                {L.import_help_1 ?? 'Première ligne = en-tête avec les colonnes :'} <code>ordre, service_code, label, component_code, unit_code, qty, unit_cost, unit_price</code>
-                                {L.import_help_2 ?? '(facultatives :'} <code>seting_time, unit_time</code>{L.import_help_3 ?? '). Une opération sans composant laisse'} <code>component_code</code> {L.import_help_4 ?? 'vide ;'}
-                                <code>qty</code> {L.import_help_5 ?? 'vide = 1, coûts et prix vides = 0. Séparateur'} <code>;</code> <code>,</code> {L.import_help_6 ?? 'ou tabulation.'}
-                            </p>
-                            <input type="file" accept=".csv,.txt,.xlsx,.xls" className="form-control"
-                                   onChange={e => setFile(e.target.files[0])} />
-                            {result && (
-                                <div className="mt-3">
-                                    <div className="alert alert-success py-2">{result.success_count} {L.lines_imported ?? 'ligne(s) importée(s)'}</div>
-                                    {result.errors?.map((err, i) => (
-                                        <div key={i} className="alert alert-warning py-1" style={{ fontSize: 12 }}>{err}</div>
-                                    ))}
-                                </div>
-                            )}
+        <Modal
+            onClose={onClose}
+            title={L.import_title ?? 'Importer la gamme / nomenclature (CSV ou Excel)'}
+            centered
+            withBody={false}
+        >
+            <form onSubmit={handleSubmit}>
+                <div className="modal-body">
+                    <p style={{ fontSize: 12, color: 'var(--bs-secondary-color)' }}>
+                        {L.import_help_1 ?? 'Première ligne = en-tête avec les colonnes :'} <code>ordre, service_code, label, component_code, unit_code, qty, unit_cost, unit_price</code>
+                        {L.import_help_2 ?? '(facultatives :'} <code>seting_time, unit_time</code>{L.import_help_3 ?? '). Une opération sans composant laisse'} <code>component_code</code> {L.import_help_4 ?? 'vide ;'}
+                        <code>qty</code> {L.import_help_5 ?? 'vide = 1, coûts et prix vides = 0. Séparateur'} <code>;</code> <code>,</code> {L.import_help_6 ?? 'ou tabulation.'}
+                    </p>
+                    <input type="file" accept=".csv,.txt,.xlsx,.xls" className="form-control"
+                           onChange={e => setFile(e.target.files[0])} />
+                    {result && (
+                        <div className="mt-3">
+                            <div className="alert alert-success py-2">{result.success_count} {L.lines_imported ?? 'ligne(s) importée(s)'}</div>
+                            {result.errors?.map((err, i) => (
+                                <div key={i} className="alert alert-warning py-1" style={{ fontSize: 12 }}>{err}</div>
+                            ))}
                         </div>
-                        <div className="modal-footer">
-                            <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>{L.close ?? 'Fermer'}</button>
-                            <button type="submit" className="btn btn-success btn-sm" disabled={loading || !file}>
-                                {loading ? <><i className="fas fa-spinner fa-spin me-1" />{L.importing ?? 'Import…'}</> : (L.import ?? 'Importer')}
-                            </button>
-                        </div>
-                    </form>
+                    )}
                 </div>
-            </div>
-        </div>
+                <div className="modal-footer">
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>{L.close ?? 'Fermer'}</button>
+                    <button type="submit" className="btn btn-success btn-sm" disabled={loading || !file}>
+                        {loading ? <><i className="fas fa-spinner fa-spin me-1" />{L.importing ?? 'Import…'}</> : (L.import ?? 'Importer')}
+                    </button>
+                </div>
+            </form>
+        </Modal>
     );
 }
 
@@ -1617,34 +1615,30 @@ function SubAssemblyFilesModal({ open, subAssembly, filesConfig, canEdit, onClos
         ? `${subAssembly.code} — ${subAssembly.label ?? ''}`
         : (subAssembly.label ?? `#${subAssembly.id}`);
     return (
-        <div className="modal" style={{ display: 'block', background: 'rgba(0,0,0,0.5)', zIndex: 1055 }} tabIndex="-1">
-            <div className="modal-dialog modal-xl modal-dialog-scrollable">
-                <div className="modal-content">
-                    <div className="modal-header">
-                        <h5 className="modal-title">
-                            <i className="fas fa-paperclip me-2" />
-                            {L.files_of ?? 'Documents de'} {titleLabel}
-                        </h5>
-                        <button type="button" className="btn-close" onClick={onClose} />
-                    </div>
-                    <div className="modal-body">
-                        <React.Suspense fallback={<div className="text-center py-3"><i className="fas fa-spinner fa-spin" /></div>}>
-                            <LazyFileManager
-                                endpoints={filesConfig.endpoints}
-                                target={target}
-                                roles={filesConfig.roles}
-                                accept={filesConfig.accept}
-                                trans={filesConfig.trans}
-                                canEdit={canEdit}
-                            />
-                        </React.Suspense>
-                    </div>
-                    <div className="modal-footer">
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>{L.close ?? 'Fermer'}</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <Modal
+            onClose={onClose}
+            title={<>{L.files_of ?? 'Documents de'} {titleLabel}</>}
+            icon="fas fa-paperclip"
+            size="xl"
+            scrollable
+            zIndex={1055}
+            footer={(
+                <>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>{L.close ?? 'Fermer'}</button>
+                </>
+            )}
+        >
+            <React.Suspense fallback={<div className="text-center py-3"><i className="fas fa-spinner fa-spin" /></div>}>
+                <LazyFileManager
+                    endpoints={filesConfig.endpoints}
+                    target={target}
+                    roles={filesConfig.roles}
+                    accept={filesConfig.accept}
+                    trans={filesConfig.trans}
+                    canEdit={canEdit}
+                />
+            </React.Suspense>
+        </Modal>
     );
 }
 

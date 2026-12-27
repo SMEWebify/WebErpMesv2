@@ -3,6 +3,7 @@ import { apiRequest } from '../../lib/http';
 import { askCreditOverride } from '../../lib/creditLimit';
 import { fmt } from '../../lib/i18n.js';
 import { readIframeMessage, readReturnMessage } from '../../lib/configuratorMessage.js';
+import Modal from '../ui/Modal.jsx';
 
 // Bouton « Configurer » des lignes de devis / commande : ouvre un configurateur externe
 // (iframe ou onglet), relit le résultat par le serveur, montre l'aperçu, puis crée les
@@ -161,59 +162,55 @@ function ConfiguratorModal({ configurator, endpoints, t, onApplied, onClose }) {
     const wide = step === 'iframe' || step === 'preview' || step === 'applying';
 
     return (
-        <div className="modal d-block" tabIndex="-1" style={{ background: 'rgba(0,0,0,0.5)' }}>
-            <div className={`modal-dialog ${wide ? 'modal-xl' : ''} modal-dialog-scrollable`}>
-                <div className="modal-content">
-                    <div className="modal-header">
-                        <h5 className="modal-title">
-                            <i className="fas fa-sliders-h me-1" />{fmt(t.title ?? ':label', { label: configurator.label })}
-                        </h5>
-                        <button type="button" className="btn-close" aria-label="Close" onClick={close} />
-                    </div>
-                    <div className="modal-body" style={step === 'iframe' ? { padding: 0 } : undefined}>
-                        {(step === 'opening' || step === 'reading') && (
-                            <div className="text-center py-5 text-body-secondary">
-                                <i className="fas fa-spinner fa-spin fa-2x mb-2 d-block" />
-                                {step === 'opening' ? t.opening : t.reading}
-                            </div>
-                        )}
-
-                        {step === 'iframe' && session && (
-                            <iframe ref={iframeRef} src={session.url} title={configurator.label}
-                                style={{ width: '100%', height: '75vh', border: 0, display: 'block' }} />
-                        )}
-
-                        {step === 'tab' && session && (
-                            <div className="text-center py-4">
-                                <p>{t.waiting_tab}</p>
-                                {!tabRef.current && <p className="text-warning small">{t.popup_blocked}</p>}
-                                <button type="button" className="btn btn-outline-primary btn-sm"
-                                    onClick={() => { tabRef.current = window.open(session.url, '_blank'); }}>
-                                    <i className="fas fa-external-link-alt me-1" />{t.reopen_tab}
-                                </button>
-                            </div>
-                        )}
-
-                        {error && <div className="alert alert-danger mb-3">{error}</div>}
-
-                        {(step === 'preview' || step === 'applying') && result && (
-                            <ResultPreview result={result} t={t} locale={locale} />
-                        )}
-                    </div>
-                    <div className="modal-footer">
-                        <button type="button" className="btn btn-outline-secondary" onClick={close}>
-                            {step === 'error' ? (t.close ?? 'Fermer') : (t.cancel ?? 'Annuler')}
+        <Modal
+            onClose={close}
+            title={<><i className="fas fa-sliders-h me-1" />{fmt(t.title ?? ':label', { label: configurator.label })}</>}
+            size={wide ? 'xl' : undefined}
+            scrollable
+            bodyStyle={step === 'iframe' ? { padding: 0 } : undefined}
+            footer={(
+                <>
+                    <button type="button" className="btn btn-outline-secondary" onClick={close}>
+                        {step === 'error' ? (t.close ?? 'Fermer') : (t.cancel ?? 'Annuler')}
+                    </button>
+                    {(step === 'preview' || step === 'applying') && (
+                        <button type="button" className="btn btn-success" disabled={step === 'applying'} onClick={() => apply()}>
+                            {step === 'applying' ? <i className="fas fa-spinner fa-spin me-1" /> : <i className="fas fa-check me-1" />}
+                            {t.confirm ?? 'Ajouter les lignes'}
                         </button>
-                        {(step === 'preview' || step === 'applying') && (
-                            <button type="button" className="btn btn-success" disabled={step === 'applying'} onClick={() => apply()}>
-                                {step === 'applying' ? <i className="fas fa-spinner fa-spin me-1" /> : <i className="fas fa-check me-1" />}
-                                {t.confirm ?? 'Ajouter les lignes'}
-                            </button>
-                        )}
-                    </div>
+                    )}
+                </>
+            )}
+        >
+            {(step === 'opening' || step === 'reading') && (
+                <div className="text-center py-5 text-body-secondary">
+                    <i className="fas fa-spinner fa-spin fa-2x mb-2 d-block" />
+                    {step === 'opening' ? t.opening : t.reading}
                 </div>
-            </div>
-        </div>
+            )}
+
+            {step === 'iframe' && session && (
+                <iframe ref={iframeRef} src={session.url} title={configurator.label}
+                    style={{ width: '100%', height: '75vh', border: 0, display: 'block' }} />
+            )}
+
+            {step === 'tab' && session && (
+                <div className="text-center py-4">
+                    <p>{t.waiting_tab}</p>
+                    {!tabRef.current && <p className="text-warning small">{t.popup_blocked}</p>}
+                    <button type="button" className="btn btn-outline-primary btn-sm"
+                        onClick={() => { tabRef.current = window.open(session.url, '_blank'); }}>
+                        <i className="fas fa-external-link-alt me-1" />{t.reopen_tab}
+                    </button>
+                </div>
+            )}
+
+            {error && <div className="alert alert-danger mb-3">{error}</div>}
+
+            {(step === 'preview' || step === 'applying') && result && (
+                <ResultPreview result={result} t={t} locale={locale} />
+            )}
+        </Modal>
     );
 }
 

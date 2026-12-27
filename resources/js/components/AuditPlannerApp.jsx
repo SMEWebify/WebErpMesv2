@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import GuideHelp from './GuideHelp';
 import { csrfToken } from '../lib/http';
+import UiModal from './ui/Modal.jsx';
 
 // ─── UTILS ────────────────────────────────────────────────────────────────────
 
@@ -60,19 +61,9 @@ const MONTHS_FULL = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
 function Modal({ show, onClose, title, size = 'lg', children, footer }) {
     if (!show) return null;
     return (
-        <div className="modal fade show d-block" style={{ background: 'rgba(0,0,0,.5)' }}
-            onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-            <div className={`modal-dialog modal-dialog-centered modal-${size}`}>
-                <div className="modal-content">
-                    <div className="modal-header">
-                        <h5 className="modal-title">{title}</h5>
-                        <button type="button" onClick={onClose} aria-label="Close" className="btn-close float-end"></button>
-                    </div>
-                    <div className="modal-body">{children}</div>
-                    {footer && <div className="modal-footer">{footer}</div>}
-                </div>
-            </div>
-        </div>
+        <UiModal onClose={onClose} title={title} size={size} centered closeOnBackdrop footer={footer}>
+            {children}
+        </UiModal>
     );
 }
 

@@ -7,6 +7,7 @@ import { CreateAddressSubModal, CreateContactSubModal } from './company/CompanyS
 import { affairCategoryColumn, AffairCategoryFilter, AffairCategoryField } from './affairs/affairCategory.jsx';
 import { reviewBadge } from '../lib/contractReview';
 import { shortAmount, niceMax } from '../lib/chartScale';
+import Modal from './ui/Modal.jsx';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -627,200 +628,196 @@ function CreateModal({ endpoints, trans, onClose }) {
     const save = () => submit({});
 
     if (loadingData) return (
-        <div className="modal show d-block" tabIndex="-1" style={{ zIndex: 1050 }}>
-            <div className="modal-dialog"><div className="modal-content"><div className="modal-body text-center py-4"><i className="fas fa-spinner fa-spin fa-2x"></i></div></div></div>
-        </div>
+        <Modal zIndex={1050} bodyClassName="text-center py-4">
+            <i className="fas fa-spinner fa-spin fa-2x"></i>
+        </Modal>
     );
 
     const isExternal = type === 1;
 
     return (
         <>
-            <div className="modal-backdrop fade show" style={{ zIndex: 1040 }} onClick={onClose}></div>
-            <div className="modal show d-block" tabIndex="-1" style={{ zIndex: 1050 }}>
-                <div className="modal-dialog modal-lg">
-                    <div className="modal-content">
-                        <div className="modal-header">
-                            <h5 className="modal-title">{trans.new_order ?? 'New order'}</h5>
-                            <button onClick={onClose} aria-label="Close" className="btn-close float-end"></button>
-                        </div>
-                        <div className="modal-body">
+            <Modal
+                onClose={onClose}
+                title={trans.new_order ?? 'New order'}
+                size="lg"
+                zIndex={1050}
+                footer={(
+                    <>
+                        <button className="btn btn-secondary btn-sm" onClick={onClose}>{trans.cancel ?? 'Cancel'}</button>
+                        <button className="btn btn-success btn-sm" onClick={save} disabled={saving}>
+                            {saving ? (trans.saving ?? 'Saving…') : (trans.save ?? 'Save')}
+                        </button>
+                    </>
+                )}
+            >
 
-                            {/* Type selector */}
-                            <div className="mb-3 mb-3">
-                                <label className="d-block mb-1 small fw-bold">{trans.order_type ?? 'Order type'}</label>
-                                <div className="btn-group btn-group-sm">
-                                    <button type="button" className={`btn ${type === 1 ? 'btn-primary' : 'btn-outline-primary'}`} onClick={() => setType(1)}>
-                                        {trans.customer_type ?? 'Customer order'}
-                                    </button>
-                                    <button type="button" className={`btn ${type === 2 ? 'btn-primary' : 'btn-outline-primary'}`} onClick={() => setType(2)}>
-                                        {trans.internal_type ?? 'Internal order'}
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div className="row">
-                                {/* Code */}
-                                <div className="col-md-4 mb-2">
-                                    <label className="mb-0 small">{trans.code ?? 'Code'} *</label>
-                                    <input className={`form-control form-control-sm ${errors.code ? 'is-invalid' : ''}`}
-                                        value={form.code} onChange={e => set('code', e.target.value)} />
-                                    {errors.code && <div className="invalid-feedback">{errors.code[0]}</div>}
-                                </div>
-                                {/* Label */}
-                                <div className="col-md-8 mb-2">
-                                    <label className="mb-0 small">{trans.label ?? 'Label'} *</label>
-                                    <input className={`form-control form-control-sm ${errors.label ? 'is-invalid' : ''}`}
-                                        value={form.label} onChange={e => set('label', e.target.value)} />
-                                    {errors.label && <div className="invalid-feedback">{errors.label[0]}</div>}
-                                </div>
-                                {/* Delivery date */}
-                                <div className="col-md-4 mb-2">
-                                    <label className="mb-0 small">{trans.validity_date ?? 'Delivery date'} *</label>
-                                    <input type="date" className={`form-control form-control-sm ${errors.validity_date ? 'is-invalid' : ''}`}
-                                        value={form.validity_date} onChange={e => set('validity_date', e.target.value)} />
-                                    {errors.validity_date && <div className="invalid-feedback">{errors.validity_date[0]}</div>}
-                                </div>
-                                {/* Assignee */}
-                                <div className="col-md-4 mb-2">
-                                    <label className="mb-0 small">{trans.assignee ?? 'Assignee'} *</label>
-                                    <select className={`form-select form-select-sm ${errors.user_id ? 'is-invalid' : ''}`}
-                                        value={form.user_id} onChange={e => set('user_id', e.target.value)}>
-                                        <option value="">—</option>
-                                        {(selectData?.users ?? []).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
-                                    </select>
-                                    {errors.user_id && <div className="invalid-feedback">{errors.user_id[0]}</div>}
-                                </div>
-                                {/* Affair category */}
-                                {selectData?.affair_categories?.length > 0 && (
-                                    <div className="col-md-4 mb-2">
-                                        <AffairCategoryField
-                                            categories={selectData.affair_categories}
-                                            value={form.affair_category_id}
-                                            onChange={v => set('affair_category_id', v)}
-                                            trans={trans}
-                                            error={errors.affair_category_id?.[0]}
-                                            className="form-select form-select-sm"
-                                            labelClassName="mb-0 small"
-                                        />
-                                    </div>
-                                )}
-                                {/* Customer reference (external only) */}
-                                {isExternal && (
-                                    <div className="col-md-4 mb-2">
-                                        <label className="mb-0 small">{trans.customer_reference ?? 'Customer ref.'}</label>
-                                        <input className="form-control form-control-sm"
-                                            value={form.customer_reference} onChange={e => set('customer_reference', e.target.value)} />
-                                    </div>
-                                )}
-                                {/* Company */}
-                                {isExternal && (
-                                    <div className="col-md-6 mb-2">
-                                        <label className="mb-0 small">{trans.company ?? 'Company'} *</label>
-                                        <select className={`form-select form-select-sm ${errors.companies_id ? 'is-invalid' : ''}`}
-                                            value={form.companies_id} onChange={e => set('companies_id', e.target.value)}>
-                                            <option value="">—</option>
-                                            {(selectData?.companies ?? []).map(c => (
-                                                <option key={c.id} value={c.id}>{c.label ?? c.code}</option>
-                                            ))}
-                                        </select>
-                                        {errors.companies_id && <div className="invalid-feedback">{errors.companies_id[0]}</div>}
-                                    </div>
-                                )}
-                                {/* Contact */}
-                                {isExternal && (
-                                    <div className="col-md-6 mb-2">
-                                        <label className="mb-0 small">{trans.contact ?? 'Contact'} *</label>
-                                        <div className="input-group input-group-sm">
-                                            <select className={`form-select form-select-sm ${errors.companies_contacts_id ? 'is-invalid' : ''}`}
-                                                value={form.companies_contacts_id}
-                                                onChange={e => set('companies_contacts_id', e.target.value)}
-                                                disabled={!form.companies_id}>
-                                                <option value="">—</option>
-                                                {contactOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                                            </select>
-                                            {form.companies_id && (
-                                                <button className="btn btn-outline-secondary btn-sm" type="button" onClick={() => setShowContactModal(true)}>+</button>
-                                            )}
-                                        </div>
-                                        {errors.companies_contacts_id && <div className="invalid-feedback d-block">{errors.companies_contacts_id[0]}</div>}
-                                    </div>
-                                )}
-                                {/* Address */}
-                                {isExternal && (
-                                    <div className="col-md-6 mb-2">
-                                        <label className="mb-0 small">{trans.address ?? 'Address'} *</label>
-                                        <div className="input-group input-group-sm">
-                                            <select className={`form-select form-select-sm ${errors.companies_addresses_id ? 'is-invalid' : ''}`}
-                                                value={form.companies_addresses_id}
-                                                onChange={e => set('companies_addresses_id', e.target.value)}
-                                                disabled={!form.companies_id}>
-                                                <option value="">—</option>
-                                                {addressOptions.map(a => <option key={a.id} value={a.id}>{a.label} — {a.adress}</option>)}
-                                            </select>
-                                            {form.companies_id && (
-                                                <button className="btn btn-outline-secondary btn-sm" type="button" onClick={() => setShowAddressModal(true)}>+</button>
-                                            )}
-                                        </div>
-                                        {errors.companies_addresses_id && <div className="invalid-feedback d-block">{errors.companies_addresses_id[0]}</div>}
-                                    </div>
-                                )}
-                                {/* Payment condition */}
-                                {isExternal && (
-                                    <div className="col-md-6 mb-2">
-                                        <label className="mb-0 small">{trans.payment_condition ?? 'Payment condition'} *</label>
-                                        <select className={`form-select form-select-sm ${errors.accounting_payment_conditions_id ? 'is-invalid' : ''}`}
-                                            value={form.accounting_payment_conditions_id}
-                                            onChange={e => set('accounting_payment_conditions_id', e.target.value)}>
-                                            <option value="">—</option>
-                                            {(selectData?.payment_conditions ?? []).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
-                                        </select>
-                                        {errors.accounting_payment_conditions_id && <div className="invalid-feedback">{errors.accounting_payment_conditions_id[0]}</div>}
-                                    </div>
-                                )}
-                                {/* Payment method */}
-                                {isExternal && (
-                                    <div className="col-md-6 mb-2">
-                                        <label className="mb-0 small">{trans.payment_method ?? 'Payment method'} *</label>
-                                        <select className={`form-select form-select-sm ${errors.accounting_payment_methods_id ? 'is-invalid' : ''}`}
-                                            value={form.accounting_payment_methods_id}
-                                            onChange={e => set('accounting_payment_methods_id', e.target.value)}>
-                                            <option value="">—</option>
-                                            {(selectData?.payment_methods ?? []).map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
-                                        </select>
-                                        {errors.accounting_payment_methods_id && <div className="invalid-feedback">{errors.accounting_payment_methods_id[0]}</div>}
-                                    </div>
-                                )}
-                                {/* Delivery */}
-                                {isExternal && (
-                                    <div className="col-md-6 mb-2">
-                                        <label className="mb-0 small">{trans.delivery ?? 'Delivery'} *</label>
-                                        <select className={`form-select form-select-sm ${errors.accounting_deliveries_id ? 'is-invalid' : ''}`}
-                                            value={form.accounting_deliveries_id}
-                                            onChange={e => set('accounting_deliveries_id', e.target.value)}>
-                                            <option value="">—</option>
-                                            {(selectData?.deliveries ?? []).map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
-                                        </select>
-                                        {errors.accounting_deliveries_id && <div className="invalid-feedback">{errors.accounting_deliveries_id[0]}</div>}
-                                    </div>
-                                )}
-                                {/* Comment */}
-                                <div className="col-12 mb-2">
-                                    <label className="mb-0 small">{trans.comment ?? 'Comment'}</label>
-                                    <textarea className="form-control form-control-sm" rows={2}
-                                        value={form.comment} onChange={e => set('comment', e.target.value)} />
-                                </div>
-                            </div>
-                        </div>
-                        <div className="modal-footer">
-                            <button className="btn btn-secondary btn-sm" onClick={onClose}>{trans.cancel ?? 'Cancel'}</button>
-                            <button className="btn btn-success btn-sm" onClick={save} disabled={saving}>
-                                {saving ? (trans.saving ?? 'Saving…') : (trans.save ?? 'Save')}
-                            </button>
-                        </div>
+                {/* Type selector */}
+                <div className="mb-3 mb-3">
+                    <label className="d-block mb-1 small fw-bold">{trans.order_type ?? 'Order type'}</label>
+                    <div className="btn-group btn-group-sm">
+                        <button type="button" className={`btn ${type === 1 ? 'btn-primary' : 'btn-outline-primary'}`} onClick={() => setType(1)}>
+                            {trans.customer_type ?? 'Customer order'}
+                        </button>
+                        <button type="button" className={`btn ${type === 2 ? 'btn-primary' : 'btn-outline-primary'}`} onClick={() => setType(2)}>
+                            {trans.internal_type ?? 'Internal order'}
+                        </button>
                     </div>
                 </div>
-            </div>
+
+                <div className="row">
+                    {/* Code */}
+                    <div className="col-md-4 mb-2">
+                        <label className="mb-0 small">{trans.code ?? 'Code'} *</label>
+                        <input className={`form-control form-control-sm ${errors.code ? 'is-invalid' : ''}`}
+                            value={form.code} onChange={e => set('code', e.target.value)} />
+                        {errors.code && <div className="invalid-feedback">{errors.code[0]}</div>}
+                    </div>
+                    {/* Label */}
+                    <div className="col-md-8 mb-2">
+                        <label className="mb-0 small">{trans.label ?? 'Label'} *</label>
+                        <input className={`form-control form-control-sm ${errors.label ? 'is-invalid' : ''}`}
+                            value={form.label} onChange={e => set('label', e.target.value)} />
+                        {errors.label && <div className="invalid-feedback">{errors.label[0]}</div>}
+                    </div>
+                    {/* Delivery date */}
+                    <div className="col-md-4 mb-2">
+                        <label className="mb-0 small">{trans.validity_date ?? 'Delivery date'} *</label>
+                        <input type="date" className={`form-control form-control-sm ${errors.validity_date ? 'is-invalid' : ''}`}
+                            value={form.validity_date} onChange={e => set('validity_date', e.target.value)} />
+                        {errors.validity_date && <div className="invalid-feedback">{errors.validity_date[0]}</div>}
+                    </div>
+                    {/* Assignee */}
+                    <div className="col-md-4 mb-2">
+                        <label className="mb-0 small">{trans.assignee ?? 'Assignee'} *</label>
+                        <select className={`form-select form-select-sm ${errors.user_id ? 'is-invalid' : ''}`}
+                            value={form.user_id} onChange={e => set('user_id', e.target.value)}>
+                            <option value="">—</option>
+                            {(selectData?.users ?? []).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                        </select>
+                        {errors.user_id && <div className="invalid-feedback">{errors.user_id[0]}</div>}
+                    </div>
+                    {/* Affair category */}
+                    {selectData?.affair_categories?.length > 0 && (
+                        <div className="col-md-4 mb-2">
+                            <AffairCategoryField
+                                categories={selectData.affair_categories}
+                                value={form.affair_category_id}
+                                onChange={v => set('affair_category_id', v)}
+                                trans={trans}
+                                error={errors.affair_category_id?.[0]}
+                                className="form-select form-select-sm"
+                                labelClassName="mb-0 small"
+                            />
+                        </div>
+                    )}
+                    {/* Customer reference (external only) */}
+                    {isExternal && (
+                        <div className="col-md-4 mb-2">
+                            <label className="mb-0 small">{trans.customer_reference ?? 'Customer ref.'}</label>
+                            <input className="form-control form-control-sm"
+                                value={form.customer_reference} onChange={e => set('customer_reference', e.target.value)} />
+                        </div>
+                    )}
+                    {/* Company */}
+                    {isExternal && (
+                        <div className="col-md-6 mb-2">
+                            <label className="mb-0 small">{trans.company ?? 'Company'} *</label>
+                            <select className={`form-select form-select-sm ${errors.companies_id ? 'is-invalid' : ''}`}
+                                value={form.companies_id} onChange={e => set('companies_id', e.target.value)}>
+                                <option value="">—</option>
+                                {(selectData?.companies ?? []).map(c => (
+                                    <option key={c.id} value={c.id}>{c.label ?? c.code}</option>
+                                ))}
+                            </select>
+                            {errors.companies_id && <div className="invalid-feedback">{errors.companies_id[0]}</div>}
+                        </div>
+                    )}
+                    {/* Contact */}
+                    {isExternal && (
+                        <div className="col-md-6 mb-2">
+                            <label className="mb-0 small">{trans.contact ?? 'Contact'} *</label>
+                            <div className="input-group input-group-sm">
+                                <select className={`form-select form-select-sm ${errors.companies_contacts_id ? 'is-invalid' : ''}`}
+                                    value={form.companies_contacts_id}
+                                    onChange={e => set('companies_contacts_id', e.target.value)}
+                                    disabled={!form.companies_id}>
+                                    <option value="">—</option>
+                                    {contactOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                </select>
+                                {form.companies_id && (
+                                    <button className="btn btn-outline-secondary btn-sm" type="button" onClick={() => setShowContactModal(true)}>+</button>
+                                )}
+                            </div>
+                            {errors.companies_contacts_id && <div className="invalid-feedback d-block">{errors.companies_contacts_id[0]}</div>}
+                        </div>
+                    )}
+                    {/* Address */}
+                    {isExternal && (
+                        <div className="col-md-6 mb-2">
+                            <label className="mb-0 small">{trans.address ?? 'Address'} *</label>
+                            <div className="input-group input-group-sm">
+                                <select className={`form-select form-select-sm ${errors.companies_addresses_id ? 'is-invalid' : ''}`}
+                                    value={form.companies_addresses_id}
+                                    onChange={e => set('companies_addresses_id', e.target.value)}
+                                    disabled={!form.companies_id}>
+                                    <option value="">—</option>
+                                    {addressOptions.map(a => <option key={a.id} value={a.id}>{a.label} — {a.adress}</option>)}
+                                </select>
+                                {form.companies_id && (
+                                    <button className="btn btn-outline-secondary btn-sm" type="button" onClick={() => setShowAddressModal(true)}>+</button>
+                                )}
+                            </div>
+                            {errors.companies_addresses_id && <div className="invalid-feedback d-block">{errors.companies_addresses_id[0]}</div>}
+                        </div>
+                    )}
+                    {/* Payment condition */}
+                    {isExternal && (
+                        <div className="col-md-6 mb-2">
+                            <label className="mb-0 small">{trans.payment_condition ?? 'Payment condition'} *</label>
+                            <select className={`form-select form-select-sm ${errors.accounting_payment_conditions_id ? 'is-invalid' : ''}`}
+                                value={form.accounting_payment_conditions_id}
+                                onChange={e => set('accounting_payment_conditions_id', e.target.value)}>
+                                <option value="">—</option>
+                                {(selectData?.payment_conditions ?? []).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                            </select>
+                            {errors.accounting_payment_conditions_id && <div className="invalid-feedback">{errors.accounting_payment_conditions_id[0]}</div>}
+                        </div>
+                    )}
+                    {/* Payment method */}
+                    {isExternal && (
+                        <div className="col-md-6 mb-2">
+                            <label className="mb-0 small">{trans.payment_method ?? 'Payment method'} *</label>
+                            <select className={`form-select form-select-sm ${errors.accounting_payment_methods_id ? 'is-invalid' : ''}`}
+                                value={form.accounting_payment_methods_id}
+                                onChange={e => set('accounting_payment_methods_id', e.target.value)}>
+                                <option value="">—</option>
+                                {(selectData?.payment_methods ?? []).map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+                            </select>
+                            {errors.accounting_payment_methods_id && <div className="invalid-feedback">{errors.accounting_payment_methods_id[0]}</div>}
+                        </div>
+                    )}
+                    {/* Delivery */}
+                    {isExternal && (
+                        <div className="col-md-6 mb-2">
+                            <label className="mb-0 small">{trans.delivery ?? 'Delivery'} *</label>
+                            <select className={`form-select form-select-sm ${errors.accounting_deliveries_id ? 'is-invalid' : ''}`}
+                                value={form.accounting_deliveries_id}
+                                onChange={e => set('accounting_deliveries_id', e.target.value)}>
+                                <option value="">—</option>
+                                {(selectData?.deliveries ?? []).map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
+                            </select>
+                            {errors.accounting_deliveries_id && <div className="invalid-feedback">{errors.accounting_deliveries_id[0]}</div>}
+                        </div>
+                    )}
+                    {/* Comment */}
+                    <div className="col-12 mb-2">
+                        <label className="mb-0 small">{trans.comment ?? 'Comment'}</label>
+                        <textarea className="form-control form-control-sm" rows={2}
+                            value={form.comment} onChange={e => set('comment', e.target.value)} />
+                    </div>
+                </div>
+            </Modal>
 
             {showAddressModal && (
                 <CreateAddressSubModal

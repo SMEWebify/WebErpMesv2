@@ -8,6 +8,7 @@
 import React, { useEffect, useState } from 'react';
 import { apiRequest } from '../../lib/http';
 import GuideHelp from '../GuideHelp';
+import Modal from '../ui/Modal.jsx';
 
 export const CRITERIA = ['conformity', 'delay', 'documents'];
 
@@ -113,55 +114,51 @@ export function RatingDialog({ state, texts, endpoint, onClose, onSaved }) {
         : '';
 
     return (
-        <>
-            <div className="modal-backdrop fade show" />
-            <div className="modal show d-block" tabIndex="-1" role="dialog" aria-modal="true" aria-labelledby="receipt-rating-title">
-                <div className="modal-dialog">
-                    <div className="modal-content">
-                        <div className="modal-header">
-                            <h5 className="modal-title" id="receipt-rating-title">
-                                <i className="fas fa-star-half-alt me-2 text-warning" />
-                                {texts.title}
-                                <GuideHelp guide="achats" section="receptionner" />
-                            </h5>
-                            <button type="button" className="btn-close" aria-label={texts.later} onClick={onClose} />
-                        </div>
-                        <div className="modal-body">
-                            <p className="text-body-secondary small">{texts.intro}</p>
-                            {error && <div className="alert alert-danger py-2">{error}</div>}
-                            {state.has_nc && (
-                                <div className="alert alert-warning py-2 small">
-                                    <i className="fas fa-exclamation-triangle me-1" />
-                                    {fillText(texts.has_nc, { score: state.nc_quality_score })}
-                                </div>
-                            )}
-                            {row('conformity', texts.conformity_help)}
-                            {row('delay', texts.delay_help, delayHint(state, texts) + suggested)}
-                            {row('documents', texts.documents_help)}
-                            <label className="form-label" htmlFor="receipt-rating-comment">{texts.comment}</label>
-                            <textarea
-                                id="receipt-rating-comment"
-                                className="form-control"
-                                rows={2}
-                                maxLength={2000}
-                                value={comment}
-                                onChange={(e) => setComment(e.target.value)}
-                            />
-                        </div>
-                        <div className="modal-footer">
-                            <button type="button" className="btn btn-outline-secondary" onClick={onClose} disabled={saving}>
-                                {texts.later}
-                            </button>
-                            <button type="button" className="btn btn-primary" onClick={save} disabled={saving || !canSaveRating(scores)}>
-                                {saving
-                                    ? <><i className="fas fa-spinner fa-spin me-1" />{texts.saving}</>
-                                    : <><i className="fas fa-save me-1" />{texts.save}</>}
-                            </button>
-                        </div>
-                    </div>
+        <Modal
+            onClose={onClose}
+            title={(
+                <>
+                    <i className="fas fa-star-half-alt me-2 text-warning" />
+                    {texts.title}
+                    <GuideHelp guide="achats" section="receptionner" />
+                </>
+            )}
+            closeLabel={texts.later}
+            closeOnEscape
+            footer={(
+                <>
+                    <button type="button" className="btn btn-outline-secondary" onClick={onClose} disabled={saving}>
+                        {texts.later}
+                    </button>
+                    <button type="button" className="btn btn-primary" onClick={save} disabled={saving || !canSaveRating(scores)}>
+                        {saving
+                            ? <><i className="fas fa-spinner fa-spin me-1" />{texts.saving}</>
+                            : <><i className="fas fa-save me-1" />{texts.save}</>}
+                    </button>
+                </>
+            )}
+        >
+            <p className="text-body-secondary small">{texts.intro}</p>
+            {error && <div className="alert alert-danger py-2">{error}</div>}
+            {state.has_nc && (
+                <div className="alert alert-warning py-2 small">
+                    <i className="fas fa-exclamation-triangle me-1" />
+                    {fillText(texts.has_nc, { score: state.nc_quality_score })}
                 </div>
-            </div>
-        </>
+            )}
+            {row('conformity', texts.conformity_help)}
+            {row('delay', texts.delay_help, delayHint(state, texts) + suggested)}
+            {row('documents', texts.documents_help)}
+            <label className="form-label" htmlFor="receipt-rating-comment">{texts.comment}</label>
+            <textarea
+                id="receipt-rating-comment"
+                className="form-control"
+                rows={2}
+                maxLength={2000}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+            />
+        </Modal>
     );
 }
 

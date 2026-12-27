@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../../lib/http';
+import Modal from '../ui/Modal.jsx';
 
 /**
  * Création rapide d'une adresse ou d'un contact depuis la fenêtre « Nouveau
@@ -44,29 +45,29 @@ function useSubModalForm({ show, empty, storeUrl, companiesId, onCreated, onClos
 
 function SubModalFrame({ title, color, onClose, onSubmit, saving, trans, children }) {
     return (
-        <div className="modal fade show d-block" tabIndex="-1" style={{ background: 'rgba(0,0,0,.6)', zIndex: 1060 }}>
-            <div className="modal-dialog modal-dialog-centered modal-lg">
-                <div className="modal-content">
-                    <div className={`modal-header bg-${color}`}>
-                        <h5 className="modal-title text-white">{title}</h5>
-                        <button type="button" onClick={onClose} aria-label="Close" className="btn-close btn-close-white float-end"></button>
-                    </div>
-                    <form onSubmit={onSubmit}>
-                        <div className="modal-body">
-                            {children}
-                        </div>
-                        <div className="modal-footer">
-                            <button type="button" className="btn btn-secondary" onClick={onClose}>{trans.cancel ?? 'Annuler'}</button>
-                            <button type="submit" className={`btn btn-${color}`} disabled={saving}>
-                                {saving
-                                    ? <><i className="fas fa-spinner fa-spin me-1" />{trans.saving ?? 'Enregistrement…'}</>
-                                    : (trans.save ?? 'Enregistrer')}
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
+        <Modal
+            onClose={onClose}
+            title={title}
+            titleClassName="text-white"
+            headerClassName={`bg-${color}`}
+            lightClose
+            size="lg"
+            centered
+            zIndex={1060}
+            onSubmit={onSubmit}
+            footer={(
+                <>
+                    <button type="button" className="btn btn-secondary" onClick={onClose}>{trans.cancel ?? 'Annuler'}</button>
+                    <button type="submit" className={`btn btn-${color}`} disabled={saving}>
+                        {saving
+                            ? <><i className="fas fa-spinner fa-spin me-1" />{trans.saving ?? 'Enregistrement…'}</>
+                            : (trans.save ?? 'Enregistrer')}
+                    </button>
+                </>
+            )}
+        >
+            {children}
+        </Modal>
     );
 }
 
