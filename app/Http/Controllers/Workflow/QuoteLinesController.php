@@ -310,39 +310,7 @@ class QuoteLinesController extends Controller
     {
         abort_unless(auth()->check(), 403);
         $quote       = Quotes::withTemplates()->with('companie')->findOrFail($quoteId);
-        $factory     = app('Factory');
-        $currency    = $factory->curency ?? 'EUR';
-        $locale      = config('app.locale', 'fr');
-        $customerId  = $quote->companie?->id;
-        $customerType = $quote->companie?->client_type !== null ? (int) $quote->companie->client_type : null;
-
-        $priceList = CustomerPriceList::with('company')
-            ->where('products_id', $productId)
-            ->get()
-            ->filter(function ($price) use ($customerId, $customerType) {
-                if ($price->companies_id && $customerId && (int) $price->companies_id === (int) $customerId) {
-                    return true;
-                }
-                if ($price->companies_id) {
-                    return false;
-                }
-                if ($price->customer_type !== null && $customerType !== null) {
-                    return (int) $price->customer_type === (int) $customerType;
-                }
-                return $price->companies_id === null && $price->customer_type === null;
-            })
-            ->values()
-            ->map(fn ($p) => [
-                'id'              => $p->id,
-                'min_qty'         => (int) $p->min_qty,
-                'max_qty'         => $p->max_qty !== null ? (int) $p->max_qty : null,
-                'price'           => (float) $p->price,
-                'formatted_price' => Number::currency($p->price, $currency, $locale),
-                'scope'           => $p->companies_id ? 'company' : ($p->customer_type !== null ? 'segment' : 'general'),
-                'scope_label'     => $p->companies_id
-                    ? ('Client - ' . ($p->company?->label ?? '#' . $p->companies_id))
-                    : ($p->customer_type !== null ? 'Segment ' . $p->customer_type : 'Général'),
-            ]);
+        $priceList = \App\Services\Products\CustomerPriceGrid::forProduct((int) $productId, $quote->companie);
 
         return response()->json(['price_list' => $priceList]);
     }
