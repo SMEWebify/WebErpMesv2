@@ -11,6 +11,8 @@ use App\Http\Requests\Methods\UpdateRessourceRequest;
 
 class RessourcesController extends Controller
 {
+    use \App\Http\Controllers\Concerns\StoresMethodsPicture;
+
     protected $SelectDataService;
 
     public function __construct(SelectDataService $SelectDataService)
@@ -62,15 +64,8 @@ class RessourcesController extends Controller
         $Ressource->services()->sync($this->serviceSyncPayload($request));
         $Ressource->users()->sync($this->userSyncPayload($request));
 
-        if($request->hasFile('picture')){
-            $Ressource = MethodsRessources::findOrFail($Ressource->id);
-            $path = $request->file('picture')->store('images/ressources', 'public');
-            $Ressource->update(['picture' => basename($path)]);
-            $Ressource->save();
-        }
-        else{
-            return back()->withInput()->withErrors(['msg' => 'Error, no image selected']);
-        }
+        // Image facultative : la fiche est créée avec ou sans.
+        $this->storeMethodsPicture($request, $Ressource, 'images/ressources');
         return redirect()->route('methods.ressource')->with('success', __('general_content.resource_created_success_trans_key'));
     }
 
@@ -157,15 +152,9 @@ class RessourcesController extends Controller
             'picture' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
         ]);
         
-        if($request->hasFile('picture')){
-            $Service = MethodsRessources::findOrFail($request->id);
-            $path = $request->file('picture')->store('images/ressources', 'public');
-            $Service->update(['picture' => basename($path)]);
-            $Service->save();
-            return redirect()->route('methods.ressource')->with('success', __('general_content.resource_updated_success_trans_key'));
-        }
-        else{
+        if (! $this->storeMethodsPicture($request, MethodsRessources::findOrFail($request->id), 'images/ressources')) {
             return back()->withInput()->withErrors(['msg' => 'Error, no image selected']);
         }
+        return redirect()->route('methods.ressource')->with('success', __('general_content.resource_updated_success_trans_key'));
     }
 }

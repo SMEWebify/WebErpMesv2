@@ -86,11 +86,11 @@ class ToolsControllerTest extends TestCase
     }
 
     /**
-     * Test d'erreur lors de la création de tool sans image
+     * Création d'un outil sans image : l'image est facultative
      *
      * @return void
      */
-    public function test_it_fails_to_store_without_image()
+    public function test_it_stores_a_tool_without_image()
     {
         $toolData = collect(MethodsTools::factory()->make()->toArray())
             ->map(fn ($v) => $v instanceof \DateTimeInterface ? $v->format('Y-m-d') : $v)
@@ -98,7 +98,9 @@ class ToolsControllerTest extends TestCase
 
         $response = $this->post(route('methods.tool.create'), array_merge($toolData, ['ETAT' => 1]));
 
-        $response->assertSessionHasErrors('msg', 'Error, no image selected');
+        $response->assertRedirect(route('methods.tool'))
+                 ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('methods_tools', ['code' => $toolData['code'], 'picture' => null]);
     }
 
     /**

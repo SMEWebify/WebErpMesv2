@@ -17,6 +17,8 @@ use App\Http\Requests\Methods\UpdateToolRequest;
 
 class ToolsController extends Controller
 {
+    use \App\Http\Controllers\Concerns\StoresMethodsPicture;
+
     
     protected $SelectDataService;
 
@@ -181,15 +183,8 @@ class ToolsController extends Controller
         else $Tool->ETAT = 2;
         $Tool->save();
 
-        if($request->hasFile('picture')){
-            $Tool = MethodsTools::findOrFail($Tool->id);
-            $path = $request->file('picture')->store('images/tools', 'public');
-            $Tool->update(['picture' => basename($path)]);
-            $Tool->save();
-        }
-        else{
-            return back()->withInput()->withErrors(['msg' => 'Error, no image selected']);
-        }
+        // Image facultative : la fiche est créée avec ou sans.
+        $this->storeMethodsPicture($request, $Tool, 'images/tools');
 
         return redirect()->route('methods.tool')->with('success', __('general_content.tool_created_success_trans_key'));
     }
@@ -226,15 +221,9 @@ class ToolsController extends Controller
             'picture' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
         ]);
         
-        if($request->hasFile('picture')){
-            $Service = MethodsTools::findOrFail($request->id);
-            $path = $request->file('picture')->store('images/tools', 'public');
-            $Service->update(['picture' => basename($path)]);
-            $Service->save();
-            return redirect()->route('methods.tool')->with('success', __('general_content.tool_updated_success_trans_key'));
-        }
-        else{
+        if (! $this->storeMethodsPicture($request, MethodsTools::findOrFail($request->id), 'images/tools')) {
             return back()->withInput()->withErrors(['msg' => 'Error, no image selected']);
         }
+        return redirect()->route('methods.tool')->with('success', __('general_content.tool_updated_success_trans_key'));
     }
 }

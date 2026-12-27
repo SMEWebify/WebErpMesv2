@@ -11,6 +11,8 @@ use App\Http\Requests\Methods\UpdateServicesRequest;
 
 class ServicesController extends Controller
 {
+    use \App\Http\Controllers\Concerns\StoresMethodsPicture;
+
     protected $SelectDataService;
 
     public function __construct(SelectDataService $SelectDataService)
@@ -56,15 +58,8 @@ class ServicesController extends Controller
         $Service->Suppliers()->sync($supplierIds);
         Cache::forget('select_data_services');
 
-        if($request->hasFile('picture')){
-            $Service = MethodsServices::findOrFail($Service->id);
-            $path = $request->file('picture')->store('images/methods', 'public');
-            $Service->update(['picture' => basename($path)]);
-            $Service->save();
-        }
-        else{
-            return back()->withInput()->withErrors(['msg' => 'Error, no image selected']);
-        }
+        // Image facultative : la fiche est créée avec ou sans.
+        $this->storeMethodsPicture($request, $Service, 'images/methods');
 
         return redirect()->route('methods.service')->with('success', __('general_content.service_created_success_trans_key'));
     }
@@ -131,16 +126,10 @@ class ServicesController extends Controller
             'picture' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
         ]);
         
-        if($request->hasFile('picture')){
-            $Service = MethodsServices::findOrFail($request->id);
-            $path = $request->file('picture')->store('images/methods', 'public');
-            $Service->update(['picture' => basename($path)]);
-            $Service->save();
-            Cache::forget('select_data_services');
-            return redirect()->route('methods.service')->with('success', __('general_content.service_updated_success_trans_key'));
-        }
-        else{
+        if (! $this->storeMethodsPicture($request, MethodsServices::findOrFail($request->id), 'images/methods')) {
             return back()->withInput()->withErrors(['msg' => 'Error, no image selected']);
         }
+        Cache::forget('select_data_services');
+        return redirect()->route('methods.service')->with('success', __('general_content.service_updated_success_trans_key'));
     }
 }

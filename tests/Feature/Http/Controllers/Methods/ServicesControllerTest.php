@@ -92,7 +92,7 @@ class ServicesControllerTest extends TestCase
     }
 
     /** @test */
-    public function it_returns_error_if_no_image_is_selected()
+    public function it_stores_a_new_service_without_image()
     {
         // Crée des données sans image
         $data = [
@@ -109,8 +109,10 @@ class ServicesControllerTest extends TestCase
         // Exécute la requête POST
         $response = $this->post(route('methods.service.create'), $data);
 
-        // Vérifie que l'erreur est retournée
-        $response->assertSessionHasErrors(['msg' => 'Error, no image selected']);
+        // L'image est facultative : le service est créé, sans erreur
+        $response->assertRedirect(route('methods.service'));
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('methods_services', ['code' => 'SRV001', 'picture' => null]);
     }
 
     /** @test */

@@ -84,11 +84,11 @@ class RessourcesControllerTest extends TestCase
     }
 
     /**
-     * Test store method fails without an image.
+     * Test store method without an image: the picture is optional.
      */
-    public function test_store_fails_without_image()
+    public function test_store_without_image_creates_the_resource()
     {
-        // Simuler une requête POST sans image
+        // Requête POST sans image
         $response = $this->post(route('methods.ressource.create'), [
             'ordre' => 1,
             'code' => 'R002',
@@ -100,8 +100,10 @@ class RessourcesControllerTest extends TestCase
             'mask_time' => true,
         ]);
 
-        // Vérifier que la ressource n'est pas créée et qu'une erreur est renvoyée
-        $response->assertSessionHasErrors(['msg']);
+        // Image facultative : la ressource est créée, sans erreur
+        $response->assertRedirect(route('methods.ressource'));
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('methods_ressources', ['code' => 'R002', 'picture' => null]);
     }
 
     /**
