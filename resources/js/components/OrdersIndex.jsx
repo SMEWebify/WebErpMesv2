@@ -6,6 +6,7 @@ import { formatDate, formatCurrency } from '../utils';
 import { CreateAddressSubModal, CreateContactSubModal } from './company/CompanySubModals';
 import { affairCategoryColumn, AffairCategoryFilter, AffairCategoryField } from './affairs/affairCategory.jsx';
 import { reviewBadge } from '../lib/contractReview';
+import { shortAmount, niceMax } from '../lib/chartScale';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -187,17 +188,7 @@ function PieChart({ data, trans }) {
 const CHART_BLUE   = 'rgba(60,141,188,0.9)';
 const CHART_ORANGE = 'rgba(240,173,78,0.85)';
 
-function shortAmount(v) {
-    if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
-    if (v >= 1_000)     return `${(v / 1_000).toFixed(0)}k`;
-    return String(Math.round(v));
-}
 
-function niceMax(value) {
-    if (value <= 0) return 100;
-    const exp = Math.pow(10, Math.floor(Math.log10(value)));
-    return Math.ceil(value / exp) * exp;
-}
 
 const MONTH_KEYS_ORDERED = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 

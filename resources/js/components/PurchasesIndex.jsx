@@ -6,6 +6,7 @@ import { CreateAddressSubModal, CreateContactSubModal } from './company/CompanyS
 import { SupplierQualificationBadge, sendWithSupplierOverride, supplierOptionLabel } from '../lib/supplierQualification.jsx';
 import { onTimeBadgeClass, formatOnTimeRate } from '../lib/supplierOnTime';
 import GuideHelp from './GuideHelp';
+import { shortAmount, niceMax } from '../lib/chartScale';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -30,17 +31,7 @@ const LS_FILTERS     = 'purchases_list_filters';
 // Utilities
 // ---------------------------------------------------------------------------
 
-function shortAmount(v) {
-    if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
-    if (v >= 1_000)     return `${(v / 1_000).toFixed(0)}k`;
-    return String(Math.round(v));
-}
 
-function niceMax(value) {
-    if (value <= 0) return 100;
-    const exp = Math.pow(10, Math.floor(Math.log10(value)));
-    return Math.ceil(value / exp) * exp;
-}
 
 // ---------------------------------------------------------------------------
 // KPI Cards

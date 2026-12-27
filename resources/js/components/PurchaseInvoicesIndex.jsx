@@ -29,16 +29,6 @@ const LS_HIDDEN_COLS = 'purchase_invoices_table_hidden_cols';
 // Utilities
 // ---------------------------------------------------------------------------
 
-function formatDate(dateStr, locale) {
-    if (!dateStr) return '—';
-    try {
-        const [d, m, y] = dateStr.split('/').map(Number);
-        return new Intl.DateTimeFormat(locale || 'fr-FR').format(new Date(y, m - 1, d));
-    } catch {
-        return dateStr;
-    }
-}
-
 async function apiFetch(url, options = {}) {
     const res = await fetch(url, {
         headers: {
@@ -64,11 +54,6 @@ function shortAmount(v) {
     return String(Math.round(v));
 }
 
-function niceMax(value) {
-    if (value <= 0) return 100;
-    const exp = Math.pow(10, Math.floor(Math.log10(value)));
-    return Math.ceil(value / exp) * exp;
-}
 
 // ---------------------------------------------------------------------------
 // KPI Cards

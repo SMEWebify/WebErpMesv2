@@ -7,6 +7,7 @@ import { CreateAddressSubModal, CreateContactSubModal } from './company/CompanyS
 import QuoteLossStats from './quotes/QuoteLossStats.jsx';
 import { affairCategoryColumn, AffairCategoryFilter, AffairCategoryField } from './affairs/affairCategory.jsx';
 import GuideHelp from './GuideHelp';
+import { shortAmount, niceMax } from '../lib/chartScale';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -101,17 +102,7 @@ function KPICards({ kpi, topCustomers, trans }) {
 const CHART_BLUE   = 'rgba(60,141,188,0.9)';
 const CHART_ORANGE = 'rgba(240,173,78,0.85)';
 
-function shortAmount(v) {
-    if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
-    if (v >= 1_000)     return `${(v / 1_000).toFixed(0)}k`;
-    return String(Math.round(v));
-}
 
-function niceMax(value) {
-    if (value <= 0) return 100;
-    const exp = Math.pow(10, Math.floor(Math.log10(value)));
-    return Math.ceil(value / exp) * exp;
-}
 
 function buildMonthlyData(items) {
     return Array.from({ length: 12 }, (_, i) => {

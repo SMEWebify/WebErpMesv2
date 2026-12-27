@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { DataTable, Pagination, StatusBadge, StatusFilter, MobileFilters, useIndexTab, RowOpenLink } from './table';
 import { apiFetch } from '../lib/http';
 import { formatDate, formatCurrency } from '../utils';
+import { shortAmount, niceMax } from '../lib/chartScale';
 
 // Textes de l'écran (resources/lang/*/billing_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -199,17 +200,7 @@ function PieChart({ chartData, trans }) {
 const CHART_BLUE   = 'rgba(40,167,69,0.9)';
 const CHART_ORANGE = 'rgba(240,173,78,0.85)';
 
-function shortAmount(v) {
-    if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
-    if (v >= 1_000)     return `${(v / 1_000).toFixed(0)}k`;
-    return String(Math.round(v));
-}
 
-function niceMax(value) {
-    if (value <= 0) return 100;
-    const exp = Math.pow(10, Math.floor(Math.log10(value)));
-    return Math.ceil(value / exp) * exp;
-}
 
 const MONTH_KEYS_ORDERED = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 

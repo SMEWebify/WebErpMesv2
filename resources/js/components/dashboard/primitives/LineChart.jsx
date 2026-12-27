@@ -1,12 +1,8 @@
 import React, { useState } from 'react';
+import { niceMax } from '../../../lib/chartScale';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function niceMax(value) {
-    if (value <= 0) return 100;
-    const exp = Math.pow(10, Math.floor(Math.log10(value)));
-    return Math.ceil(value / exp) * exp;
-}
 
 function shortNum(v) {
     if (v >= 1_000_000) return (v / 1_000_000).toFixed(1) + 'M';
