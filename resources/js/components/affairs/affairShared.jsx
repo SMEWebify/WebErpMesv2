@@ -4,9 +4,8 @@
  * formats de date et de montant, couleurs des statuts.
  */
 
-export function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
+import { csrfToken } from '../../lib/http';
+export { csrfToken };
 
 export async function request(url, { method = 'GET', body } = {}) {
     const response = await fetch(url, {

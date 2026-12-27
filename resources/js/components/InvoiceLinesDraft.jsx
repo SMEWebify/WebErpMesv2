@@ -1,14 +1,11 @@
 import React, { useState } from 'react';
 import GuideHelp from './GuideHelp';
 import { fmt } from '../lib/i18n.js';
+import { csrfToken } from '../lib/http';
 
 // Textes de l'écran (resources/lang/*/billing_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
 let L = {};
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 async function apiFetch(url, method, body) {
     const res = await fetch(url, {

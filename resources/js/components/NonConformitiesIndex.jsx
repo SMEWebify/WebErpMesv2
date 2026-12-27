@@ -4,6 +4,7 @@ import ActivityHistory from './ActivityHistory';
 import GuideHelp from './GuideHelp';
 import NonConformityImpact from './quality/NonConformityImpact';
 import NonQualityCostCard from './quality/NonQualityCostCard';
+import { csrfToken } from '../lib/http';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -27,10 +28,6 @@ const TYPE_CONFIG = {
 // ---------------------------------------------------------------------------
 // Utilities
 // ---------------------------------------------------------------------------
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 function initials(name) {
     if (!name) return '?';

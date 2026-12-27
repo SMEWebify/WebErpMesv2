@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { askCancelReason, fillPlaceholders } from '../lib/cancelReason';
 import { formatQty } from '../utils';
+import { csrfToken } from '../lib/http';
 
 // Textes de l'écran (resources/lang/*/billing_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -24,10 +25,6 @@ const INVOICE_STATUS = {
 function formatWeight(value) {
     const n = Number(value) || 0;
     return `${n.toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} kg`;
-}
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 }
 
 // ---------------------------------------------------------------------------

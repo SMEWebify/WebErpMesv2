@@ -1,8 +1,5 @@
 import React, { useState } from 'react';
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
+import { csrfToken } from '../lib/http';
 
 // A textarea field with an optional "show on PDF" toggle
 function FieldGroup({ label, name, value, onChange, showPdfName, showPdfValue, onToggle }) {

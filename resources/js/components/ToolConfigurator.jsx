@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { csrfToken } from '../lib/http';
 
 // Configurateur d'outil de tournage : assemble le code normalisé en cliquant sur les planches,
 // puis crée l'outil dans methods_tools (code = désignation ISO, commentaire = décodage complet).
@@ -504,10 +505,6 @@ function HolderPlates({ s, set }) {
             </Section>
         </>
     );
-}
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 }
 
 // ─── Image de l'outil (aperçu + fichier enregistré dans methods_tools.picture) ─

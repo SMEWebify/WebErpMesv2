@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { DataTable, Pagination, StatusBadge, StatusFilter, MobileFilters } from './table';
 import { formatCurrency } from '../utils';
+import { csrfToken } from '../lib/http';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -27,10 +28,6 @@ const LS_HIDDEN_COLS = 'purchase_invoices_table_hidden_cols';
 // ---------------------------------------------------------------------------
 // Utilities
 // ---------------------------------------------------------------------------
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 function formatDate(dateStr, locale) {
     if (!dateStr) return '—';

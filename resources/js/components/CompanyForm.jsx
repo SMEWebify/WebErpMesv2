@@ -3,14 +3,11 @@ import GuideHelp from './GuideHelp';
 import CompanyRegistrySearch from './company/CompanyRegistrySearch';
 import { applyRegistryResult } from '../lib/companyRegistry';
 import { fmt } from '../lib/i18n.js';
+import { csrfToken } from '../lib/http';
 
 // Textes de l'écran (resources/lang/*/crm_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
 let L = {};
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 async function apiFetch(url, body) {
     const res = await fetch(url, {

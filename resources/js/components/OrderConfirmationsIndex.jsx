@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { DataTable, Pagination, StatusFilter, MobileFilters, RowOpenLink } from './table';
+import { csrfToken } from '../lib/http';
 
 // Textes de l'écran (resources/lang/*/crm_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -29,10 +30,6 @@ const LS_HIDDEN_COLS = 'order_confirmations_table_hidden_cols';
 // ---------------------------------------------------------------------------
 // Utilities
 // ---------------------------------------------------------------------------
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 function apiHeaders() {
     return {

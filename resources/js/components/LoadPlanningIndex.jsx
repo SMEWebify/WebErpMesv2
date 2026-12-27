@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import GuideHelp from './GuideHelp';
+import { csrfToken } from '../lib/http';
 
 // Textes de l'écran (resources/lang/*/production_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -8,10 +9,6 @@ let L = {};
 // ---------------------------------------------------------------------------
 // Utilities
 // ---------------------------------------------------------------------------
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 /** Replace :placeholders in a translated string. */
 function fmt(template, params = {}) {

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { getTimeUnit, hoursToUnit, unitLabel } from '../lib/duration.js';
 import GuideHelp from './GuideHelp';
 import { fmt } from '../lib/i18n.js';
+import { csrfToken } from '../lib/http';
 
 // Textes de l'écran (resources/lang/*/production_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -16,10 +17,6 @@ const TaskInspection = lazy(() => import('./inspection/TaskInspection.jsx'));
 // ---------------------------------------------------------------------------
 // API helpers
 // ---------------------------------------------------------------------------
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
-
 function apiFetch(url, method = 'GET', body = null) {
     const opts = {
         method,

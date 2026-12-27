@@ -1,15 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AIM_ZONE, aimedCode, confirmRead, formatWorked, operatorExpired, parseQty, pushHistory, resultStyle } from '../../lib/scanStation.js';
+import { csrfToken } from '../../lib/http';
 
 /**
  * Écran de scan atelier (docs/pointage-scan.md) : champ toujours actif pour la
  * douchette (elle « tape » le code puis Entrée), lecture caméra quand le navigateur
  * sait lire les codes (BarcodeDetector). Le serveur décide de l'action selon le mode.
  */
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
-
 async function postScan(url, body) {
     const response = await fetch(url, {
         method: 'POST',

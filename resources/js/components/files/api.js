@@ -2,9 +2,8 @@
  * Thin client over the /files/json endpoints exposed by FileApiController.
  */
 
-export function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
+import { csrfToken } from '../../lib/http';
+export { csrfToken };
 
 async function parse(res) {
     const payload = await res.json().catch(() => ({}));

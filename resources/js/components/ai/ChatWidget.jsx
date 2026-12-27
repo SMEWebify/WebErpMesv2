@@ -1,10 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { csrfToken } from '../../lib/http';
 
 // ─── Utils ─────────────────────────────────────────────────────────────────────
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 async function sendMessage(message, history) {
     const res = await fetch('/ai/chat', {

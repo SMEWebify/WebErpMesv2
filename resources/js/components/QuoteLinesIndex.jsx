@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { formatQty, formatDate, formatCurrency } from '../utils';
 import { DataTable, Pagination, StatusFilter, MobileFilters } from './table';
+import { csrfToken } from '../lib/http';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -23,10 +24,6 @@ const LS_FILTERS     = 'quote_lines_list_filters';
 // ---------------------------------------------------------------------------
 // Utilities
 // ---------------------------------------------------------------------------
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 function lsGet(key, fallback) {
     try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }

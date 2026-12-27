@@ -1,8 +1,5 @@
 import React, { useState, useEffect } from 'react';
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
+import { csrfToken } from '../lib/http';
 
 async function apiFetch(url) {
     const res = await fetch(url, {

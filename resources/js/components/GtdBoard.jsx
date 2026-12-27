@@ -1,10 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { csrfToken } from '../lib/http';
 
 const PRIORITY_STYLES = { 1: 'danger', 2: 'warning', 3: 'success' };
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 async function api(url, method = 'GET', body = null) {
     const res = await fetch(url, {

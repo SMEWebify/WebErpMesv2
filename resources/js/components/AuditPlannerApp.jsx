@@ -1,11 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import GuideHelp from './GuideHelp';
+import { csrfToken } from '../lib/http';
 
 // ─── UTILS ────────────────────────────────────────────────────────────────────
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 async function apiFetch(url, options = {}) {
     const res = await fetch(url, {

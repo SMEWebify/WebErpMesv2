@@ -1,12 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { impactTotal, proposedDeliveryDate, reworkPayload, usesActualInternal } from '../../lib/ncImpact.js';
+import { csrfToken } from '../../lib/http';
 
 // Impact d'une NC (fiche NC) : coûts, délai, ordre de retouche, report de la date
 // de livraison. Règles côté serveur : App\Services\Quality\NonConformityImpact.
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 function fmt(template, params = {}) {
     return String(template ?? '').replace(/:(\w+)/g, (m, key) => (params[key] ?? m));

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { DataTable, Pagination, MobileFilters } from './table';
 import { formatCurrencyRounded as formatCurrency } from '../utils';
 import { shortMonths } from '../lib/i18n.js';
+import { csrfToken } from '../lib/http';
 
 // Textes de l'écran (resources/lang/*/billing_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -33,10 +34,6 @@ const LS_FILTERS     = 'deliverys_filters';
 // ---------------------------------------------------------------------------
 // Utilities
 // ---------------------------------------------------------------------------
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 async function apiFetch(url) {
     const res = await fetch(url, {

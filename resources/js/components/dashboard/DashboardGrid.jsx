@@ -5,12 +5,9 @@ import 'react-resizable/css/styles.css';
 import REGISTRY, { WIDGET_MAP, DEFAULT_LAYOUT } from './WidgetRegistry.js';
 import { useMediaQuery, MOBILE_QUERY } from '../table';
 import { dashboardTexts as L } from './texts.js';
+import { csrfToken } from '../../lib/http';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 async function saveLayout(endpoint, layout) {
     const res = await fetch(endpoint, {

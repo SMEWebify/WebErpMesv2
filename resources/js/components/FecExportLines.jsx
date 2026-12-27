@@ -1,10 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { csrfToken } from '../lib/http';
 
 const JOURNAL_CODES = ['ACHAT', 'VENT', 'ENCAIS'];
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 // Les dates arrivent en ISO (« 2026-10-25T00:00:00.000000Z ») : on n'affiche que le jour,
 // lu en UTC pour qu'il ne recule pas d'un jour selon le fuseau du navigateur.

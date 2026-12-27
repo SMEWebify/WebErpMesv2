@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Pagination } from './table';
 import { fmt } from '../lib/i18n.js';
+import { csrfToken } from '../lib/http';
 
 // Textes de l'écran (resources/lang/*/billing_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -46,10 +47,6 @@ const OUTGOING_STATUSES = [
 // ---------------------------------------------------------------------------
 // Utilities
 // ---------------------------------------------------------------------------
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 function formatCurrency(amount, currency, locale) {
     if (amount === null || amount === undefined) return '—';

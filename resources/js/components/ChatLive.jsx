@@ -1,8 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
+import { csrfToken } from '../lib/http';
 
 function assignSides(messages) {
     // Reproduit la logique Blade : alternance de côté à chaque changement d'utilisateur

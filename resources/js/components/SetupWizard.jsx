@@ -1,4 +1,5 @@
 import React, { useState, useRef, createContext, useContext } from 'react';
+import { csrfToken } from '../lib/http';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -13,10 +14,6 @@ function fmt(text, vars) {
 }
 
 let serverError = 'Erreur serveur';
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 async function apiFetch(url, body) {
     const res = await fetch(url, {

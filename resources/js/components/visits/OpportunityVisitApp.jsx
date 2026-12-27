@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { csrfToken } from '../../lib/http';
 
 /**
  * Écran « Visite sur site », pensé pour le téléphone.
@@ -17,10 +18,6 @@ const UNITS = ['mm', 'cm', 'm', 'm²', '°', 'u'];
 const MAX_PHOTO_EDGE = 2560;
 const MAX_RECORDING_SECONDS = 20 * 60;
 const SAVE_DELAY_MS = 800;
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 async function request(url, { method = 'GET', body } = {}) {
     const isForm = body instanceof FormData;

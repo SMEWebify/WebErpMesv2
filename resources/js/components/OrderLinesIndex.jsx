@@ -3,6 +3,7 @@ import { formatQty, formatDate, formatCurrency } from '../utils';
 import { DataTable, Pagination, MobileFilters } from './table';
 import { isReleased, releasedOnText } from '../lib/productionRelease.js';
 import { fmt } from '../lib/i18n.js';
+import { csrfToken } from '../lib/http';
 
 // Textes de l'écran (resources/lang/*/crm_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -40,10 +41,6 @@ const LS_FILTERS     = 'order_lines_list_filters';
 // ---------------------------------------------------------------------------
 // Utilities
 // ---------------------------------------------------------------------------
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 function lsGet(key, fallback) {
     try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }

@@ -1,9 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { formatQty } from '../utils';
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
+import { csrfToken } from '../lib/http';
 
 export default function InvoiceExportLines({ endpoints, trans }) {
     const [rows, setRows]         = useState([]);

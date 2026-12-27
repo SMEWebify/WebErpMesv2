@@ -1,13 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { csrfToken } from '../lib/http';
 
 const STATUS_OPTIONS = [
     'Open', 'Started', 'In progress', 'Finished',
     'Suspended', 'To RFQ', 'RFQ in progress', 'Outsourced', 'Supplied',
 ];
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
 
 async function apiFetch(url, options = {}) {
     const res = await fetch(url, {

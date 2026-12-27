@@ -3,10 +3,7 @@ import DashboardGrid from './dashboard/DashboardGrid.jsx';
 import TodayView from './TodayView.jsx';
 import { useMediaQuery, MOBILE_QUERY } from './table';
 import { dashboardTexts as L, setDashboardTexts } from './dashboard/texts.js';
-
-function csrfToken() {
-    return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-}
+import { csrfToken } from '../lib/http';
 
 const sideBtn = {
     base: {
