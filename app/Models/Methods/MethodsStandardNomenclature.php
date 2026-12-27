@@ -71,10 +71,12 @@ class MethodsStandardNomenclature extends Model
 
     public function getTechnicalCutTMarginAttribute()
     {
-        if($this->getTechnicalCutTotalUnitPricettribute() <= 0 ){
+        $price = $this->getTechnicalCutTotalUnitPricettribute();
+        $cost = $this->getTechnicalCutTotalUnitCostAttribute();
+        if ($price <= 0 || $cost <= 0) {
             return 0;
         }
-        return round((($this->getTechnicalCutTotalUnitPricettribute()/$this->getTechnicalCutTotalUnitCostAttribute())-1)*100,2);
+        return round((($price / $cost) - 1) * 100, 2);
     }
 
     public function BOM()
@@ -107,10 +109,12 @@ class MethodsStandardNomenclature extends Model
 
     public function getBOMTMarginAttribute()
     {
-        if($this->getBOMTotalUnitPricettribute() <= 0 ){
+        $price = $this->getBOMTotalUnitPricettribute();
+        $cost = $this->getBOMTotalUnitCostAttribute();
+        if ($price <= 0 || $cost <= 0) {
             return 0;
         }
-        return round((($this->getBOMTotalUnitPricettribute()/$this->getBOMTotalUnitCostAttribute())-1)*100,2);
+        return round((($price / $cost) - 1) * 100, 2);
     }
 
 }
