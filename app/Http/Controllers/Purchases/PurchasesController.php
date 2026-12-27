@@ -561,7 +561,7 @@ class PurchasesController extends Controller
     public function storeAddressJson(Request $request)
     {
         $validated = $request->validate([
-            'companies_id' => 'required|integer',
+            'companies_id' => 'required|integer|exists:companies,id',
             'label'        => 'required|string|max:255',
             'adress'       => 'nullable|string|max:500',
             'zipcode'      => 'nullable|string|max:20',
@@ -571,6 +571,8 @@ class PurchasesController extends Controller
             'mail'         => 'nullable|email|max:255',
             'ordre'        => 'nullable|integer',
         ]);
+        // Colonne non nulle en base (défaut 0).
+        $validated['ordre'] = $validated['ordre'] ?? 0;
 
         $address = CompaniesAddresses::create($validated);
         return response()->json($address, 201);
@@ -579,9 +581,9 @@ class PurchasesController extends Controller
     public function storeContactJson(Request $request)
     {
         $validated = $request->validate([
-            'companies_id' => 'required|integer',
+            'companies_id' => 'required|integer|exists:companies,id',
             'first_name'   => 'nullable|string|max:255',
-            'name'         => 'nullable|string|max:255',
+            'name'         => 'required|string|max:255',
             'civility'     => 'nullable|string|max:50',
             'function'     => 'nullable|string|max:255',
             'number'       => 'nullable|string|max:50',
@@ -589,6 +591,7 @@ class PurchasesController extends Controller
             'mail'         => 'nullable|email|max:255',
             'ordre'        => 'nullable|integer',
         ]);
+        $validated['ordre'] = $validated['ordre'] ?? 0;
 
         $contact = CompaniesContacts::create($validated);
         return response()->json([
