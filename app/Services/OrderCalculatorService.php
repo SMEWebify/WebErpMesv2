@@ -91,6 +91,28 @@ class OrderCalculatorService
     } 
 
     /**
+     * Somme par poste (libellé de l'opération) d'une valeur des opérations des lignes
+     * article : [libellé => [libellé, total, couleur]], triée par total.
+     */
+    private function aggregateByService(callable $valueFn): array
+    {
+        $tableauService = array();
+        foreach ($this->order->orderLines->filter->isArticle() as $orderLine) {
+            foreach ($orderLine->TechnicalCut as $TechnicalCutLine) {
+                $value = $valueFn($TechnicalCutLine, $orderLine);
+                if(array_key_exists($TechnicalCutLine->label, $tableauService)){
+                    $tableauService[$TechnicalCutLine->label][1] += $value;
+                }
+                else{
+                    $tableauService[$TechnicalCutLine->label] = array($TechnicalCutLine->label, $value, $TechnicalCutLine->service['color']);
+                }
+            }
+        }
+        asort($tableauService);
+        return $tableauService;
+    }
+
+    /**
      * Calculate the total product time by service for the current order.
      *
      * This function iterates through the order lines and their associated technical cuts,
@@ -103,22 +125,7 @@ class OrderCalculatorService
      */
     public function getTotalProductTimeByService()
     {
-        $tableauService = array();
-        $orderLines = $this->order->orderLines->filter->isArticle();
-        foreach ($orderLines as $orderLine) {
-            foreach ($orderLine->TechnicalCut as $TechnicalCutLine) {
-                $TotalServiceProductTimeForQuoteCurentLine =  $TechnicalCutLine->unit_time*$TechnicalCutLine->operationQty($orderLine->qty) ;
-                if(array_key_exists($TechnicalCutLine->label, $tableauService)){
-                    $tableauService[$TechnicalCutLine->label][1] += $TotalServiceProductTimeForQuoteCurentLine;
-                }
-                else{
-                    $tableauService[$TechnicalCutLine->label] = array($TechnicalCutLine->label, $TotalServiceProductTimeForQuoteCurentLine, $TechnicalCutLine->service['color']);
-                }
-            }
-
-        }
-        asort($tableauService);
-        return $tableauService;
+        return $this->aggregateByService(fn ($cut, $line) => $cut->unit_time * $cut->operationQty($line->qty));
     }
 
     /**
@@ -134,22 +141,7 @@ class OrderCalculatorService
      */
     public function getTotalSettingTimeByService()
     {
-        $tableauService = array();
-        $orderLines = $this->order->orderLines->filter->isArticle();
-        foreach ($orderLines as $orderLine) {
-            foreach ($orderLine->TechnicalCut as $TechnicalCutLine) {
-                $TotalServiceSettingTimeForQuoteCurentLine =  $TechnicalCutLine->seting_time ;
-                if(array_key_exists($TechnicalCutLine->label, $tableauService)){
-                    $tableauService[$TechnicalCutLine->label][1] += $TotalServiceSettingTimeForQuoteCurentLine;
-                }
-                else{
-                    $tableauService[$TechnicalCutLine->label] = array($TechnicalCutLine->label, $TotalServiceSettingTimeForQuoteCurentLine, $TechnicalCutLine->service['color']);
-                }
-            }
-
-        }
-        asort($tableauService);
-        return $tableauService;
+        return $this->aggregateByService(fn ($cut) => $cut->seting_time);
     }
 
     /**
@@ -165,22 +157,7 @@ class OrderCalculatorService
      */
     public function getTotalCostByService()
     {
-        $tableauService = array();
-        $orderLines = $this->order->orderLines->filter->isArticle();
-        foreach ($orderLines as $orderLine) {
-            foreach ($orderLine->TechnicalCut as $TechnicalCutLine) {
-                $TotalServiceCostForQuoteCurentLine =  $TechnicalCutLine->unit_cost*$TechnicalCutLine->operationQty($orderLine->qty) ;
-                if(array_key_exists($TechnicalCutLine->label, $tableauService)){
-                    $tableauService[$TechnicalCutLine->label][1] += $TotalServiceCostForQuoteCurentLine;
-                }
-                else{
-                    $tableauService[$TechnicalCutLine->label] = array($TechnicalCutLine->label, $TotalServiceCostForQuoteCurentLine, $TechnicalCutLine->service['color']);
-                }
-            }
-
-        }
-        asort($tableauService);
-        return $tableauService;
+        return $this->aggregateByService(fn ($cut, $line) => $cut->unit_cost * $cut->operationQty($line->qty));
     }
 
     /**
@@ -196,22 +173,7 @@ class OrderCalculatorService
      */
     public function getTotalPriceByService()
     {
-        $tableauService = array();
-        $orderLines = $this->order->orderLines->filter->isArticle();
-        foreach ($orderLines as $orderLine) {
-            foreach ($orderLine->TechnicalCut as $TechnicalCutLine) {
-                $TotalServicePriceForQuoteCurentLine =  $TechnicalCutLine->unit_price*$TechnicalCutLine->operationQty($orderLine->qty) ;
-                if(array_key_exists($TechnicalCutLine->label, $tableauService)){
-                    $tableauService[$TechnicalCutLine->label][1] += $TotalServicePriceForQuoteCurentLine;
-                }
-                else{
-                    $tableauService[$TechnicalCutLine->label] = array($TechnicalCutLine->label, $TotalServicePriceForQuoteCurentLine, $TechnicalCutLine->service['color']);
-                }
-            }
-
-        }
-        asort($tableauService);
-        return $tableauService;
+        return $this->aggregateByService(fn ($cut, $line) => $cut->unit_price * $cut->operationQty($line->qty));
     }
 
 }
