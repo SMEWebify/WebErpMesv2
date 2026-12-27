@@ -24,6 +24,20 @@ class VisitTranscriptionService
     }
 
     /**
+     * Règles de validation du mémo envoyé par le navigateur (MediaRecorder : webm, ogg,
+     * mp4 selon le navigateur ; octet-stream quand le type n'est pas transmis).
+     * Communes à la visite sur site et aux dictées de piste, devis et commande.
+     */
+    public static function audioRules(): array
+    {
+        return [
+            'required', 'file',
+            'max:' . (int) config('ai.transcription.max_size', 25600),
+            'mimetypes:audio/webm,video/webm,audio/ogg,audio/mp4,video/mp4,audio/x-m4a,audio/aac,audio/mpeg,audio/wav,audio/x-wav,application/octet-stream',
+        ];
+    }
+
+    /**
      * Disponible dès qu'une clé OVH est renseignée (écran IA ou .env).
      * L'accès anonyme OVH existe mais son débit est trop faible pour un mémo
      * de plusieurs minutes : sans clé, l'écran propose la dictée navigateur.

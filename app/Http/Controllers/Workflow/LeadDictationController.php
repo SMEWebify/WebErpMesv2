@@ -30,13 +30,7 @@ class LeadDictationController extends Controller
             return $refusal;
         }
 
-        $request->validate([
-            'audio' => [
-                'required', 'file',
-                'max:' . (int) config('ai.transcription.max_size', 25600),
-                'mimetypes:audio/webm,video/webm,audio/ogg,audio/mp4,video/mp4,audio/x-m4a,audio/aac,audio/mpeg,audio/wav,audio/x-wav,application/octet-stream',
-            ],
-        ]);
+        $request->validate(['audio' => \App\Services\Visits\VisitTranscriptionService::audioRules()]);
 
         try {
             $text = $this->transcription->transcribe($request->file('audio'), app()->getLocale());
