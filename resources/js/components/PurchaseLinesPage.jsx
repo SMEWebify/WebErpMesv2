@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { formatQty } from '../utils';
+import { formatQty, formatDate } from '../utils';
 import useProductSearch from '../hooks/useProductSearch';
 import { apiRequest as apiFetch } from '../lib/http';
 import { CRITICALITY_FIELDS, applyProductCriticality, criticalityChoices, criticalityBadges } from '../lib/purchaseCriticality';
@@ -50,14 +50,6 @@ const EMPTY_FORM = {
 // ---------------------------------------------------------------------------
 // Utilities
 // ---------------------------------------------------------------------------
-
-function formatDate(dateStr) {
-    if (!dateStr) return null;
-    try {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        return new Intl.DateTimeFormat('fr-FR').format(new Date(y, m - 1, d));
-    } catch { return dateStr; }
-}
 
 function getReceiptStatus(qty, receiptQty) {
     if (!qty || qty <= 0) return 'none';

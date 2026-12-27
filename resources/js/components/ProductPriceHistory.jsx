@@ -1,18 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { formatDateShort as formatDate } from '../utils';
 
 // Textes de l'écran (resources/lang/*/stock_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
 let L = {};
-
-function formatDate(dateStr) {
-    if (!dateStr) return '—';
-    try {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(y, m - 1, d));
-    } catch {
-        return dateStr;
-    }
-}
 
 function formatPrice(price, currency) {
     return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }).format(price) + ' ' + currency;

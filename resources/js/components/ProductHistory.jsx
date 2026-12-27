@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { fmt } from '../lib/i18n.js';
+import { formatDateShort as formatDate } from '../utils';
 
 // Textes de l'écran (resources/lang/*/stock_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -63,16 +64,6 @@ const TYPE_CONFIG = {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-function formatDate(dateStr) {
-    if (!dateStr) return '—';
-    try {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(y, m - 1, d));
-    } catch {
-        return dateStr;
-    }
-}
-
 function statusInfo(type, statu, trans = {}) {
     const cfg = TYPE_CONFIG[type]?.statuses?.[statu];
     const label = trans[`${type}_statu_${statu}`];

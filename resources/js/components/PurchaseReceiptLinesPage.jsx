@@ -4,6 +4,7 @@ import { apiRequest as apiFetch } from '../lib/http';
 import DocumentCheckDrawer, { CertificateCell, DecisionBadge, StatusBadge } from './purchases/DocumentCheckDrawer.jsx';
 import GuideHelp from './GuideHelp';
 import { fmt as tfmt } from '../lib/i18n.js';
+import { formatDate } from '../utils';
 
 // Textes de l'écran (resources/lang/*/purchase_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -12,14 +13,6 @@ let L = {};
 // ---------------------------------------------------------------------------
 // Utilities
 // ---------------------------------------------------------------------------
-
-function formatDate(dateStr) {
-    if (!dateStr) return null;
-    try {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        return new Intl.DateTimeFormat('fr-FR').format(new Date(y, m - 1, d));
-    } catch { return dateStr; }
-}
 
 function fmt(n) {
     if (n == null) return '—';

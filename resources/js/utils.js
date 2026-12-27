@@ -23,6 +23,32 @@ export function formatDate(dateStr, locale) {
 }
 
 /**
+ * Short date with abbreviated month: "2026-10-09" → "09 oct. 2026" (histories, timelines).
+ */
+export function formatDateShort(dateStr) {
+    if (!dateStr) return '—';
+    try {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(y, m - 1, d));
+    } catch {
+        return dateStr;
+    }
+}
+
+/**
+ * Date already sent as "jj/mm/aaaa" by the server, shown in the page locale.
+ */
+export function formatSlashedDate(dateStr, locale) {
+    if (!dateStr) return '—';
+    try {
+        const [d, m, y] = dateStr.split('/').map(Number);
+        return new Intl.DateTimeFormat(locale || 'fr-FR').format(new Date(y, m - 1, d));
+    } catch {
+        return dateStr;
+    }
+}
+
+/**
  * Format an amount with 2 decimals: 1234.5 → "1 234,50 €".
  */
 export function formatCurrency(amount, currency, locale) {

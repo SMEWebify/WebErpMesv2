@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { DataTable, Pagination, StatusBadge, StatusFilter, MobileFilters } from './table';
-import { formatCurrency } from '../utils';
+import { formatCurrency, formatSlashedDate as formatDate } from '../utils';
 import { csrfToken } from '../lib/http';
+import { shortAmount, niceMax } from '../lib/chartScale';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -48,11 +49,6 @@ async function apiFetch(url, options = {}) {
     return res.json();
 }
 
-function shortAmount(v) {
-    if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
-    if (v >= 1_000)     return `${(v / 1_000).toFixed(0)}k`;
-    return String(Math.round(v));
-}
 
 
 // ---------------------------------------------------------------------------

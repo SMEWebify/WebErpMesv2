@@ -5,6 +5,7 @@ import CreditBadge from './receivables/CreditBadge';
 import GuideHelp from './GuideHelp';
 import CompanyRegistrySearch from './company/CompanyRegistrySearch';
 import { applyRegistryResult, formatAddress, registryAddress } from '../lib/companyRegistry';
+import { formatSlashedDate as formatDate } from '../utils';
 
 // Textes de l'écran (resources/lang/*/crm_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -13,16 +14,6 @@ let L = {};
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function formatDate(dateStr, locale) {
-    if (!dateStr) return '—';
-    try {
-        const [d, m, y] = dateStr.split('/').map(Number);
-        return new Intl.DateTimeFormat(locale || 'fr-FR').format(new Date(y, m - 1, d));
-    } catch {
-        return dateStr;
-    }
-}
 
 // ---------------------------------------------------------------------------
 // KPI Cards

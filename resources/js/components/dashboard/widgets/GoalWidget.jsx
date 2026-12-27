@@ -1,17 +1,11 @@
 import React from 'react';
 import WidgetCard from '../WidgetCard.jsx';
+import { formatCurrencyRounded } from '../../../utils';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function formatCurrency(value, currency, locale) {
-    try {
-        return new Intl.NumberFormat(locale || 'fr-FR', {
-            style: 'currency', currency: currency || 'EUR', maximumFractionDigits: 0,
-        }).format(value ?? 0);
-    } catch {
-        return (value ?? 0).toFixed(0);
-    }
-}
+// Montant arrondi à l'unité ; valeur absente = 0.
+const formatCurrency = (value, currency, locale) => formatCurrencyRounded(value ?? 0, currency, locale);
 
 function clamp(v, min, max) {
     return Math.min(Math.max(v, min), max);
