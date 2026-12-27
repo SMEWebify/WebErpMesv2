@@ -11,7 +11,7 @@
 // Résout `null` si l'utilisateur annule ou n'a pas le droit de forcer.
 
 import React, { useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { mountDialog } from './mountDialog';
 
 function formatMoney(value, currency) {
     if (value === null || value === undefined) return '—';
@@ -96,15 +96,5 @@ function CreditLimitDialog({ credit, onClose }) {
 export function askCreditOverride(credit) {
     if (!credit) return Promise.resolve(null);
 
-    return new Promise(resolve => {
-        const host = document.createElement('div');
-        document.body.appendChild(host);
-        const root = createRoot(host);
-        const close = (result) => {
-            root.unmount();
-            host.remove();
-            resolve(result);
-        };
-        root.render(<CreditLimitDialog credit={credit} onClose={close} />);
-    });
+    return mountDialog(close => <CreditLimitDialog credit={credit} onClose={close} />);
 }

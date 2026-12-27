@@ -8,7 +8,7 @@
 // Résout `null` si l'utilisateur ferme la fenêtre.
 
 import React, { useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { mountDialog } from './mountDialog';
 
 export const MIN_REASON_LENGTH = 3;
 
@@ -72,15 +72,5 @@ function CancelReasonDialog({ texts, onClose }) {
 }
 
 export function askCancelReason(texts) {
-    return new Promise(resolve => {
-        const host = document.createElement('div');
-        document.body.appendChild(host);
-        const root = createRoot(host);
-        const close = (result) => {
-            root.unmount();
-            host.remove();
-            resolve(result);
-        };
-        root.render(<CancelReasonDialog texts={texts ?? {}} onClose={close} />);
-    });
+    return mountDialog(close => <CancelReasonDialog texts={texts ?? {}} onClose={close} />);
 }

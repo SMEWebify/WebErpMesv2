@@ -10,7 +10,7 @@
 // Résout `null` si l'utilisateur annule ou n'a pas le droit de forcer.
 
 import React, { useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { mountDialog } from './mountDialog';
 
 /** Libellé court d'une ligne de devis : « 10 — CODE Libellé ». */
 export function lineCaption(line) {
@@ -108,15 +108,5 @@ function RequiredOperationsDialog({ data, onClose }) {
 export function askRequiredOperationsOverride(data) {
     if (!data) return Promise.resolve(null);
 
-    return new Promise(resolve => {
-        const host = document.createElement('div');
-        document.body.appendChild(host);
-        const root = createRoot(host);
-        const close = (result) => {
-            root.unmount();
-            host.remove();
-            resolve(result);
-        };
-        root.render(<RequiredOperationsDialog data={data} onClose={close} />);
-    });
+    return mountDialog(close => <RequiredOperationsDialog data={data} onClose={close} />);
 }

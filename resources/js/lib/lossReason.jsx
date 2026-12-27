@@ -12,7 +12,7 @@
 
 import React, { useState } from 'react';
 import GuideHelp from '../components/GuideHelp';
-import { createRoot } from 'react-dom/client';
+import { mountDialog } from './mountDialog';
 import { apiRequest } from './http';
 
 /** Le formulaire peut-il partir ? Le motif n'est obligatoire que si le serveur l'exige. */
@@ -134,17 +134,7 @@ export function LossReasonDialog({ config, onClose }) {
 export function askLossReason(config) {
     if (!config) return Promise.resolve(null);
 
-    return new Promise(resolve => {
-        const host = document.createElement('div');
-        document.body.appendChild(host);
-        const root = createRoot(host);
-        const close = (result) => {
-            root.unmount();
-            host.remove();
-            resolve(result);
-        };
-        root.render(<LossReasonDialog config={config} onClose={close} />);
-    });
+    return mountDialog(close => <LossReasonDialog config={config} onClose={close} />);
 }
 
 /**

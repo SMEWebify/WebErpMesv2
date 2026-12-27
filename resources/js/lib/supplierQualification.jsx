@@ -10,7 +10,7 @@
 //   if (!result.ok) afficher result.data.message (fenêtre refermée : result.refused).
 
 import React, { useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { mountDialog } from './mountDialog';
 import { apiRequest } from './http';
 import GuideHelp from '../components/GuideHelp';
 
@@ -135,17 +135,7 @@ export function SupplierOverrideDialog({ config, onClose }) {
 export function askSupplierOverride(config) {
     if (!config) return Promise.resolve(null);
 
-    return new Promise(resolve => {
-        const host = document.createElement('div');
-        document.body.appendChild(host);
-        const root = createRoot(host);
-        const close = (result) => {
-            root.unmount();
-            host.remove();
-            resolve(result);
-        };
-        root.render(<SupplierOverrideDialog config={config} onClose={close} />);
-    });
+    return mountDialog(close => <SupplierOverrideDialog config={config} onClose={close} />);
 }
 
 /**
