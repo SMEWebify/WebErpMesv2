@@ -12,7 +12,7 @@ import { commonText, fmt } from '../lib/i18n.js';
 // Kept in sync with App\Services\Cad\CadParserFactory, which is the authority:
 // anything else is rejected server side with an explicit message. A .zip is
 // only read when it is a .bvc or an .lxds renamed (CadImportService).
-const ACCEPTED = ['sym', 'drg', 'bvc', 'lxds', 'zip', 'geo', 'dxf', 'step', 'stp', 'svg', 'pdf'];
+const ACCEPTED = ['sym', 'drg', 'bvc', 'lxds', 'nc', 'cnc', 'lst', 'zip', 'geo', 'dxf', 'step', 'stp', 'svg', 'pdf'];
 
 const ACCEPT_ATTRIBUTE = ACCEPTED.map((extension) => `.${extension}`).join(',');
 
@@ -143,7 +143,7 @@ export default function CadDropzone({ endpoint, disabled = false, onImported }) 
                             {commonText('cad_drop', 'Déposer des fichiers')} <strong>{ACCEPT_ATTRIBUTE.replace(/,/g, ' ')}</strong>{' '}{commonText('cad_drop_help', 'ici pour créer les lignes automatiquement  — ou cliquer pour sélectionner')}
                         </div>
                         <div className="text-muted mt-1" style={{ fontSize: '0.75rem' }}>
-                            {commonText('cad_help', 'Le plan déposé est rattaché à la ligne dans la GED (hors .sym, .drg, .bvc et .lxds, entièrement lus à l\'import). Un .geo produit en plus un SVG exploitable par l\'imbrication. Une imbrication RADAN (.drg) crée une ligne par pièce, quantité = pièces par tôle × nombre de tôles. Un job BySoft (.bvc) crée une ligne par pièce avec son contour en SVG, quantité = quantité du job. Un projet CypCut (.lxds) fait de même, quantité = quantité demandée dans le projet. Un plan .pdf est lu par l\'IA (Intégrations → IA) : cartouche à vérifier sur la ligne créée.')}
+                            {commonText('cad_help', 'Le plan déposé est rattaché à la ligne dans la GED (hors .sym, .drg, .bvc et .lxds, entièrement lus à l\'import). Un .geo produit en plus un SVG exploitable par l\'imbrication. Une imbrication RADAN (.drg) crée une ligne par pièce, quantité = pièces par tôle × nombre de tôles. Un job BySoft (.bvc) crée une ligne par pièce avec son contour en SVG, quantité = quantité du job. Un projet CypCut (.lxds) fait de même, quantité = quantité demandée dans le projet. Un programme machine de découpe (.lst TRUMPF, .nc / .cnc Mazak, Amada ou ISO plasma) crée une ligne par pièce de la tôle, programme rangé sur chaque ligne en rôle FAO, quantité = pièces sur la tôle × nombre de passages ; Amada et ISO plasma ne nomment pas les pièces (lignes numérotées, deux pièces symétriques donnent une seule ligne). Un plan .pdf est lu par l\'IA (Intégrations → IA) : cartouche à vérifier sur la ligne créée.')}
                         </div>
                     </>
                 )}

@@ -10,6 +10,7 @@ use App\Http\Resources\FileResource;
 use App\Models\File;
 use App\Services\Cad\Bvc\BvcNestPreviews;
 use App\Services\Cad\Lxds\LxdsNestPreviews;
+use App\Services\Cad\Nc\NcNestPreviews;
 use App\Services\Files\FileableRegistry;
 use App\Services\Files\FileConfidentiality;
 use App\Services\Files\FileRole;
@@ -63,7 +64,7 @@ class FileApiController extends Controller
     /**
      * Store one or more uploads and attach them to the entity.
      */
-    public function store(StoreFilesRequest $request, BvcNestPreviews $bvcNests, LxdsNestPreviews $lxdsNests): JsonResponse
+    public function store(StoreFilesRequest $request, BvcNestPreviews $bvcNests, LxdsNestPreviews $lxdsNests, NcNestPreviews $ncNests): JsonResponse
     {
         $entity = $this->resolveEntity($request->input('fileable_type'), $request->input('fileable_id'), $request, write: true);
 
@@ -71,7 +72,7 @@ class FileApiController extends Controller
         $role = $request->input('role');
         $isPrimary = $request->boolean('is_primary');
 
-        $created = DB::transaction(function () use ($request, $entity, $hashtags, $role, $isPrimary, $bvcNests, $lxdsNests) {
+        $created = DB::transaction(function () use ($request, $entity, $hashtags, $role, $isPrimary, $bvcNests, $lxdsNests, $ncNests) {
             $files = [];
 
             foreach ($request->file('files') as $upload) {
@@ -87,10 +88,10 @@ class FileApiController extends Controller
 
                 $files[] = $file;
 
-                // A BySoft job or a CypCut project is download only: its nests
-                // are drawn next to it. One that cannot be read is still kept,
-                // just without them.
-                foreach ([$bvcNests, $lxdsNests] as $nests) {
+                // A BySoft job, a CypCut project or a machine cutting program
+                // (.nc, .cnc, .lst) gets its nests drawn next to it. One that
+                // cannot be read is still kept, just without them.
+                foreach ([$bvcNests, $lxdsNests, $ncNests] as $nests) {
                     if ($nests->supports($file, $entity)) {
                         try {
                             array_push($files, ...$nests->attach($upload->getRealPath(), $file, $entity));

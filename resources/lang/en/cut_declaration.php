@@ -8,8 +8,8 @@ return [
 
     'source_title'   => 'Program cut',
     'from_order'     => 'Programs of the open orders',
-    'no_program'     => 'No .bvc / .lxds program in the documents of the open orders.',
-    'upload'         => 'Upload a program (.bvc, .lxds, .zip)',
+    'no_program'     => 'No program (.bvc, .lxds, .lst, .nc, .cnc) in the documents of the open orders.',
+    'upload'         => 'Upload a program (.bvc, .lxds, .zip, .lst, .nc, .cnc)',
     'manual'         => 'No program: enter the cut',
     'reading'        => 'Reading the program…',
     'change_source'  => 'Change program',
@@ -83,7 +83,7 @@ return [
     'error'          => 'Error',
 
     'file_missing'   => 'File not found on the server.',
-    'unsupported'    => 'Unsupported format: .bvc (BySoft) or .lxds (CypCut), possibly renamed to .zip.',
+    'unsupported'    => 'Unsupported format: .bvc (BySoft) or .lxds (CypCut), possibly renamed to .zip, or machine program .lst (TRUMPF), .nc / .cnc (Mazak, Amada, ISO plasma).',
     'unreadable'     => 'Unreadable program: :error',
     'no_nest'        => 'No nest in this program.',
     'already_declared' => 'This nest has already been declared (« :name », :date).',

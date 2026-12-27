@@ -16,7 +16,18 @@ use Illuminate\Http\UploadedFile;
  */
 class CadImportService
 {
-    public function __construct(private FileStorageService $files) {}
+    /**
+     * Upload already stored, by upload: a program giving several lines is
+     * filed once and attached to each of them.
+     *
+     * @var \WeakMap<UploadedFile, \App\Models\File>
+     */
+    private \WeakMap $stored;
+
+    public function __construct(private FileStorageService $files)
+    {
+        $this->stored = new \WeakMap();
+    }
 
     /**
      * Whether the feature is switched on for this instance.
@@ -74,7 +85,7 @@ class CadImportService
     public function attachToGed(UploadedFile $file, Model $line, array $data): void
     {
         if (($data['ged_role'] ?? null) !== null) {
-            $stored = $this->files->store($file, ['hashtags' => ['import-cao']]);
+            $stored = $this->stored[$file] ??= $this->files->store($file, ['hashtags' => ['import-cao']]);
 
             $this->files->attach($stored, $line, $data['ged_role'], isPrimary: true);
         }

@@ -223,7 +223,7 @@ export default function CutDeclarationApp({ endpoints, trans, workshop = false, 
                 <div className="d-flex flex-wrap gap-2">
                     <label className={`btn btn-outline-primary btn${lg} mb-0`}>
                         <i className="fas fa-upload me-1" />{t('upload')}
-                        <input type="file" accept=".bvc,.lxds,.zip" hidden onChange={(e) => readUpload(e.target.files?.[0])} />
+                        <input type="file" accept=".bvc,.lxds,.zip,.lst,.nc,.cnc" hidden onChange={(e) => readUpload(e.target.files?.[0])} />
                     </label>
                     {endpoints.readReport && (
                         <label className={`btn btn-outline-primary btn${lg} mb-0`} title={t('ai.hint')}>

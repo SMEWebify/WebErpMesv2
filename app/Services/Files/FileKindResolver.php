@@ -62,8 +62,10 @@ class FileKindResolver
         // sym and geo are RADAN sources, bvc a BySoft cutting job, lxds a
         // CypCut nesting project: the import reads them but no viewer renders
         // them, so they stay download only. A bvc or an lxds dropped in the
-        // GED gets its nests drawn as SVG next to it.
-        self::KIND_OTHER => ['doc', 'docx', 'odt', 'rtf', 'txt', 'json', 'xml', 'sym', 'geo', 'bvc', 'lxds'],
+        // GED gets its nests drawn as SVG next to it. lst is a TRUMPF cutting
+        // program: tables and subprograms the G-code viewer does not follow,
+        // its sheet is drawn as SVG next to it too (NcNestPreviews).
+        self::KIND_OTHER => ['doc', 'docx', 'odt', 'rtf', 'txt', 'json', 'xml', 'sym', 'geo', 'bvc', 'lxds', 'lst'],
     ];
 
     /**

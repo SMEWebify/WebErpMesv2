@@ -2342,7 +2342,7 @@ la vérité est l'imbrication réellement découpée (FAO ou Nest2Prod MES).
 `components/stock/CutDeclarationApp.jsx`, permission **`stock-cut-declare`** (Admin par migration,
 à donner aux opérateurs ; la fiche imbrication reste à `stock-lot-serial-management`).
 `App\Services\Stock\CutDeclaration`, `Products\CutDeclarationController`, routes `products.cuts.json.*`.
-- **Source** : programme `.bvc` (BySoft) / `.lxds` (CypCut) de la GED d'une commande en cours (commande
+- **Source** : programme `.bvc` (BySoft) / `.lxds` (CypCut) / machine (`.lst`, `.nc`, `.cnc`, section suivante) de la GED d'une commande en cours (commande
   ou ligne, statu 1-3) ou déposé (non gardé), lu par `BvcJob` / `LxdsProject` ; sinon saisie. Depuis
   l'écran tâche (carte « Sortir du stock » d'une tôle) : `?task=` préremplit article et tâche.
 - **Lecture seule jusqu'à « Valider »** : imbrications (format, tôles = `multiplicity`, pièces, chutes
@@ -2368,6 +2368,34 @@ la vérité est l'imbrication réellement découpée (FAO ou Nest2Prod MES).
   dans le nom de la pièce (« S235 - 4mm - BANQUETTE NUT-BQ-01 (x2) »), le plus long d'abord.
 - Non fait : .drg RADAN.
 - Tests : `tests/Feature/Products/CutDeclarationTest.php`, `resources/js/tests/lib/cutDeclaration.test.js`.
+
+## Programmes machine de découpe (TRUMPF, Mazak, Amada, ISO plasma)
+
+`App\Services\Cad\Nc\NcProgram` lit un programme de tôle (`.lst`, `.nc`, `.cnc`) en **une imbrication** et
+ses pièces, dans la forme de `BvcJob` (contours, placements) : dessins `BvcSvg` / `BvcGeometry` réutilisés.
+Dialecte reconnu **par le contenu** (`NcProgram::dialect`), jamais par l'extension :
+- **TRUMPF `.lst`** : tables (tôle, matière « ACIER-1 » → « ACIER », pièces, positions = quantités, temps machine,
+  nombre de passages) + un sous-programme `SPn_…` incrémental par exemplaire, nommé par le commentaire
+  `;(PART NUMBER: …)` ; laser `TC_LASER_ON / OFF`. Nom hors table (`101`, `@GRID`) = coupe de séparation.
+  Cotes de la table ignorées si la pièce est dessinée (elles sont à l'angle du fichier, « Surface area » = boîte).
+- **Mazak** : en-tête en commentaires (`Material`, `Thickness`, `Sheet Size`, `Quantity`), sous-programme
+  `O01nn` `(Partname: …)` par pièce, placé par `G52` et appelé par `M98P` ; faisceau `G601 / G602` / `G605`.
+- **Amada** : `(WK/ épT largeurX hauteur)`, `(MA/ACIER1.00)`, exemplaire stocké entre `Un` et `Vn`, coupé par `Wn` à
+  l'origine `G98` ; `M103 / M104`. **Aucun nom** : pièces `{programme}-01…`.
+- **ISO plasma à plat** (Hypertherm…) : `M07 / M08`, incrémental, ni en-tête ni nom ; tôle **estimée** (boîte des
+  coupes arrondie à 10 mm, jamais donnée à la déclaration de découpe) ; trous rattachés au plus petit contour qui
+  les entoure (test point-dans-contour). Refusé s'il y a broche, changement d'outil, `M09` ou axe Z (usinage).
+- `NcInterpreter` : G90 / G91, G20 / G21, G00-G03 (I J relatifs, R), origine locale ; une coupe = trajet faisceau
+  allumé, refermée sur le perçage, **amorce retirée** quand le contour se referme sur sa fin (≤ 2 mm pour une
+  micro-attache, amorce d'un ou deux segments). Exemplaires sans nom regroupés par surface + longueur de coupe
+  (invariants par rotation) : **deux pièces symétriques donnent une seule pièce** (limite connue).
+- **Branché** : import sur les lignes de devis / commande (`NcProgramParser`, une ligne par pièce, qté =
+  exemplaires × passages, contour SVG dans la GED, programme rangé sur **chaque** ligne en rôle `cam`, principal, contrairement au `.bvc`) ; GED d'un devis
+  ou d'une commande (`NcNestPreviews` : SVG de la tôle à côté ; programme non reconnu gardé sans dessin, un `.nc`
+  reste ouvert par le lecteur G-code) ; déclaration de découpe (`CutDeclaration::fromNc`, chutes saisies). `.lst`
+  en kind `other`.
+- Validé sur le même placement RADAN sorti par les 4 post-processeurs (70 pièces, 7 références). Tests :
+  `tests/Unit/Cad/NcProgramTest.php` (programmes synthétiques `NcFixture`), `tests/Feature/Files/NcNestPreviewTest.php`.
 
 ## Nesting (imbrication tôle)
 

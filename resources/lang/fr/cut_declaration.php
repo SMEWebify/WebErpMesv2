@@ -9,8 +9,8 @@ return [
     // Étape 1 : source
     'source_title'   => 'Programme découpé',
     'from_order'     => 'Programmes des commandes en cours',
-    'no_program'     => 'Aucun programme .bvc / .lxds dans la GED des commandes en cours.',
-    'upload'         => 'Déposer un programme (.bvc, .lxds, .zip)',
+    'no_program'     => 'Aucun programme (.bvc, .lxds, .lst, .nc, .cnc) dans la GED des commandes en cours.',
+    'upload'         => 'Déposer un programme (.bvc, .lxds, .zip, .lst, .nc, .cnc)',
     'manual'         => 'Sans programme : saisir la découpe',
     'reading'        => 'Lecture du programme…',
     'change_source'  => 'Changer de programme',
@@ -89,7 +89,7 @@ return [
 
     // Refus
     'file_missing'   => 'Fichier introuvable sur le serveur.',
-    'unsupported'    => 'Format non pris en charge : .bvc (BySoft) ou .lxds (CypCut), éventuellement renommé en .zip.',
+    'unsupported'    => 'Format non pris en charge : .bvc (BySoft) ou .lxds (CypCut), éventuellement renommé en .zip, ou programme machine .lst (TRUMPF), .nc / .cnc (Mazak, Amada, ISO plasma).',
     'unreadable'     => 'Programme illisible : :error',
     'no_nest'        => 'Aucune imbrication dans ce programme.',
     'already_declared' => 'Cette imbrication a déjà été déclarée (« :name », :date).',

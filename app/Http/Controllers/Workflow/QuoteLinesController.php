@@ -1252,7 +1252,7 @@ class QuoteLinesController extends Controller
     }
 
     // -------------------------------------------------------------------------
-    // CAD import — .sym, .drg, .bvc, .lxds, .geo, .dxf, .step, .svg and .pdf dropped on the lines table
+    // CAD import — .sym, .drg, .bvc, .lxds, .lst/.nc/.cnc, .geo, .dxf, .step, .svg and .pdf dropped on the lines table
     // -------------------------------------------------------------------------
 
     public function importCadJson(Request $request, int $quoteId, CadImportService $cad)
@@ -1288,7 +1288,7 @@ class QuoteLinesController extends Controller
 
         foreach ($request->file('files') as $file) {
             try {
-                // A nest (.drg, .bvc, .lxds) gives one line per part, all or none.
+                // A nest (.drg, .bvc, .lxds, machine program) gives one line per part, all or none.
                 $parts = $cad->parse($file);
 
                 $lines = DB::transaction(function () use ($quoteId, &$nextOrdre, $parts, $defaultUnit, $defaultVat, $file, $cad) {

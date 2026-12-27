@@ -15,6 +15,7 @@ use App\Services\Cad\CadArchiveFormat;
 use App\Services\Cad\Bvc\BvcSvg;
 use App\Services\Cad\Lxds\LxdsNestPreviews;
 use App\Services\Cad\Lxds\LxdsProject;
+use App\Services\Cad\Nc\NcProgram;
 use App\Services\Files\FileRole;
 use App\Services\Files\FileStorageService;
 use App\Services\Products\MaterialKey;
@@ -26,7 +27,8 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Écran « Déclarer une découpe » (bureau et atelier) : une imbrication réellement
- * découpée, lue dans le programme de la FAO (.bvc BySoft, .lxds CypCut) ou saisie,
+ * découpée, lue dans le programme de la FAO (.bvc BySoft, .lxds CypCut), dans le
+ * programme machine (.lst TRUMPF, .nc / .cnc Mazak, Amada, ISO plasma) ou saisie,
  * avec la pièce de stock la plus cohérente proposée. L'écriture passe par
  * NestRecorder::recordManual() ; ce service ne fait que préparer et contrôler.
  *
@@ -38,8 +40,10 @@ class CutDeclaration
     /**
      * Un .bvc et un .lxds sont des archives ZIP : un programme renommé en .zip
      * (envoi par e-mail, export) est reconnu par son contenu (CadArchiveFormat).
+     * Un programme machine (NcProgram) aussi : un .nc peut être un programme
+     * d'usinage, refusé à la lecture.
      */
-    public const PROGRAM_EXTENSIONS = ['bvc', 'lxds', 'zip'];
+    public const PROGRAM_EXTENSIONS = ['bvc', 'lxds', 'zip', 'nc', 'cnc', 'lst'];
 
     /** Commandes dont les programmes sont proposés : en cours (1-3). */
     private const OPEN_ORDER_STATUSES = [1, 2, 3];
@@ -140,6 +144,7 @@ class CutDeclaration
             return match ($extension) {
                 'bvc'  => $this->fromBvc(BvcJob::read($path)),
                 'lxds' => $this->fromLxds(LxdsProject::read($path, $name)),
+                'nc', 'cnc', 'lst' => $this->fromNc(NcProgram::read($path, $name)),
                 default => throw new \DomainException(__('cut_declaration.unsupported')),
             };
         } catch (\RuntimeException $e) {
@@ -216,6 +221,40 @@ class CutDeclaration
         }
 
         return $out;
+    }
+
+    /**
+     * Un programme machine = une imbrication. Tôle estimée (ISO plasma sans
+     * en-tête) : format laissé vide, l'opérateur choisit la pièce de stock.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function fromNc(NcProgram $program): array
+    {
+        $nest = $program->nests[0];
+        $parts = [];
+        foreach ($program->parts as $part) {
+            if ($part['quantity'] > 0) {
+                $parts[] = ['reference' => $part['reference'], 'qty' => (float) ($part['quantity'] * $nest['multiplicity'])];
+            }
+        }
+        $sheet = $nest['sheet_estimated'] ? null : $nest['sheet'];
+        $waste = (float) $nest['waste'];
+
+        return [[
+            'key'           => $nest['name'],
+            'name'          => $nest['name'],
+            'material'      => $program->job['material'] ?? null,
+            'thickness'     => $program->job['thickness'] ?? null,
+            'sheet_x'       => $sheet['width'] ?? null,
+            'sheet_y'       => $sheet['height'] ?? null,
+            'sheet_qty'     => (float) $nest['multiplicity'],
+            'usage_percent' => $waste > 0 && $waste < 1 ? round((1 - $waste) * 100, 1) : null,
+            'parts'         => $parts,
+            'svg'           => self::drawing(fn () => $program->nestSvg()),
+            // Les programmes machine ne décrivent pas les chutes : saisies par l'opérateur.
+            'remnants'      => [],
+        ]];
     }
 
     /** Dessin d'une imbrication ; une géométrie illisible n'empêche pas la déclaration. */
