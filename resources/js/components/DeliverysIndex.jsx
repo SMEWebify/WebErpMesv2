@@ -3,6 +3,7 @@ import { DataTable, Pagination, MobileFilters } from './table';
 import { formatCurrencyRounded as formatCurrency } from '../utils';
 import { shortMonths } from '../lib/i18n.js';
 import { csrfToken } from '../lib/http';
+import DonutChart from './charts/ValuesDonutChart.jsx';
 
 // Textes de l'écran (resources/lang/*/billing_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
@@ -50,70 +51,6 @@ async function apiFetch(url) {
 // DonutChart — pure SVG
 // ---------------------------------------------------------------------------
 
-function DonutChart({ data, colors, labels }) {
-    const size = 180;
-    const cx = size / 2, cy = size / 2;
-    const outerR = 70, innerR = 42;
-    const total = data.reduce((s, v) => s + v, 0);
-
-    if (total === 0) {
-        return (
-            <div style={{ textAlign: 'center' }}>
-                <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-                    <circle cx={cx} cy={cy} r={outerR} fill="#eee" />
-                    <circle cx={cx} cy={cy} r={innerR} fill="white" />
-                    <text x={cx} y={cy + 5} textAnchor="middle" fill="#bbb" fontSize="13">—</text>
-                </svg>
-            </div>
-        );
-    }
-
-    let angle = -Math.PI / 2;
-    const slices = data.map((val, i) => {
-        const sweep = (val / total) * 2 * Math.PI;
-        const x1 = cx + outerR * Math.cos(angle);
-        const y1 = cy + outerR * Math.sin(angle);
-        const x2 = cx + outerR * Math.cos(angle + sweep);
-        const y2 = cy + outerR * Math.sin(angle + sweep);
-        const xi1 = cx + innerR * Math.cos(angle);
-        const yi1 = cy + innerR * Math.sin(angle);
-        const xi2 = cx + innerR * Math.cos(angle + sweep);
-        const yi2 = cy + innerR * Math.sin(angle + sweep);
-        const large = sweep > Math.PI ? 1 : 0;
-        const d = [
-            `M ${x1} ${y1}`,
-            `A ${outerR} ${outerR} 0 ${large} 1 ${x2} ${y2}`,
-            `L ${xi2} ${yi2}`,
-            `A ${innerR} ${innerR} 0 ${large} 0 ${xi1} ${yi1}`,
-            'Z',
-        ].join(' ');
-        angle += sweep;
-        return { d, color: colors[i % colors.length], label: labels[i], val };
-    });
-
-    return (
-        <div style={{ textAlign: 'center' }}>
-            <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-                {slices.map((s, i) => (
-                    <path key={i} d={s.d} fill={s.color} stroke="white" strokeWidth="2">
-                        <title>{s.label}: {s.val}</title>
-                    </path>
-                ))}
-                <circle cx={cx} cy={cy} r={innerR} fill="white" />
-                <text x={cx} y={cy - 6} textAnchor="middle" fill="#444" fontSize="20" fontWeight="700">{total}</text>
-                <text x={cx} y={cy + 12} textAnchor="middle" fill="#999" fontSize="11">{L.total_lower ?? 'total'}</text>
-            </svg>
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '6px', marginTop: '6px' }}>
-                {slices.map((s, i) => (
-                    <span key={i} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: 'var(--bs-body-color)' }}>
-                        <span style={{ width: 10, height: 10, background: s.color, borderRadius: 2, display: 'inline-block', flexShrink: 0 }} />
-                        {s.label} <strong>({s.val})</strong>
-                    </span>
-                ))}
-            </div>
-        </div>
-    );
-}
 
 // ---------------------------------------------------------------------------
 // BarChart — pure SVG (monthly revenue)
@@ -378,7 +315,7 @@ export default function DeliverysIndex({ kpi, chartData, endpoints, trans, compa
                             </h3>
                         </div>
                         <div className="card-body">
-                            <DonutChart data={pieData} colors={pieColors} labels={pieLabels} />
+                            <DonutChart data={pieData} colors={pieColors} labels={pieLabels} totalLabel={L.total_lower} />
                         </div>
                     </div>
 

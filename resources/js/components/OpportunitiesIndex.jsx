@@ -5,6 +5,7 @@ import { formatDate, formatCurrencyRounded as formatCurrency } from '../utils';
 import { affairCategoryColumn, AffairCategoryFilter, AffairCategoryField } from './affairs/affairCategory.jsx';
 import { sendWithLossReason } from '../lib/lossReason.jsx';
 import GuideHelp from './GuideHelp';
+import DonutChart from './charts/StatusDonutChart.jsx';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -37,86 +38,6 @@ const STATUS_COLORS = {
     6: 'rgba(108, 117, 125, 1)',
 };
 
-function DonutChart({ data, trans }) {
-    const [hovered, setHovered] = useState(null);
-    const size = 180;
-    const cx = size / 2, cy = size / 2;
-    const outerR = 70, innerR = 42;
-    const total = data.reduce((s, v) => s + v.count, 0);
-
-    if (total === 0) {
-        return (
-            <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-                <circle cx={cx} cy={cy} r={outerR} fill="#eee" />
-                <circle cx={cx} cy={cy} r={innerR} fill="white" />
-                <text x={cx} y={cy + 5} textAnchor="middle" fill="#bbb" fontSize="13">—</text>
-            </svg>
-        );
-    }
-
-    let angle = -Math.PI / 2;
-    const slices = data.map((item) => {
-        const sweep = (item.count / total) * 2 * Math.PI;
-        const x1 = cx + outerR * Math.cos(angle);
-        const y1 = cy + outerR * Math.sin(angle);
-        const x2 = cx + outerR * Math.cos(angle + sweep);
-        const y2 = cy + outerR * Math.sin(angle + sweep);
-        const xi1 = cx + innerR * Math.cos(angle);
-        const yi1 = cy + innerR * Math.sin(angle);
-        const xi2 = cx + innerR * Math.cos(angle + sweep);
-        const yi2 = cy + innerR * Math.sin(angle + sweep);
-        const large = sweep > Math.PI ? 1 : 0;
-        const d = [
-            `M ${x1} ${y1}`,
-            `A ${outerR} ${outerR} 0 ${large} 1 ${x2} ${y2}`,
-            `L ${xi2} ${yi2}`,
-            `A ${innerR} ${innerR} 0 ${large} 0 ${xi1} ${yi1}`,
-            'Z',
-        ].join(' ');
-        const result = { d, color: STATUS_COLORS[item.statu] ?? '#ccc', statu: item.statu, count: item.count };
-        angle += sweep;
-        return result;
-    });
-
-    const hoveredItem = hovered !== null ? slices[hovered] : null;
-
-    return (
-        <div style={{ textAlign: 'center' }}>
-            <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-                {slices.map((s, i) => (
-                    <path key={i} d={s.d} fill={s.color}
-                        opacity={hovered === null || hovered === i ? 1 : 0.4}
-                        onMouseEnter={() => setHovered(i)}
-                        onMouseLeave={() => setHovered(null)}
-                        style={{ cursor: 'pointer', transition: 'opacity 0.15s' }}
-                    />
-                ))}
-                <circle cx={cx} cy={cy} r={innerR} fill="white" />
-                {hoveredItem ? (
-                    <>
-                        <text x={cx} y={cy - 4} textAnchor="middle" fill="#333" fontSize="11" fontWeight="600">
-                            {trans[STATUS_CONFIG[hoveredItem.statu]?.label] ?? hoveredItem.statu}
-                        </text>
-                        <text x={cx} y={cy + 13} textAnchor="middle" fill="#666" fontSize="13">
-                            {hoveredItem.count}
-                        </text>
-                    </>
-                ) : (
-                    <text x={cx} y={cy + 5} textAnchor="middle" fill="#333" fontSize="14" fontWeight="600">
-                        {total}
-                    </text>
-                )}
-            </svg>
-            <div className="mt-1" style={{ fontSize: '0.72rem' }}>
-                {slices.map((s, i) => (
-                    <span key={i} className="me-2" style={{ color: s.color, fontWeight: hovered === i ? 700 : 400 }}>
-                        ● {trans[STATUS_CONFIG[s.statu]?.label] ?? s.statu}
-                    </span>
-                ))}
-            </div>
-        </div>
-    );
-}
 
 // ---------------------------------------------------------------------------
 // DashboardTab
@@ -134,7 +55,7 @@ function DashboardTab({ kpi, chart, activities, byCompany, byAmount, trans, curr
                         </h3>
                     </div>
                     <div className="card-body d-flex justify-content-center">
-                        <DonutChart data={chart} trans={trans} />
+                        <DonutChart data={chart} trans={trans} config={STATUS_CONFIG} colors={STATUS_COLORS} />
                     </div>
                 </div>
             </div>
