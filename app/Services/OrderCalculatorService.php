@@ -1,7 +1,10 @@
 <?php
 namespace App\Services;
 
+use App\Models\Planning\SubAssembly;
+use App\Models\Planning\Task;
 use App\Models\Workflow\Orders;
+use App\Services\Planning\SubAssemblyTree;
 
 class OrderCalculatorService
 {
@@ -9,7 +12,10 @@ class OrderCalculatorService
     public $TotalPrice;
     public $SubTotal;
     public $VatTotal;
-    
+
+    /** Opérations techniques par ligne, partagées par les quatre graphiques. */
+    private ?array $techCutTasksByLineCache = null;
+
     public function __construct(Orders $order)
     {
         $this->order = $order;
@@ -91,20 +97,99 @@ class OrderCalculatorService
     } 
 
     /**
+     * Opérations techniques (type 1/7) par ligne de commande racine, sous-ensembles
+     * de toute profondeur compris, chacune avec la quantité cumulée des
+     * sous-ensembles traversés (1 pour une opération posée sur la ligne).
+     *
+     * Une opération rangée sous un sous-ensemble ne porte que `sub_assembly_id`
+     * (convention de `SubAssemblyTree`) : lire seulement `TechnicalCut` laissait
+     * vides les graphiques d'une commande dont la gamme est dans des sous-ensembles,
+     * alors que ceux du devis d'origine (QuoteCalculatorService) les comptaient.
+     *
+     * @return array<int, array<int, array{task: Task, cum_qty: float}>>
+     */
+    private function techCutTasksByLine(): array
+    {
+        if ($this->techCutTasksByLineCache !== null) {
+            return $this->techCutTasksByLineCache;
+        }
+
+        $lineIds = $this->order->orderLines->filter->isArticle()
+            ->pluck('id')->map(fn ($x) => (int) $x)->all();
+        if (empty($lineIds)) {
+            return $this->techCutTasksByLineCache = [];
+        }
+
+        $descendantIds = app(SubAssemblyTree::class)->descendantIds('order_lines_id', $lineIds);
+
+        $saById = empty($descendantIds) ? collect() :
+            SubAssembly::whereIn('id', $descendantIds)
+                ->get(['id', 'sub_assembly_id', 'order_lines_id', 'qty'])
+                ->keyBy('id');
+
+        $rootLineBySaId    = [];
+        $cumulativeQtyBySa = [];
+        foreach ($saById as $sa) {
+            $current = $sa;
+            $q = 1.0;
+            $depth = 0;
+            while ($current !== null && $depth++ < 50) {
+                $q *= (float) ($current->qty ?? 1);
+                if ($current->order_lines_id) {
+                    $rootLineBySaId[$sa->id] = (int) $current->order_lines_id;
+                    break;
+                }
+                $current = $saById->get($current->sub_assembly_id);
+            }
+            $cumulativeQtyBySa[$sa->id] = $q;
+        }
+
+        $directTasks = Task::with('service')
+            ->whereIn('order_lines_id', $lineIds)
+            ->whereNull('sub_assembly_id')
+            ->whereIn('type', [1, 7])
+            ->orderBy('ordre')
+            ->get();
+        $nestedTasks = empty($descendantIds) ? collect() : Task::with('service')
+            ->whereIn('sub_assembly_id', $descendantIds)
+            ->whereIn('type', [1, 7])
+            ->orderBy('ordre')
+            ->get();
+
+        $tasksByLine = [];
+        foreach ($directTasks as $t) {
+            $tasksByLine[(int) $t->order_lines_id][] = ['task' => $t, 'cum_qty' => 1.0];
+        }
+        foreach ($nestedTasks as $t) {
+            $saId = (int) $t->sub_assembly_id;
+            $lineId = $rootLineBySaId[$saId] ?? null;
+            if ($lineId === null) {
+                continue; // chaîne cassée : ignorée plutôt que de fausser la somme
+            }
+            $tasksByLine[$lineId][] = ['task' => $t, 'cum_qty' => $cumulativeQtyBySa[$saId] ?? 1.0];
+        }
+
+        return $this->techCutTasksByLineCache = $tasksByLine;
+    }
+
+    /**
      * Somme par poste (libellé de l'opération) d'une valeur des opérations des lignes
      * article : [libellé => [libellé, total, couleur]], triée par total.
+     * `$valueFn` reçoit (opération, quantité effective = qté ligne × qté cumulée).
      */
     private function aggregateByService(callable $valueFn): array
     {
         $tableauService = array();
+        $tasksByLine = $this->techCutTasksByLine();
+
         foreach ($this->order->orderLines->filter->isArticle() as $orderLine) {
-            foreach ($orderLine->TechnicalCut as $TechnicalCutLine) {
-                $value = $valueFn($TechnicalCutLine, $orderLine);
-                if(array_key_exists($TechnicalCutLine->label, $tableauService)){
-                    $tableauService[$TechnicalCutLine->label][1] += $value;
-                }
-                else{
-                    $tableauService[$TechnicalCutLine->label] = array($TechnicalCutLine->label, $value, $TechnicalCutLine->service['color']);
+            foreach ($tasksByLine[(int) $orderLine->id] ?? [] as $row) {
+                $task = $row['task'];
+                $value = $valueFn($task, (float) $orderLine->qty * $row['cum_qty']);
+                if (array_key_exists($task->label, $tableauService)) {
+                    $tableauService[$task->label][1] += $value;
+                } else {
+                    $tableauService[$task->label] = array($task->label, $value, $task->service['color'] ?? null);
                 }
             }
         }
@@ -125,7 +210,7 @@ class OrderCalculatorService
      */
     public function getTotalProductTimeByService()
     {
-        return $this->aggregateByService(fn ($cut, $line) => $cut->unit_time * $cut->operationQty($line->qty));
+        return $this->aggregateByService(fn (Task $t, float $eff) => (float) $t->unit_time * (float) $t->operationQty($eff));
     }
 
     /**
@@ -141,7 +226,7 @@ class OrderCalculatorService
      */
     public function getTotalSettingTimeByService()
     {
-        return $this->aggregateByService(fn ($cut) => $cut->seting_time);
+        return $this->aggregateByService(fn (Task $t) => (float) $t->seting_time);
     }
 
     /**
@@ -157,7 +242,7 @@ class OrderCalculatorService
      */
     public function getTotalCostByService()
     {
-        return $this->aggregateByService(fn ($cut, $line) => $cut->unit_cost * $cut->operationQty($line->qty));
+        return $this->aggregateByService(fn (Task $t, float $eff) => (float) $t->unit_cost * (float) $t->operationQty($eff));
     }
 
     /**
@@ -173,7 +258,7 @@ class OrderCalculatorService
      */
     public function getTotalPriceByService()
     {
-        return $this->aggregateByService(fn ($cut, $line) => $cut->unit_price * $cut->operationQty($line->qty));
+        return $this->aggregateByService(fn (Task $t, float $eff) => (float) $t->unit_price * (float) $t->operationQty($eff));
     }
 
 }
