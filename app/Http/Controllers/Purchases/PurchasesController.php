@@ -33,6 +33,8 @@ use App\Http\Requests\Purchases\UpdatePurchaseRequest;
 
 class PurchasesController extends Controller
 {
+    use \App\Http\Controllers\Concerns\ListsCompanyParties;
+
     use NextPreviousTrait;
 
     protected $SelectDataService;
@@ -537,25 +539,6 @@ class PurchasesController extends Controller
             'supplier_qualification' => $qualification->badgeConfig(),
             'users' => User::select('id', 'name')->get(),
         ]);
-    }
-
-    public function addressesJson(int $companyId)
-    {
-        return response()->json(
-            CompaniesAddresses::select('id', 'label', 'adress')
-                ->where('companies_id', $companyId)
-                ->get()
-        );
-    }
-
-    public function contactsJson(int $companyId)
-    {
-        return response()->json(
-            CompaniesContacts::select('id', 'first_name', 'name')
-                ->where('companies_id', $companyId)
-                ->get()
-                ->map(fn ($c) => ['id' => $c->id, 'name' => trim($c->first_name.' '.$c->name)])
-        );
     }
 
     public function storeAddressJson(Request $request)

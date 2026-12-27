@@ -22,6 +22,8 @@ use App\Models\Companies\CompaniesContacts;
 
 class LeadsController extends Controller
 {
+    use \App\Http\Controllers\Concerns\ListsCompanyParties;
+
     use NextPreviousTrait;
     
     protected $SelectDataService;
@@ -190,25 +192,6 @@ class LeadsController extends Controller
             ]),
             'users' => User::select('id', 'name')->get(),
         ]);
-    }
-
-    public function addressesJson(int $companyId)
-    {
-        return response()->json(
-            CompaniesAddresses::select('id', 'label', 'adress')
-                ->where('companies_id', $companyId)
-                ->get()
-        );
-    }
-
-    public function contactsJson(int $companyId)
-    {
-        return response()->json(
-            CompaniesContacts::select('id', 'first_name', 'name')
-                ->where('companies_id', $companyId)
-                ->get()
-                ->map(fn ($c) => ['id' => $c->id, 'name' => trim($c->first_name.' '.$c->name)])
-        );
     }
 
     /**
