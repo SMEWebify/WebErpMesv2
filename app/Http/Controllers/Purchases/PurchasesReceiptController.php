@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Purchases;
 use App\Services\Files\FileRole;
 use App\Services\Files\FileStorageService;
 use App\Services\Purchases\SupplierAcknowledgement;
+use App\Services\Planning\SubAssemblyTree;
 use Illuminate\Http\Request;
 use App\Traits\NextPreviousTrait;
 use App\Models\Purchases\Purchases;
@@ -127,9 +128,13 @@ class PurchasesReceiptController extends Controller
 
         $lines = $this->purchaseReceiptService->getPurchasesWaintingReceiptLines($companiesId);
 
-        $mappedLines = $lines->map(function ($line) {
+        // Opérations de sous-ensemble : elles ne portent que `sub_assembly_id`, la
+        // ligne de commande se remonte par la chaîne (une passe pour toute la liste).
+        $orderLineByTask = app(SubAssemblyTree::class)->orderLinesForTasks($lines->pluck('tasks'));
+
+        $mappedLines = $lines->map(function ($line) use ($orderLineByTask) {
             $task      = $line->tasks;
-            $orderLine = $task?->OrderLines;
+            $orderLine = $task ? ($orderLineByTask[(int) $task->id] ?? null) : null;
             $order     = $orderLine?->order;
 
             return [
@@ -534,8 +539,12 @@ class PurchasesReceiptController extends Controller
         $stockLocations  = StockLocation::with('Stocks')->get();
         $stockLocProds   = StockLocationProducts::with('StockLocation')->get();
 
+        // Ligne de commande de chaque opération, sous-ensembles remontés, pour toute la page
+        $orderLineByTask = app(SubAssemblyTree::class)
+            ->orderLinesForTasks($lines->map(fn ($l) => $l->purchaseLines?->tasks));
+
         return response()->json([
-            'lines'  => $lines->map(fn($l) => $this->serializeReceiptLine($l)),
+            'lines'  => $lines->map(fn($l) => $this->serializeReceiptLine($l, $orderLineByTask)),
             'select' => [
                 'users'                   => $users->map(fn($u) => ['id' => $u->id, 'name' => $u->name]),
                 'non_conformities'        => $nonConformities->map(fn($nc) => ['id' => $nc->id, 'code' => $nc->code]),
@@ -557,11 +566,17 @@ class PurchasesReceiptController extends Controller
     /**
      * Serialize a PurchaseReceiptLine for JSON consumption.
      */
-    private function serializeReceiptLine(PurchaseReceiptLines $line): array
+    /**
+     * @param  array<int, \App\Models\Workflow\OrderLines>|null  $orderLineByTask  lignes de
+     *         commande déjà résolues (liste) ; null = résolues ici pour cette seule ligne
+     */
+    private function serializeReceiptLine(PurchaseReceiptLines $line, ?array $orderLineByTask = null): array
     {
         $purchaseLine = $line->purchaseLines;
         $task         = $purchaseLine->tasks;
-        $orderLine    = $task?->OrderLines;
+        // Directe, sinon remontée par les sous-ensembles
+        $orderLineByTask ??= app(SubAssemblyTree::class)->orderLinesForTasks([$task]);
+        $orderLine    = $task ? ($orderLineByTask[(int) $task->id] ?? null) : null;
         $order        = $orderLine?->order;
         $productId    = $task?->component_id ?? $purchaseLine->product_id ?? null;
 

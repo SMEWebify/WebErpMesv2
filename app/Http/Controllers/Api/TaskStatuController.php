@@ -146,9 +146,13 @@ class TaskStatuController extends Controller
 
         $timeline = $this->buildTimeline($task);
 
+        // Ligne de commande directe, sinon remontée par les sous-ensembles : une
+        // opération de sous-ensemble ne porte que `sub_assembly_id`.
+        $ol = $this->productionRelease->orderLineOf($task);
+        $ol?->loadMissing('order', 'OrderLineDetails', 'Product');
+
         $orderLines = null;
-        if ($task->OrderLines) {
-            $ol = $task->OrderLines;
+        if ($ol) {
             $orderLines = [
                 'id'        => $ol->id,
                 'orders_id' => $ol->orders_id,
@@ -176,7 +180,10 @@ class TaskStatuController extends Controller
             'status_id'           => $task->status_id,
             'methods_services_id' => $task->methods_services_id,
             'order_lines_id'      => $task->order_lines_id,
-            'component_id'        => $task->component_id,
+            // ligne de commande racine (directe ou par les sous-ensembles) ; null =
+            // tâche de devis ou de gamme d'article
+            'root_order_line_id'  => $ol?->id,
+            'component_id'      => $task->component_id,
             'seting_time'         => $timesHidden ? null : $task->seting_time,
             'unit_time'           => $timesHidden ? null : $task->unit_time,
             'qty'                 => $task->qty,

@@ -108,10 +108,14 @@ class PurchasesInvoiceController extends Controller
 
         $lines = $this->purchaseInvoiceService->getPurchasesWaintingInvoiceLines($companiesId);
 
-        $mappedLines = $lines->map(function ($line) {
+        // Ligne de commande de chaque opération, sous-ensembles remontés, pour toute la liste
+        $orderLineByTask = app(\App\Services\Planning\SubAssemblyTree::class)
+            ->orderLinesForTasks($lines->map(fn ($l) => $l->purchaseLines?->tasks));
+
+        $mappedLines = $lines->map(function ($line) use ($orderLineByTask) {
             $purchaseLine = $line->purchaseLines;
             $task         = $purchaseLine?->tasks;
-            $orderLine    = $task?->OrderLines;
+            $orderLine    = $task ? ($orderLineByTask[(int) $task->id] ?? null) : null;
             $order        = $orderLine?->order;
 
             // Montants : le prix vient de la ligne de commande d'achat, la

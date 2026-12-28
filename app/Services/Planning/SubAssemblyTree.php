@@ -232,6 +232,56 @@ class SubAssemblyTree
     }
 
     /**
+     * Ligne de commande de chaque tâche : `OrderLines` directe, sinon ligne
+     * racine remontée par la chaîne de sous-ensembles (une opération de
+     * sous-ensemble ne porte que `sub_assembly_id`). Tâche de devis ou de
+     * gamme d'article : absente du résultat. Les lignes racines sont chargées
+     * avec `order` ; une requête par niveau + une pour les lignes, pour toute
+     * la liste.
+     *
+     * @param  iterable<\App\Models\Planning\Task|null>  $tasks
+     * @return array<int, \App\Models\Workflow\OrderLines>  task_id => ligne
+     */
+    public function orderLinesForTasks(iterable $tasks): array
+    {
+        $result = [];
+        $pending = [];
+        foreach ($tasks as $task) {
+            if ($task === null) {
+                continue;
+            }
+            if ($task->order_lines_id) {
+                if ($task->OrderLines) {
+                    $result[(int) $task->id] = $task->OrderLines;
+                }
+            } elseif ($task->sub_assembly_id) {
+                $pending[(int) $task->id] = (int) $task->sub_assembly_id;
+            }
+        }
+        if ($pending === []) {
+            return $result;
+        }
+
+        $rootBySa = $this->rootMapFor('order_lines_id', array_values($pending));
+        if ($rootBySa === []) {
+            return $result;
+        }
+        $lines = \App\Models\Workflow\OrderLines::with('order')
+            ->whereIn('id', array_values(array_unique($rootBySa)))
+            ->get()
+            ->keyBy('id');
+
+        foreach ($pending as $taskId => $saId) {
+            $line = $lines->get($rootBySa[$saId] ?? 0);
+            if ($line !== null) {
+                $result[$taskId] = $line;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
      * Vrai si chaque tâche donnée remonte à une ligne racine du type voulu :
      * directement (`order_lines_id` / `quote_lines_id` de la tâche) ou par sa
      * chaîne de sous-ensembles. Vrai pour une liste vide ; un id de tâche

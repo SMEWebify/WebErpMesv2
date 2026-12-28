@@ -1338,7 +1338,9 @@ function TaskDetail({
         ? inspection.labels?.fai_warning
         : null;
 
-    if (!task.order_lines_id) {
+    // Tâche de devis (ou de gamme d'article) : ni ligne de commande directe, ni
+    // ligne racine remontée par les sous-ensembles.
+    if (!task.order_lines_id && !task.root_order_line_id) {
         return (
             <>
                 <div className="ts-topbar">{searchSlot}</div>

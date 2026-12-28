@@ -60,6 +60,11 @@ class WorkshopReceiptController extends Controller
             ->take(10)
             ->values();
 
+        // Commande de chaque opération, sous-ensembles remontés
+        $orderLineByTask = $supplier
+            ? app(\App\Services\Planning\SubAssemblyTree::class)->orderLinesForTasks($lines->pluck('tasks'))
+            : [];
+
         return view('workshop/workshop-receipt', [
             'toStock'   => $toStock,
             'suppliers' => $suppliers,
@@ -72,7 +77,7 @@ class WorkshopReceiptController extends Controller
                         'code'          => $line->code,
                         'label'         => $line->label,
                         'qty'           => $line->qty - $line->receipt_qty,
-                        'order_code'    => $line->tasks?->OrderLines?->order?->code,
+                        'order_code'    => $line->tasks ? ($orderLineByTask[(int) $line->tasks->id] ?? null)?->order?->code : null,
                         'task_label'    => $line->tasks?->label,
                         'delivery_date' => SupplierAcknowledgement::referenceDate($line),
                     ])->values()
