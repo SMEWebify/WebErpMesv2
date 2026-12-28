@@ -152,17 +152,17 @@ function LineChart({ chartData, trans }) {
         return (
             <g pointerEvents="none">
                 <line x1={xPos(hovered)} y1={PAD.top} x2={xPos(hovered)} y2={PAD.top + plotH}
-                    stroke="#ccc" strokeWidth="1" strokeDasharray="4,2" />
+                    strokeWidth="1" strokeDasharray="4,2" style={{ stroke: 'var(--bs-border-color)' }} />
                 <rect x={tx} y={ty} width={tipW} height={tipH} rx="4"
-                    fill="white" stroke="#ddd" strokeWidth="1"
-                    style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,.12))' }} />
-                <text x={tx + 8} y={ty + 14} fontSize="10" fontWeight="700" fill="#333">
+                    strokeWidth="1"
+                    style={{ fill: 'var(--bs-body-bg)', stroke: 'var(--bs-border-color)', filter: 'drop-shadow(0 1px 3px rgba(0,0,0,.12))' }} />
+                <text x={tx + 8} y={ty + 14} fontSize="10" fontWeight="700" style={{ fill: 'var(--bs-body-color)' }}>
                     {MONTHS[hovered]}
                 </text>
                 <circle cx={tx + 10} cy={ty + 28} r={4} fill={CHART_BLUE} />
-                <text x={tx + 18} y={ty + 32} fontSize="10" fill="#333">{shortAmount(cv)}</text>
+                <text x={tx + 18} y={ty + 32} fontSize="10" style={{ fill: 'var(--bs-body-color)' }}>{shortAmount(cv)}</text>
                 <circle cx={tx + 10} cy={ty + 42} r={4} fill={CHART_ORANGE} />
-                <text x={tx + 18} y={ty + 46} fontSize="10" fill="#333">{shortAmount(pv)}</text>
+                <text x={tx + 18} y={ty + 46} fontSize="10" style={{ fill: 'var(--bs-body-color)' }}>{shortAmount(pv)}</text>
             </g>
         );
     };
@@ -178,7 +178,7 @@ function LineChart({ chartData, trans }) {
                         <g key={i}>
                             <line x1={PAD.left} y1={y} x2={PAD.left + plotW} y2={y}
                                 stroke={i === 0 ? '#ccc' : '#efefef'} strokeWidth="1" />
-                            <text x={PAD.left - 6} y={y + 4} textAnchor="end" fontSize="10" fill="#999">
+                            <text x={PAD.left - 6} y={y + 4} textAnchor="end" fontSize="10" style={{ fill: 'var(--bs-secondary-color)' }}>
                                 {shortAmount(v)}
                             </text>
                         </g>
@@ -204,18 +204,18 @@ function LineChart({ chartData, trans }) {
                             width={plotW / 12} height={plotH + 24}
                             fill="transparent" />
                         <text x={xPos(i)} y={H - 6}
-                            textAnchor="middle" fontSize="10" fill="#666">
+                            textAnchor="middle" fontSize="10" style={{ fill: 'var(--bs-secondary-color)' }}>
                             {m.substring(0, 3)}
                         </text>
                         {/* Dots */}
                         <circle cx={xPos(i)} cy={yPos(current[i])}
                             r={hovered === i ? 5 : 3}
-                            fill={CHART_BLUE} stroke="#fff" strokeWidth="1.5"
-                            style={{ transition: 'r 0.1s' }} />
+                            fill={CHART_BLUE} strokeWidth="1.5"
+                            style={{ stroke: 'var(--bs-body-bg)', transition: 'r 0.1s' }} />
                         <circle cx={xPos(i)} cy={yPos(previous[i])}
                             r={hovered === i ? 5 : 3}
-                            fill={CHART_ORANGE} stroke="#fff" strokeWidth="1.5"
-                            style={{ transition: 'r 0.1s' }} />
+                            fill={CHART_ORANGE} strokeWidth="1.5"
+                            style={{ stroke: 'var(--bs-body-bg)', transition: 'r 0.1s' }} />
                     </g>
                 ))}
 

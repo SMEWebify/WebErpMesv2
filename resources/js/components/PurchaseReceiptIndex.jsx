@@ -97,9 +97,9 @@ function PieChart({ data, trans }) {
             <div style={{ textAlign: 'center' }}>
                 <svg viewBox="0 0 220 220" style={{ width: '100%', maxWidth: 220 }}>
                     <circle cx={cx} cy={cy} r={R} fill={color} />
-                    <circle cx={cx} cy={cy} r={r} fill="white" />
-                    <text x={cx} y={cy - 8} textAnchor="middle" fontSize="11" fill="#333">{label}</text>
-                    <text x={cx} y={cy + 10} textAnchor="middle" fontSize="16" fontWeight="bold" fill="#333">{item.PurchaseReciepCountRate}</text>
+                    <circle cx={cx} cy={cy} r={r} style={{ fill: 'var(--bs-body-bg)' }} />
+                    <text x={cx} y={cy - 8} textAnchor="middle" fontSize="11" style={{ fill: 'var(--bs-body-color)' }}>{label}</text>
+                    <text x={cx} y={cy + 10} textAnchor="middle" fontSize="16" fontWeight="bold" style={{ fill: 'var(--bs-body-color)' }}>{item.PurchaseReciepCountRate}</text>
                 </svg>
                 <div className="d-flex justify-content-center flex-wrap mt-1" style={{ gap: '0.5rem' }}>
                     <span className="d-flex align-items-center" style={{ gap: '4px', fontSize: '0.78rem' }}>
@@ -144,8 +144,8 @@ function PieChart({ data, trans }) {
                 ))}
                 {hovered !== null && slices[hovered] && (
                     <>
-                        <text x={cx} y={cy - 8} textAnchor="middle" fontSize="11" fill="#333">{slices[hovered].label}</text>
-                        <text x={cx} y={cy + 10} textAnchor="middle" fontSize="16" fontWeight="bold" fill="#333">{slices[hovered].value}</text>
+                        <text x={cx} y={cy - 8} textAnchor="middle" fontSize="11" style={{ fill: 'var(--bs-body-color)' }}>{slices[hovered].label}</text>
+                        <text x={cx} y={cy + 10} textAnchor="middle" fontSize="16" fontWeight="bold" style={{ fill: 'var(--bs-body-color)' }}>{slices[hovered].value}</text>
                     </>
                 )}
             </svg>
@@ -191,11 +191,11 @@ function BarChart({ data, trans }) {
                 return (
                     <g key={i}>
                         <rect x={x} y={y} width={barW} height={barH} fill="rgba(60,141,188,0.85)" rx="2" />
-                        <text x={x + barW / 2} y={PAD.top + plotH + 14} textAnchor="middle" fontSize="9" fill="#666">
+                        <text x={x + barW / 2} y={PAD.top + plotH + 14} textAnchor="middle" fontSize="9" style={{ fill: 'var(--bs-secondary-color)' }}>
                             {months[i].substring(0, 3)}
                         </text>
                         {v > 0 && (
-                            <text x={x + barW / 2} y={y - 3} textAnchor="middle" fontSize="9" fill="#333">{v}</text>
+                            <text x={x + barW / 2} y={y - 3} textAnchor="middle" fontSize="9" style={{ fill: 'var(--bs-body-color)' }}>{v}</text>
                         )}
                     </g>
                 );

@@ -98,7 +98,7 @@ function BarChart({ monthlyData, currency, locale, startMonth = 1 }) {
                             <title>{monthsLabels[i]}: {formatCurrency(val, currency, locale)}</title>
                         </rect>
                         <text x={x + barW / 2} y={H - 6}
-                            textAnchor="middle" fill="#888" fontSize="7.5">
+                            textAnchor="middle" fontSize="7.5" style={{ fill: 'var(--bs-secondary-color)' }}>
                             {monthsLabels[i]}
                         </text>
                     </g>

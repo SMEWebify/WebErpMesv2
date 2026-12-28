@@ -106,18 +106,18 @@ function ServicePieChart({ chartData, trans }) {
                     const ox = isHov ? Math.cos(s.midAngle) * 6 : 0;
                     const oy = isHov ? Math.sin(s.midAngle) * 6 : 0;
                     return (
-                        <path key={i} d={s.path} fill={s.color} stroke="#fff" strokeWidth="2"
+                        <path key={i} d={s.path} fill={s.color} strokeWidth="2"
                             transform={`translate(${ox}, ${oy})`}
-                            style={{ cursor: 'pointer', transition: 'transform 0.15s ease' }}
+                            style={{ stroke: 'var(--bs-body-bg)', cursor: 'pointer', transition: 'transform 0.15s ease' }}
                             onMouseEnter={() => setHovered(i)}
                             onMouseLeave={() => setHovered(null)}
                         />
                     );
                 })}
-                <text x={cx} y={cy - 6} textAnchor="middle" fontSize="18" fontWeight="700" fill="#343a40">
+                <text x={cx} y={cy - 6} textAnchor="middle" fontSize="18" fontWeight="700" style={{ fill: 'var(--bs-body-color)' }}>
                     {hoveredItem ? hoveredItem.value : total}
                 </text>
-                <text x={cx} y={cy + 12} textAnchor="middle" fontSize="9" fill="#6c757d">
+                <text x={cx} y={cy + 12} textAnchor="middle" fontSize="9" style={{ fill: 'var(--bs-secondary-color)' }}>
                     {hoveredItem ? hoveredItem.label : trans.products_label}
                 </text>
             </svg>
@@ -132,7 +132,7 @@ function ServicePieChart({ chartData, trans }) {
                         <span style={{ width: 10, height: 10, borderRadius: 2, background: s.color, flexShrink: 0 }} />
                         <span style={{ fontSize: '0.78rem', flex: 1 }}>{s.label}</span>
                         <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>
-                            {s.value} <span style={{ color: '#aaa', fontWeight: 400 }}>({Math.round(s.value / total * 100)}%)</span>
+                            {s.value} <span style={{ color: 'var(--bs-secondary-color)', fontWeight: 400 }}>({Math.round(s.value / total * 100)}%)</span>
                         </span>
                     </div>
                 ))}
@@ -181,7 +181,7 @@ function FamilyBarChart({ chartData }) {
                             fill={isHov ? '#007bff' : '#17a2b8'} rx="3"
                             style={{ transition: 'fill 0.15s' }} />
                         <text x={PAD.left + barW + 5} y={y + rowH / 2 + 4}
-                            fontSize="11" fontWeight={isHov ? '700' : '400'} fill="#333">
+                            fontSize="11" fontWeight={isHov ? '700' : '400'} style={{ fill: 'var(--bs-body-color)' }}>
                             {count}
                         </text>
                     </g>
@@ -763,7 +763,7 @@ function MergeModal({ group, endpoints, onClose, onMerged }) {
                                     <input type="radio" readOnly checked={masterId === p.id} />
                                     <div>
                                         <div style={{ fontWeight: 600 }}>{p.label}</div>
-                                        <div style={{ fontSize: '0.78rem', color: '#888' }}>
+                                        <div style={{ fontSize: '0.78rem', color: 'var(--bs-secondary-color)' }}>
                                             {p.service && <span className="me-2">{p.service}</span>}
                                             {p.family && <span>{p.family}</span>}
                                         </div>

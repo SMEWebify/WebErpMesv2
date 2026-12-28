@@ -13,7 +13,6 @@ const TYPE_CONFIG = {
     lead: {
         get label() { return L.type_lead ?? 'Lead'; },
         color:   '#17a2b8',
-        bg:      '#e8f7fa',
         icon:    'fas fa-bullseye',
         statuses: {
             1: { get label() { return L.lead_new ?? 'Nouveau'; },      badge: 'text-bg-info' },
@@ -26,7 +25,6 @@ const TYPE_CONFIG = {
     quote: {
         get label() { return L.type_quote ?? 'Devis'; },
         color:   '#007bff',
-        bg:      '#e8f0fe',
         icon:    'fas fa-file-alt',
         statuses: {
             1: { get label() { return L.draft ?? 'Brouillon'; },    badge: 'text-bg-secondary' },
@@ -40,7 +38,6 @@ const TYPE_CONFIG = {
     order: {
         get label() { return L.type_order ?? 'Commande'; },
         color:   '#fd7e14',
-        bg:      '#fff3e0',
         icon:    'fas fa-shopping-cart',
         statuses: {
             1: { get label() { return L.order_new ?? 'Nouvelle'; },     badge: 'text-bg-info' },
@@ -52,7 +49,6 @@ const TYPE_CONFIG = {
     delivery: {
         get label() { return L.type_delivery ?? 'Bon de livraison'; },
         color:   '#20c997',
-        bg:      '#e8faf4',
         icon:    'fas fa-truck',
         statuses: {
             1: { get label() { return L.preparation ?? 'Préparation'; },  badge: 'text-bg-warning' },
@@ -64,7 +60,6 @@ const TYPE_CONFIG = {
     invoice: {
         get label() { return L.type_invoice ?? 'Facture'; },
         color:   '#28a745',
-        bg:      '#eafaf1',
         icon:    'fas fa-file-invoice-dollar',
         statuses: {
             1: { get label() { return L.draft ?? 'Brouillon'; },    badge: 'text-bg-secondary' },
@@ -77,7 +72,6 @@ const TYPE_CONFIG = {
     purchase: {
         get label() { return L.type_purchase ?? 'Achat'; },
         color:   '#6f42c1',
-        bg:      '#f3eeff',
         icon:    'fas fa-box',
         statuses: {
             1: { get label() { return L.draft ?? 'Brouillon'; },    badge: 'text-bg-secondary' },
@@ -90,7 +84,6 @@ const TYPE_CONFIG = {
     email: {
         get label() { return L.type_email ?? 'E-mail'; },
         color:   '#0d6efd',
-        bg:      '#e7f1ff',
         icon:    'fas fa-envelope',
         statuses: {
             pending: { get label() { return L.email_pending ?? 'En attente'; }, badge: 'text-bg-secondary' },

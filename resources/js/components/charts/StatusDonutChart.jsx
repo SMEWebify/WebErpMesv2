@@ -13,9 +13,9 @@ export default function StatusDonutChart({ data, trans, config, colors }) {
     if (total === 0) {
         return (
             <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-                <circle cx={cx} cy={cy} r={outerR} fill="#eee" />
-                <circle cx={cx} cy={cy} r={innerR} fill="white" />
-                <text x={cx} y={cy + 5} textAnchor="middle" fill="#bbb" fontSize="13">—</text>
+                <circle cx={cx} cy={cy} r={outerR} style={{ fill: 'var(--bs-secondary-bg)' }} />
+                <circle cx={cx} cy={cy} r={innerR} style={{ fill: 'var(--bs-body-bg)' }} />
+                <text x={cx} y={cy + 5} textAnchor="middle" style={{ fill: 'var(--bs-secondary-color)' }} fontSize="13">—</text>
             </svg>
         );
     }
@@ -57,18 +57,18 @@ export default function StatusDonutChart({ data, trans, config, colors }) {
                         style={{ cursor: 'pointer', transition: 'opacity 0.15s' }}
                     />
                 ))}
-                <circle cx={cx} cy={cy} r={innerR} fill="white" />
+                <circle cx={cx} cy={cy} r={innerR} style={{ fill: 'var(--bs-body-bg)' }} />
                 {hoveredItem ? (
                     <>
-                        <text x={cx} y={cy - 4} textAnchor="middle" fill="#333" fontSize="11" fontWeight="600">
+                        <text x={cx} y={cy - 4} textAnchor="middle" style={{ fill: 'var(--bs-body-color)' }} fontSize="11" fontWeight="600">
                             {trans[config[hoveredItem.statu]?.label] ?? hoveredItem.statu}
                         </text>
-                        <text x={cx} y={cy + 13} textAnchor="middle" fill="#666" fontSize="13">
+                        <text x={cx} y={cy + 13} textAnchor="middle" style={{ fill: 'var(--bs-secondary-color)' }} fontSize="13">
                             {hoveredItem.count}
                         </text>
                     </>
                 ) : (
-                    <text x={cx} y={cy + 5} textAnchor="middle" fill="#333" fontSize="14" fontWeight="600">
+                    <text x={cx} y={cy + 5} textAnchor="middle" style={{ fill: 'var(--bs-body-color)' }} fontSize="14" fontWeight="600">
                         {total}
                     </text>
                 )}

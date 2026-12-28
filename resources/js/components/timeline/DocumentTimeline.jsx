@@ -53,7 +53,8 @@ export function TimelineItem({ item, config = {}, typeLabel, status }) {
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
                 <div style={{
                     width: 36, height: 36, borderRadius: '50%',
-                    background: config.bg ?? '#f8f9fa',
+                    // Teinte de la couleur du type sur le fond de la page : pastel en clair, sombre en mode sombre
+                    background: config.bg ?? `color-mix(in srgb, ${color} 14%, var(--bs-body-bg))`,
                     border: `2px solid ${color}`,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     color,
@@ -95,7 +96,7 @@ export function TimelineItem({ item, config = {}, typeLabel, status }) {
                             {item.label && (
                                 <span style={{ color: 'var(--bs-secondary-color)', fontWeight: 400 }}>{item.label}</span>
                             )}
-                            {!item.code && !item.label && <span style={{ color: '#adb5bd' }}>—</span>}
+                            {!item.code && !item.label && <span style={{ color: 'var(--bs-secondary-color)' }}>—</span>}
                         </div>
                     </div>
 
@@ -105,7 +106,7 @@ export function TimelineItem({ item, config = {}, typeLabel, status }) {
                                 {status.label}
                             </span>
                         )}
-                        <small style={{ color: '#adb5bd', fontSize: 11 }}>{formatDate(item.date)}</small>
+                        <small style={{ color: 'var(--bs-secondary-color)', fontSize: 11 }}>{formatDate(item.date)}</small>
                         <a href={item.url} className="btn btn-sm btn-outline-secondary" style={{ fontSize: 10, padding: '1px 6px' }}>
                             <i className="fas fa-external-link-alt" />
                         </a>
@@ -160,7 +161,7 @@ export default function DocumentTimeline({ endpoint, types, typeConfig, typeLabe
                                 padding: '3px 10px',
                                 fontSize: 12,
                                 cursor: 'pointer',
-                                background: active ? cfg.color : '#fff',
+                                background: active ? cfg.color : 'var(--bs-body-bg)',
                                 color:      active ? '#fff'    : cfg.color,
                                 transition: 'all .15s',
                             }}

@@ -43,7 +43,7 @@ function isInternalUrl(url) {
 }
 
 function link(url, label) {
-    return `<a href="${url}" target="_blank" rel="noopener" style="color:#3b82f6;text-decoration:underline">${label}</a>`;
+    return `<a href="${url}" target="_blank" rel="noopener" style="color:var(--bs-link-color);text-decoration:underline">${label}</a>`;
 }
 
 function renderMarkdown(text) {
@@ -74,8 +74,8 @@ function Message({ role, content, isLoading }) {
         maxWidth: '85%',
         padding: '8px 12px',
         borderRadius: isUser ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
-        background: isUser ? '#2563eb' : '#f3f4f6',
-        color: isUser ? '#ffffff' : '#111827',
+        background: isUser ? '#2563eb' : 'var(--bs-secondary-bg)',
+        color: isUser ? '#ffffff' : 'var(--bs-body-color)',
         fontSize: '13px',
         lineHeight: '1.5',
         alignSelf: isUser ? 'flex-end' : 'flex-start',
@@ -90,7 +90,7 @@ function Message({ role, content, isLoading }) {
                         {[0, 1, 2].map(i => (
                             <span key={i} style={{
                                 width: 6, height: 6, borderRadius: '50%',
-                                background: '#9ca3af',
+                                background: 'var(--bs-secondary-color)',
                                 display: 'inline-block',
                                 animation: `ai-bounce 1.2s ease-in-out ${i * 0.2}s infinite`,
                             }} />
@@ -232,7 +232,7 @@ function SuggestionPanel({ onSelect, locale, permissions }) {
     const btnBase = {
         padding: '5px 12px',
         borderRadius: 20,
-        border: '1px solid #d1d5db',
+        border: '1px solid var(--bs-border-color)',
         background: 'var(--bs-body-bg)',
         fontSize: 12,
         cursor: 'pointer',
@@ -250,9 +250,9 @@ function SuggestionPanel({ onSelect, locale, permissions }) {
                         onClick={() => setActiveCategory(activeCategory === c.id ? null : c.id)}
                         style={{
                             ...btnBase,
-                            background: activeCategory === c.id ? '#2563eb' : 'white',
-                            color:      activeCategory === c.id ? '#fff'     : '#374151',
-                            border:     activeCategory === c.id ? '1px solid #2563eb' : '1px solid #d1d5db',
+                            background: activeCategory === c.id ? '#2563eb' : 'var(--bs-body-bg)',
+                            color:      activeCategory === c.id ? '#fff'     : 'var(--bs-body-color)',
+                            border:     activeCategory === c.id ? '1px solid #2563eb' : '1px solid var(--bs-border-color)',
                             fontWeight: activeCategory === c.id ? 600 : 400,
                         }}
                     >{c.label}</button>
@@ -268,9 +268,9 @@ function SuggestionPanel({ onSelect, locale, permissions }) {
                             onClick={() => { setActiveCategory(null); onSelect(s); }}
                             style={{
                                 ...btnBase,
-                                color: '#2563eb',
-                                border: '1px solid #bfdbfe',
-                                background: '#eff6ff',
+                                color: 'var(--bs-primary-text-emphasis)',
+                                border: '1px solid var(--bs-primary-border-subtle)',
+                                background: 'var(--bs-primary-bg-subtle)',
                                 fontSize: 11,
                             }}
                         >{s}</button>
@@ -417,7 +417,7 @@ export default function ChatWidget({ locale = 'fr', permissions = [] }) {
                         display: 'flex',
                         flexDirection: 'column',
                         overflow: 'hidden',
-                        border: '1px solid #e5e7eb',
+                        border: '1px solid var(--bs-border-color)',
                     }}>
                         {/* Header */}
                         <div style={{
@@ -470,12 +470,12 @@ export default function ChatWidget({ locale = 'fr', permissions = [] }) {
                             {loading && <Message role="assistant" isLoading />}
                             {error && (
                                 <div style={{
-                                    background: '#fef2f2',
-                                    border: '1px solid #fca5a5',
+                                    background: 'var(--bs-danger-bg-subtle)',
+                                    border: '1px solid var(--bs-danger-border-subtle)',
                                     borderRadius: 8,
                                     padding: '8px 12px',
                                     fontSize: 12,
-                                    color: '#dc2626',
+                                    color: 'var(--bs-danger-text-emphasis)',
                                 }}>
                                     {error}
                                 </div>
@@ -491,7 +491,7 @@ export default function ChatWidget({ locale = 'fr', permissions = [] }) {
                         {/* Input */}
                         <div style={{
                             padding: '10px 12px',
-                            borderTop: '1px solid #e5e7eb',
+                            borderTop: '1px solid var(--bs-border-color)',
                             display: 'flex',
                             gap: 8,
                             alignItems: 'flex-end',
@@ -508,14 +508,15 @@ export default function ChatWidget({ locale = 'fr', permissions = [] }) {
                                 style={{
                                     flex: 1,
                                     resize: 'none',
-                                    border: '1px solid #d1d5db',
+                                    border: '1px solid var(--bs-border-color)',
                                     borderRadius: 8,
                                     padding: '7px 10px',
                                     fontSize: 13,
                                     fontFamily: 'inherit',
                                     lineHeight: 1.4,
                                     maxHeight: 80,
-                                    background: loading ? '#f9fafb' : '#fff',
+                                    background: loading ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                    color: 'var(--bs-body-color)',
                                 }}
                                 onInput={e => {
                                     e.target.style.height = 'auto';
@@ -530,8 +531,8 @@ export default function ChatWidget({ locale = 'fr', permissions = [] }) {
                                     width: 34, height: 34,
                                     borderRadius: '50%',
                                     border: 'none',
-                                    background: isListening ? '#dc2626' : '#f3f4f6',
-                                    color: isListening ? '#fff' : '#6b7280',
+                                    background: isListening ? '#dc2626' : 'var(--bs-secondary-bg)',
+                                    color: isListening ? '#fff' : 'var(--bs-secondary-color)',
                                     cursor: 'pointer',
                                     fontSize: 16,
                                     display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -547,8 +548,8 @@ export default function ChatWidget({ locale = 'fr', permissions = [] }) {
                                     width: 34, height: 34,
                                     borderRadius: '50%',
                                     border: 'none',
-                                    background: loading || !input.trim() ? '#e5e7eb' : '#2563eb',
-                                    color: loading || !input.trim() ? '#9ca3af' : '#fff',
+                                    background: loading || !input.trim() ? 'var(--bs-secondary-bg)' : '#2563eb',
+                                    color: loading || !input.trim() ? 'var(--bs-secondary-color)' : '#fff',
                                     cursor: loading || !input.trim() ? 'not-allowed' : 'pointer',
                                     fontSize: 16,
                                     display: 'flex', alignItems: 'center', justifyContent: 'center',

@@ -97,8 +97,7 @@ function ReturnDrawer({ open, line, deliveryId, nonConformities, endpoints, tran
                         {trans.add_return ?? 'Nouveau retour'}
                     </>
                 )}
-                headerClassName="border-bottom"
-                headerStyle={{ background: '#fff3cd' }}
+                headerClassName="border-bottom bg-warning-subtle"
                 footerClassName="px-3 py-2 border-top d-flex justify-content-end"
                 footerStyle={{ gap: 8, background: 'var(--bs-tertiary-bg)' }}
                 footer={(

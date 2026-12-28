@@ -59,20 +59,19 @@ export default function DonutChart({ data = [], centerLabel = '', size = 220, sh
                             key={i}
                             d={s.path}
                             fill={s.color}
-                            stroke="#fff"
                             strokeWidth="2"
                             transform={`translate(${ox}, ${oy})`}
-                            style={{ cursor: 'pointer', transition: 'transform 0.15s ease' }}
+                            style={{ stroke: 'var(--bs-body-bg)', cursor: 'pointer', transition: 'transform 0.15s ease' }}
                             onMouseEnter={() => setHovered(i)}
                             onMouseLeave={() => setHovered(null)}
                         />
                     );
                 })}
                 {/* Centre */}
-                <text x={cx} y={cy - 6} textAnchor="middle" fontSize={size * 0.09} fontWeight="700" fill="#343a40">
+                <text x={cx} y={cy - 6} textAnchor="middle" fontSize={size * 0.09} fontWeight="700" style={{ fill: 'var(--bs-body-color)' }}>
                     {(hov ? hov.value : total).toFixed(2)}
                 </text>
-                <text x={cx} y={cy + size * 0.055} textAnchor="middle" fontSize={size * 0.042} fill="#6c757d">
+                <text x={cx} y={cy + size * 0.055} textAnchor="middle" fontSize={size * 0.042} style={{ fill: 'var(--bs-secondary-color)' }}>
                     {hov ? hov.label : centerLabel}
                 </text>
             </svg>
@@ -96,7 +95,7 @@ export default function DonutChart({ data = [], centerLabel = '', size = 220, sh
                             <span style={{ fontSize: '0.78rem', flex: 1 }}>{s.label}</span>
                             <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>
                                 {s.value.toFixed(2)}{' '}
-                                <span style={{ color: '#aaa', fontWeight: 400 }}>
+                                <span style={{ color: 'var(--bs-secondary-color)', fontWeight: 400 }}>
                                     ({Math.round((s.value / total) * 100)}%)
                                 </span>
                             </span>

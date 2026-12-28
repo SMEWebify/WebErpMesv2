@@ -148,18 +148,18 @@ function PieChart({ data, trans }) {
                     const oy = isHov ? Math.sin(s.midAngle) * 6 : 0;
                     return (
                         <path key={i} d={s.path}
-                            fill={s.color} stroke="#fff" strokeWidth="2"
+                            fill={s.color} strokeWidth="2"
                             transform={`translate(${ox}, ${oy})`}
-                            style={{ cursor: 'pointer', transition: 'transform 0.15s ease' }}
+                            style={{ stroke: 'var(--bs-body-bg)', cursor: 'pointer', transition: 'transform 0.15s ease' }}
                             onMouseEnter={() => setHovered(i)}
                             onMouseLeave={() => setHovered(null)}
                         />
                     );
                 })}
-                <text x={cx} y={cy - 6} textAnchor="middle" fontSize="18" fontWeight="700" fill="#343a40">
+                <text x={cx} y={cy - 6} textAnchor="middle" fontSize="18" fontWeight="700" style={{ fill: 'var(--bs-body-color)' }}>
                     {hov ? hov.value : total}
                 </text>
-                <text x={cx} y={cy + 12} textAnchor="middle" fontSize="9" fill="#6c757d">
+                <text x={cx} y={cy + 12} textAnchor="middle" fontSize="9" style={{ fill: 'var(--bs-secondary-color)' }}>
                     {hov ? hov.label : (trans.orders ?? 'orders')}
                 </text>
             </svg>
@@ -173,7 +173,7 @@ function PieChart({ data, trans }) {
                         <span style={{ width: 10, height: 10, borderRadius: 2, background: s.color, flexShrink: 0 }} />
                         <span style={{ fontSize: '0.78rem', flex: 1 }}>{s.label}</span>
                         <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>
-                            {s.value} <span style={{ color: '#aaa', fontWeight: 400 }}>({Math.round(s.value / total * 100)}%)</span>
+                            {s.value} <span style={{ color: 'var(--bs-secondary-color)', fontWeight: 400 }}>({Math.round(s.value / total * 100)}%)</span>
                         </span>
                     </div>
                 ))}
@@ -236,15 +236,15 @@ function LineChart({ data, trans }) {
         return (
             <g pointerEvents="none">
                 <line x1={xPos(hovered)} y1={PAD.top} x2={xPos(hovered)} y2={PAD.top + plotH}
-                    stroke="#ccc" strokeWidth="1" strokeDasharray="4,2" />
+                    strokeWidth="1" strokeDasharray="4,2" style={{ stroke: 'var(--bs-border-color)' }} />
                 <rect x={tx} y={ty} width={tipW} height={tipH} rx="4"
-                    fill="white" stroke="#ddd" strokeWidth="1"
-                    style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,.12))' }} />
-                <text x={tx + 8} y={ty + 14} fontSize="10" fontWeight="700" fill="#333">{MONTHS[hovered]}</text>
+                    strokeWidth="1"
+                    style={{ fill: 'var(--bs-body-bg)', stroke: 'var(--bs-border-color)', filter: 'drop-shadow(0 1px 3px rgba(0,0,0,.12))' }} />
+                <text x={tx + 8} y={ty + 14} fontSize="10" fontWeight="700" style={{ fill: 'var(--bs-body-color)' }}>{MONTHS[hovered]}</text>
                 <circle cx={tx + 10} cy={ty + 28} r={4} fill={CHART_BLUE} />
-                <text x={tx + 18} y={ty + 32} fontSize="10" fill="#333">{shortAmount(cv)}</text>
+                <text x={tx + 18} y={ty + 32} fontSize="10" style={{ fill: 'var(--bs-body-color)' }}>{shortAmount(cv)}</text>
                 <circle cx={tx + 10} cy={ty + 42} r={4} fill={CHART_ORANGE} />
-                <text x={tx + 18} y={ty + 46} fontSize="10" fill="#333">{shortAmount(pv)}</text>
+                <text x={tx + 18} y={ty + 46} fontSize="10" style={{ fill: 'var(--bs-body-color)' }}>{shortAmount(pv)}</text>
             </g>
         );
     };
@@ -259,7 +259,7 @@ function LineChart({ data, trans }) {
                         <g key={i}>
                             <line x1={PAD.left} y1={y} x2={PAD.left + plotW} y2={y}
                                 stroke={i === 0 ? '#ccc' : '#efefef'} strokeWidth="1" />
-                            <text x={PAD.left - 6} y={y + 4} textAnchor="end" fontSize="10" fill="#999">
+                            <text x={PAD.left - 6} y={y + 4} textAnchor="end" fontSize="10" style={{ fill: 'var(--bs-secondary-color)' }}>
                                 {shortAmount(v)}
                             </text>
                         </g>
@@ -274,11 +274,11 @@ function LineChart({ data, trans }) {
                         onMouseLeave={() => setHovered(null)}
                         style={{ cursor: 'default' }}>
                         <rect x={xPos(i) - plotW / 24} y={PAD.top} width={plotW / 12} height={plotH + 24} fill="transparent" />
-                        <text x={xPos(i)} y={H - 6} textAnchor="middle" fontSize="10" fill="#666">
+                        <text x={xPos(i)} y={H - 6} textAnchor="middle" fontSize="10" style={{ fill: 'var(--bs-secondary-color)' }}>
                             {(m ?? '').substring(0, 3)}
                         </text>
-                        <circle cx={xPos(i)} cy={yPos(current[i])}  r={hovered === i ? 5 : 3} fill={CHART_BLUE}   stroke="#fff" strokeWidth="1.5" style={{ transition: 'r 0.1s' }} />
-                        <circle cx={xPos(i)} cy={yPos(previous[i])} r={hovered === i ? 5 : 3} fill={CHART_ORANGE} stroke="#fff" strokeWidth="1.5" style={{ transition: 'r 0.1s' }} />
+                        <circle cx={xPos(i)} cy={yPos(current[i])}  r={hovered === i ? 5 : 3} fill={CHART_BLUE} strokeWidth="1.5" style={{ stroke: 'var(--bs-body-bg)', transition: 'r 0.1s' }} />
+                        <circle cx={xPos(i)} cy={yPos(previous[i])} r={hovered === i ? 5 : 3} fill={CHART_ORANGE} strokeWidth="1.5" style={{ stroke: 'var(--bs-body-bg)', transition: 'r 0.1s' }} />
                     </g>
                 ))}
                 {renderTooltip()}

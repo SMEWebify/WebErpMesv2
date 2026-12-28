@@ -156,7 +156,7 @@ function StackedBar({ label, internal, external, trans }) {
                 )}
                 {internalPct === 0 && externalPct === 0 && (
                     <div style={{ width: '100%', background: 'var(--bs-border-color)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <small style={{ color: '#999', fontSize: '0.7rem' }}>—</small>
+                        <small style={{ color: 'var(--bs-secondary-color)', fontSize: '0.7rem' }}>—</small>
                     </div>
                 )}
             </div>
@@ -245,12 +245,12 @@ function RadarChart({ derogation, nonConformity, action, trans }) {
                             const [x, y] = [cx + R * r * Math.cos(angleFor(i)), cy + R * r * Math.sin(angleFor(i))];
                             return `${x},${y}`;
                         }).join(' ')}
-                        fill="none" stroke="#ddd" strokeWidth="1" />
+                        fill="none" strokeWidth="1" style={{ stroke: 'var(--bs-border-color)' }} />
                 ))}
                 {/* Spokes */}
                 {Array.from({ length: N }, (_, i) => {
                     const [x, y] = [cx + R * Math.cos(angleFor(i)), cy + R * Math.sin(angleFor(i))];
-                    return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="#ddd" strokeWidth="1" />;
+                    return <line key={i} x1={cx} y1={cy} x2={x} y2={y} strokeWidth="1" style={{ stroke: 'var(--bs-border-color)' }} />;
                 })}
                 {/* Datasets */}
                 {datasets.map((ds, di) => (
@@ -266,7 +266,7 @@ function RadarChart({ derogation, nonConformity, action, trans }) {
                     return (
                         <text key={i} x={lx} y={ly}
                             textAnchor="middle" dominantBaseline="middle"
-                            fontSize="9" fill="#555">
+                            fontSize="9" style={{ fill: 'var(--bs-body-color)' }}>
                             {label}
                         </text>
                     );

@@ -12,9 +12,9 @@ export default function ValuesDonutChart({ data, colors, labels, totalLabel }) {
         return (
             <div style={{ textAlign: 'center' }}>
                 <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-                    <circle cx={cx} cy={cy} r={outerR} fill="#eee" />
-                    <circle cx={cx} cy={cy} r={innerR} fill="white" />
-                    <text x={cx} y={cy + 5} textAnchor="middle" fill="#bbb" fontSize="13">—</text>
+                    <circle cx={cx} cy={cy} r={outerR} style={{ fill: 'var(--bs-secondary-bg)' }} />
+                    <circle cx={cx} cy={cy} r={innerR} style={{ fill: 'var(--bs-body-bg)' }} />
+                    <text x={cx} y={cy + 5} textAnchor="middle" style={{ fill: 'var(--bs-secondary-color)' }} fontSize="13">—</text>
                 </svg>
             </div>
         );
@@ -47,13 +47,13 @@ export default function ValuesDonutChart({ data, colors, labels, totalLabel }) {
         <div style={{ textAlign: 'center' }}>
             <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
                 {slices.map((s, i) => (
-                    <path key={i} d={s.d} fill={s.color} stroke="white" strokeWidth="2">
+                    <path key={i} d={s.d} fill={s.color} style={{ stroke: 'var(--bs-body-bg)' }} strokeWidth="2">
                         <title>{s.label}: {s.val}</title>
                     </path>
                 ))}
-                <circle cx={cx} cy={cy} r={innerR} fill="white" />
-                <text x={cx} y={cy - 6} textAnchor="middle" fill="#444" fontSize="20" fontWeight="700">{total}</text>
-                <text x={cx} y={cy + 12} textAnchor="middle" fill="#999" fontSize="11">{totalLabel ?? 'total'}</text>
+                <circle cx={cx} cy={cy} r={innerR} style={{ fill: 'var(--bs-body-bg)' }} />
+                <text x={cx} y={cy - 6} textAnchor="middle" style={{ fill: 'var(--bs-body-color)' }} fontSize="20" fontWeight="700">{total}</text>
+                <text x={cx} y={cy + 12} textAnchor="middle" style={{ fill: 'var(--bs-secondary-color)' }} fontSize="11">{totalLabel ?? 'total'}</text>
             </svg>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '6px', marginTop: '6px' }}>
                 {slices.map((s, i) => (

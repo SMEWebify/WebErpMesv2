@@ -13,7 +13,6 @@ const TYPE_CONFIG = {
     quote: {
         get label() { return L.type_quote ?? 'Devis'; },
         color:   '#007bff',
-        bg:      '#e8f0fe',
         icon:    'fas fa-file-alt',
         statuses: {
             1: { get label() { return L.draft ?? 'Brouillon'; },   badge: 'text-bg-secondary' },
@@ -27,7 +26,6 @@ const TYPE_CONFIG = {
     order: {
         get label() { return L.order ?? 'Commande'; },
         color:   '#fd7e14',
-        bg:      '#fff3e0',
         icon:    'fas fa-shopping-cart',
         statuses: {
             1: { get label() { return L.new_f ?? 'Nouvelle'; },  badge: 'text-bg-info' },
@@ -39,7 +37,6 @@ const TYPE_CONFIG = {
     purchase: {
         get label() { return L.type_purchase ?? 'Achat'; },
         color:   '#6f42c1',
-        bg:      '#f3eeff',
         icon:    'fas fa-cart-arrow-down',
         statuses: {
             1: { get label() { return L.draft ?? 'Brouillon'; }, badge: 'text-bg-secondary' },

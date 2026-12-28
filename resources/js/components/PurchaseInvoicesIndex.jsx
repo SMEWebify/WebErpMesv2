@@ -134,18 +134,18 @@ function PieChart({ data, trans }) {
                     const oy = isHov ? Math.sin(s.midAngle) * 6 : 0;
                     return (
                         <path key={i} d={s.path}
-                            fill={s.color} stroke="#fff" strokeWidth="2"
+                            fill={s.color} strokeWidth="2"
                             transform={`translate(${ox}, ${oy})`}
-                            style={{ cursor: 'pointer', transition: 'transform 0.15s ease' }}
+                            style={{ stroke: 'var(--bs-body-bg)', cursor: 'pointer', transition: 'transform 0.15s ease' }}
                             onMouseEnter={() => setHovered(i)}
                             onMouseLeave={() => setHovered(null)}
                         />
                     );
                 })}
-                <text x={cx} y={cy - 6} textAnchor="middle" fontSize="18" fontWeight="700" fill="#343a40">
+                <text x={cx} y={cy - 6} textAnchor="middle" fontSize="18" fontWeight="700" style={{ fill: 'var(--bs-body-color)' }}>
                     {hov ? hov.value : total}
                 </text>
-                <text x={cx} y={cy + 12} textAnchor="middle" fontSize="9" fill="#6c757d">
+                <text x={cx} y={cy + 12} textAnchor="middle" fontSize="9" style={{ fill: 'var(--bs-secondary-color)' }}>
                     {hov ? hov.label : (trans.invoices ?? 'factures')}
                 </text>
             </svg>
@@ -159,7 +159,7 @@ function PieChart({ data, trans }) {
                         <span style={{ width: 10, height: 10, borderRadius: 2, background: s.color, flexShrink: 0 }} />
                         <span style={{ fontSize: '0.78rem', flex: 1 }}>{s.label}</span>
                         <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>
-                            {s.value} <span style={{ color: '#aaa', fontWeight: 400 }}>({Math.round(s.value / total * 100)}%)</span>
+                            {s.value} <span style={{ color: 'var(--bs-secondary-color)', fontWeight: 400 }}>({Math.round(s.value / total * 100)}%)</span>
                         </span>
                     </div>
                 ))}
@@ -213,8 +213,8 @@ function BarChart({ data, trans, currency, locale }) {
                     return (
                         <g key={i}>
                             <line x1={PAD.left} y1={y} x2={PAD.left + plotW} y2={y}
-                                stroke="#dee2e6" strokeWidth="1" strokeDasharray={i === 0 ? '0' : '4,2'} />
-                            <text x={PAD.left - 4} y={y + 4} textAnchor="end" fontSize="9" fill="#6c757d">
+                                strokeWidth="1" strokeDasharray={i === 0 ? '0' : '4,2'} style={{ stroke: 'var(--bs-border-color)' }} />
+                            <text x={PAD.left - 4} y={y + 4} textAnchor="end" fontSize="9" style={{ fill: 'var(--bs-secondary-color)' }}>
                                 {shortAmount(v)}
                             </text>
                         </g>
@@ -236,11 +236,11 @@ function BarChart({ data, trans, currency, locale }) {
                                 rx="2"
                                 style={{ transition: 'fill 0.1s' }} />
                             {isHov && v > 0 && (
-                                <text x={x + barWd / 2} y={y - 4} textAnchor="middle" fontSize="8" fill="#343a40" fontWeight="600">
+                                <text x={x + barWd / 2} y={y - 4} textAnchor="middle" fontSize="8" fontWeight="600" style={{ fill: 'var(--bs-body-color)' }}>
                                     {shortAmount(v)}
                                 </text>
                             )}
-                            <text x={x + barWd / 2} y={PAD.top + plotH + 13} textAnchor="middle" fontSize="8" fill="#6c757d">
+                            <text x={x + barWd / 2} y={PAD.top + plotH + 13} textAnchor="middle" fontSize="8" style={{ fill: 'var(--bs-secondary-color)' }}>
                                 {MONTHS[i] ?? ''}
                             </text>
                         </g>
