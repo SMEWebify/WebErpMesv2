@@ -6,7 +6,7 @@ order: 30
 duration: 20
 icon: fas fa-calculator
 can: accounting-menu
-updated: 2026-10-26
+updated: 2026-12-28
 ---
 
 **Objectif** : paramétrer la comptabilité une fois pour toutes, avec votre expert-comptable,
@@ -40,6 +40,19 @@ Export FEC
 Le menu **Comptabilité** ouvre une page à onglets : Conditions de paiement, Méthode de
 paiement, TVA, Allocation comptable, Mode de livraison, Immobilisations, Régimes / Natures,
 et sous **Plus** : les deux matrices de TVA et les Périodes.
+
+**Trois écrans, trois rôles** — ils se complètent, aucun ne remplace l'autre :
+
+| Écran | Ce qu'il dit | Obligatoire ? |
+|---|---|---|
+| **TVA** (section 1) | le **taux** de la ligne et sa catégorie (Factur-X) | oui |
+| **Allocation comptable** (section 2) | pour un **taux** : le compte de produit (ou de charge) et le compte de TVA | oui, une par type et par code TVA |
+| **Régimes / Natures** et **Matrices** (section 4) | pour un **client × article** : d'autres comptes que ceux de l'allocation | non (avancé) |
+
+Le code TVA choisi sur la ligne donne le taux. L'allocation de ce code donne les comptes.
+Si le client a un régime, l'article une nature et que la matrice a une règle pour ce
+couple, les comptes de la règle **remplacent** ceux de l'allocation (compte par compte : un
+compte laissé vide dans la règle reprend celui de l'allocation).
 
 **Ce que l'ERP passe en écritures :**
 
@@ -110,8 +123,12 @@ Les types Acompte, Taxe et Autre ne sont pas utilisés.
   les écritures.
 
 > ⚠️ Il faut **une affectation par type et par code TVA**, y compris pour chaque code à 0 %
-> et pour le type « Achat (stock) ». Une ligne sans affectation correspondante est
-> enregistrée **sans écriture, et sans message** : elle manquera au FEC.
+> (intracommunautaire, export, autoliquidation, franchise…) et pour le type « Achat (stock) ».
+> Une ligne sans affectation correspondante est enregistrée **sans écriture, et sans
+> message** : elle manquera au FEC, **même si une matrice de TVA est remplie**.
+>
+> 💡 Après avoir créé un code TVA, créez aussitôt ses affectations Vente, Achats et
+> Achat (stock).
 
 ---
 
@@ -169,9 +186,16 @@ déductible, et repère pour l'autoliquidation.
 > la ligne retombe sur l'affectation comptable (section 2) : une matrice incomplète ne
 > bloque rien.
 >
+> ⚠️ La matrice **complète** l'affectation, elle ne la remplace pas : la ligne doit quand
+> même avoir une affectation pour son code TVA, sinon aucune écriture n'est passée.
+>
 > ⚠️ La matrice ne fournit que les **comptes** : le taux de TVA reste celui du code TVA
-> choisi sur la ligne. En vente, elle ne s'applique pour l'instant qu'aux lignes de
-> facture qui portent un article.
+> choisi sur la ligne (le code TVA de la règle n'est pas encore proposé sur les lignes).
+> En vente, elle ne s'applique pour l'instant qu'aux lignes de facture qui portent un
+> article.
+>
+> 💡 Tous vos clients sont en France et un seul compte de vente vous suffit ? Laissez cet
+> écran vide : les affectations suffisent.
 
 ---
 
@@ -219,7 +243,8 @@ Cochez ensuite les écritures, puis **CSV**, **XLS** ou **PDF**.
 
 **Une facture n'apparaît pas dans l'export FEC.**
 Il manque une affectation comptable de type Vente pour le code TVA de ses lignes
-(section 2). Créez-la : les lignes facturées ensuite auront leur écriture.
+(section 2), souvent un code à 0 % (intracommunautaire, export). Créez-la : les lignes
+facturées ensuite auront leur écriture. Remplir la matrice de TVA ne suffit pas.
 
 **Une facture fournisseur n'apparaît pas.**
 Ses lignes ne sont liées à aucune commande client : il faut une affectation de type

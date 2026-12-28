@@ -7,6 +7,7 @@ use Illuminate\Database\Seeder;
 use App\Models\Accounting\VatRegime;
 use App\Models\Accounting\VatNature;
 use App\Models\Accounting\AccountingVat;
+use App\Models\Accounting\AccountingAllocation;
 use App\Models\Accounting\AccountingVatSalesRule;
 use App\Models\Accounting\AccountingVatPurchaseRule;
 
@@ -14,12 +15,15 @@ use App\Models\Accounting\AccountingVatPurchaseRule;
  * Matrice de TVA de départ pour une PME industrielle française.
  *
  * Crée les codes de TVA à 0 % qui portent une catégorie EN 16931 (intracom,
- * export, autoliquidation, franchise art. 275), puis une règle par couple
- * régime × nature, ventes et achats.
+ * export, autoliquidation, franchise art. 275) et les affectations comptables
+ * qui leur manquent (sans affectation, une ligne ne produit aucune écriture,
+ * même avec une règle de matrice), puis une règle par couple régime × nature,
+ * ventes et achats.
  *
  * Sans danger sur une base en production : ne fait qu'AJOUTER ce qui manque
- * (recherche par code de TVA, par couple régime × nature), ne modifie ni ne
- * supprime jamais une valeur existante. Relançable.
+ * (recherche par code de TVA, par type × code de TVA pour les affectations, par
+ * couple régime × nature), ne modifie ni ne supprime jamais une valeur
+ * existante. Relançable.
  *
  * Les comptes sont ceux du plan comptable général : un point de départ à faire
  * valider par l'expert-comptable de chaque société déployée.
@@ -66,6 +70,7 @@ class VatMatrixSeeder extends Seeder
         $natures = VatNature::pluck('id', 'code');
         $vats    = $this->vatCodes();
 
+        $this->seedAllocations($vats);
         $this->seedSales($regimes, $natures, $vats);
         $this->seedPurchases($regimes, $natures, $vats);
     }
@@ -107,6 +112,49 @@ class VatMatrixSeeder extends Seeder
         }
 
         return $codes;
+    }
+
+    /**
+     * Affectations Vente (1), Achats (2) et Achat (stock) (5) des codes de la
+     * matrice. Une affectation existante n'est jamais touchée ; celle d'Achat
+     * (stock) qui manque reprend les comptes de l'affectation Achats du code.
+     *
+     * @param array<string, AccountingVat> $vats
+     */
+    private function seedAllocations(array $vats): void
+    {
+        foreach ($vats as $vat) {
+            $existing = AccountingAllocation::where('accounting_vats_id', $vat->id)
+                ->get()
+                ->keyBy('type_imputation');
+
+            $purchase = $existing->get(2);
+
+            $defaults = [
+                1 => ['key' => 'sale_for',           'prefix' => '7070', 'code_account' => AllocationSeeder::SALES_ACCOUNT,
+                      'vat_account' => (float) $vat->rate > 0 ? '445710' : '445700'],
+                2 => ['key' => 'purchase_for',       'prefix' => '6070', 'code_account' => AllocationSeeder::PURCHASE_ACCOUNT,
+                      'vat_account' => AllocationSeeder::PURCHASE_VAT_ACCOUNT],
+                5 => ['key' => 'purchase_stock_for', 'prefix' => '6010',
+                      'code_account' => $purchase?->code_account ?? AllocationSeeder::PURCHASE_ACCOUNT,
+                      'vat_account'  => $purchase?->vat_account ?? AllocationSeeder::PURCHASE_VAT_ACCOUNT],
+            ];
+
+            foreach ($defaults as $type => $default) {
+                if ($existing->has($type)) {
+                    continue;
+                }
+
+                AccountingAllocation::create([
+                    'account'            => $default['prefix'] . '-' . $vat->code,
+                    'label'              => SeedLocale::text('allocations.' . $default['key'], ['vat' => $vat->label ?: $vat->code]),
+                    'accounting_vats_id' => $vat->id,
+                    'vat_account'        => $default['vat_account'],
+                    'code_account'       => $default['code_account'],
+                    'type_imputation'    => $type,
+                ]);
+            }
+        }
     }
 
     /** @return array{0: string, 1: ?string} libellé, mention légale */

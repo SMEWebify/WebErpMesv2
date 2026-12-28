@@ -116,6 +116,13 @@ return [
         'purchase_10' => 'Intermediate-rate purchase (10%)',
         'sale_20'     => 'Standard-rate sale (20%)',
         'purchase_20' => 'Standard-rate purchase (20%)',
+        'purchase_stock_0'  => 'VAT-exempt purchase (stock)',
+        'purchase_stock_5'  => 'Reduced-rate purchase (stock) (5%)',
+        'purchase_stock_10' => 'Intermediate-rate purchase (stock) (10%)',
+        'purchase_stock_20' => 'Standard-rate purchase (stock) (20%)',
+        'sale_for'           => 'Sale — :vat',
+        'purchase_for'       => 'Purchase — :vat',
+        'purchase_stock_for' => 'Purchase (stock) — :vat',
     ],
 
     'vat_regimes' => [

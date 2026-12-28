@@ -6,7 +6,7 @@ order: 30
 duration: 20
 icon: fas fa-calculator
 can: accounting-menu
-updated: 2026-10-26
+updated: 2026-12-28
 ---
 
 **Goal**: set up accounting once and for all, with your accountant, so that every invoice,
@@ -42,6 +42,19 @@ FEC export
 The **Accounting** menu opens a tabbed page: Payment terms, Payment method, VAT, Accounting
 allocation, Delivery method, Fixed assets, Regimes / Natures, and under **More**: the two
 VAT matrices and Periods.
+
+**Three screens, three roles** — they work together, none replaces another:
+
+| Screen | What it says | Required? |
+|---|---|---|
+| **VAT** (section 1) | the line's **rate** and its category (Factur-X) | yes |
+| **Accounting allocation** (section 2) | for a **rate**: the revenue (or expense) account and the VAT account | yes, one per type and per VAT code |
+| **Regimes / Natures** and **Matrices** (section 4) | for a **customer × item**: other accounts than the allocation's | no (advanced) |
+
+The VAT code chosen on the line gives the rate. That code's allocation gives the accounts.
+If the customer has a regime, the item a nature and the matrix a rule for that pair, the
+rule's accounts **replace** the allocation's (account by account: an account left empty in
+the rule keeps the allocation's).
 
 **What the ERP posts:**
 
@@ -109,9 +122,13 @@ The Deposit, Tax and Other types are not used.
 - **VAT account code**: the VAT account (445710, 445660…).
 - **Account number**: just an identifier of the allocation, not used in entries.
 
-> ⚠️ You need **one allocation per type and per VAT code**, including each 0 % code and the
-> "Purchase (stock)" type. A line without a matching allocation is saved **without an
-> entry, and without any message**: it will be missing from the FEC.
+> ⚠️ You need **one allocation per type and per VAT code**, including each 0 % code
+> (intra-EU, export, reverse charge, franchise…) and the "Purchase (stock)" type. A line
+> without a matching allocation is saved **without an entry, and without any message**: it
+> will be missing from the FEC, **even if a VAT matrix is filled in**.
+>
+> 💡 Right after creating a VAT code, create its Sale, Purchases and Purchase (stock)
+> allocations.
 
 ---
 
@@ -169,9 +186,15 @@ marker for reverse charge.
 > line falls back on the accounting allocation (section 2): an incomplete matrix blocks
 > nothing.
 >
+> ⚠️ The matrix **adds to** the allocation, it does not replace it: the line still needs an
+> allocation for its VAT code, otherwise no entry is posted.
+>
 > ⚠️ The matrix only provides **accounts**: the VAT rate remains the one of the VAT code
-> chosen on the line. For sales, it currently only applies to invoice lines that carry an
-> item.
+> chosen on the line (the rule's VAT code is not suggested on lines yet). For sales, it
+> currently only applies to invoice lines that carry an item.
+>
+> 💡 All your customers are in France and one sales account is enough? Leave this screen
+> empty: allocations are enough.
 
 ---
 
@@ -215,8 +238,9 @@ Then tick the entries, and **CSV**, **XLS** or **PDF**.
 ## Frequently asked questions {#questions-frequentes}
 
 **An invoice is missing from the FEC export.**
-There is no Sale allocation for the VAT code of its lines (section 2). Create it: lines
-invoiced afterwards will get their entry.
+There is no Sale allocation for the VAT code of its lines (section 2), often a 0 % code
+(intra-EU, export). Create it: lines invoiced afterwards will get their entry. Filling in
+the VAT matrix is not enough.
 
 **A supplier invoice is missing.**
 Its lines are not linked to a customer order: a "Purchase (stock)" allocation is needed for

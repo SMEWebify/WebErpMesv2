@@ -116,6 +116,13 @@ return [
         'purchase_10' => 'Achat à taux intermédiaire (10 %)',
         'sale_20'     => 'Vente à taux normal (20 %)',
         'purchase_20' => 'Achat à taux normal (20 %)',
+        'purchase_stock_0'  => 'Achat (stock) exonéré de TVA',
+        'purchase_stock_5'  => 'Achat (stock) à taux réduit (5 %)',
+        'purchase_stock_10' => 'Achat (stock) à taux intermédiaire (10 %)',
+        'purchase_stock_20' => 'Achat (stock) à taux normal (20 %)',
+        'sale_for'           => 'Vente — :vat',
+        'purchase_for'       => 'Achat — :vat',
+        'purchase_stock_for' => 'Achat (stock) — :vat',
     ],
 
     'vat_regimes' => [
