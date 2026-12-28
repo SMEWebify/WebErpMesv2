@@ -8,15 +8,15 @@
    ----------------------------- */
    :root,
    [data-bs-theme=light] {
+     /* indigo, pink, orange, teal : palette AdminLTE 4 (adminlte-colors.css),
+        qui définit la couleur et sa variable -rgb ensemble. Les redéfinir ici
+        sans -rgb donnait deux tons (btn-teal clair, text-bg-teal foncé) et un
+        texte blanc illisible sur les boutons teal / orange. */
      --bs-blue: #0366d6;
-     --bs-indigo: #5b21b6;
      --bs-purple: #7c3aed;
-     --bs-pink: #ff7cc8;
      --bs-red: #c0392b;
-     --bs-orange: #f97316;
      --bs-yellow: #f59e0b;
      --bs-green: #218c74;
-     --bs-teal: #14b8a6;
      --bs-cyan: #06b6d4;
      --bs-black: #000;
      --bs-white: #fff;
@@ -83,10 +83,13 @@
      --bs-body-font-weight: 400;
      --bs-body-line-height: 1.6;
      --bs-body-color: #0f172a;
+     --bs-body-color-rgb: 15, 23, 42;
      --bs-body-bg: #ffffff;
-   
+
      --bs-link-color: #0366d6;
+     --bs-link-color-rgb: 3, 102, 214;
      --bs-link-hover-color: #024a9e;
+     --bs-link-hover-color-rgb: 2, 74, 158;
    
      --bs-border-width: 1px;
      --bs-border-style: solid;
@@ -165,7 +168,16 @@
      --bs-danger-border-subtle: #73211c;
    
      --bs-link-color: #93c5fd;
+     --bs-link-color-rgb: 147, 197, 253;
      --bs-link-hover-color: #bfdbfe;
+     --bs-link-hover-color-rgb: 191, 219, 254;
+
+     /* Le bloc clair (:root) s'applique aussi en sombre : couleurs de
+        validation éclaircies, reprises des *-text-emphasis ci-dessus. */
+     --bs-form-valid-color: #6ee7b7;
+     --bs-form-valid-border-color: #6ee7b7;
+     --bs-form-invalid-color: #fca5a5;
+     --bs-form-invalid-border-color: #fca5a5;
    
      --bs-border-color: #475569;
      --bs-border-color-translucent: rgba(255, 255, 255, 0.15);
