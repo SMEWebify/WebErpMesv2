@@ -268,11 +268,13 @@ class MethodsRessources extends Model
      */
     public function remainingCapacity(Carbon $date): float
     {
-        $usedCapacity = $this->tasks()
+        $tasks = $this->tasks()
             ->wherePivot('role', $this->role())
             ->whereDate('start_date', $date->toDateString())
-            ->get()
-            ->sum(fn (Task $task) => $task->TotalTime());
+            ->get();
+        // Opérations de sous-ensemble : quantités préchargées pour toute la liste.
+        Task::preloadLineQuantities($tasks);
+        $usedCapacity = $tasks->sum(fn (Task $task) => $task->TotalTime());
 
         return max(0, $this->dailyCapacity($date) - $usedCapacity);
     }

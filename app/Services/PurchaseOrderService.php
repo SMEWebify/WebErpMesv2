@@ -12,6 +12,7 @@ use App\Models\Companies\CompaniesContacts;
 use App\Models\Companies\CompaniesAddresses;
 use App\Models\Purchases\PurchaseQuotationLines;
 use App\Services\Workflow\ResaleSupplyTask;
+use App\Services\Purchases\PurchaseTaskGrouping;
 
 class PurchaseOrderService
 {
@@ -85,9 +86,11 @@ class PurchaseOrderService
      * @param float $discount The discount applied to the line.
      * @return \App\Models\Purchases\PurchaseLines The created purchase order line.
      */
-    public function createPurchaseOrderLine($purchaseOrder, $task, $accountingVat, $ordre , $purchasePrice = null, $discount = 0)
+    public function createPurchaseOrderLine($purchaseOrder, $task, $accountingVat, $ordre , $purchasePrice = null, $discount = 0, ?int $qty = null)
     {
         $finalPrice = (!empty($purchasePrice)) ? $purchasePrice : $task->unit_cost;
+        // Ligne regroupée : quantité du groupe (fractions additionnées, arrondies une fois)
+        $qty ??= $task->purchaseQty();
         // Référence du fabricant donnée par un configurateur externe (achat-revente)
         $supplier = ResaleSupplyTask::supplierReference($task);
         return PurchaseLines::create([
@@ -100,11 +103,11 @@ class PurchaseOrderService
             'label' => $task->label,
             'supplier_ref' => $supplier['reference'] ?? null,
             'supplier_label' => $supplier['label'] ?? null,
-            'qty' => $task->purchaseQty(),
+            'qty' => $qty,
             'selling_price' => $finalPrice,
             'discount' => $discount,
             'unit_price_after_discount' => $finalPrice,
-            'total_selling_price' => $finalPrice * $task->purchaseQty(),
+            'total_selling_price' => $finalPrice * $qty,
             //'receipt_qty' =>, defaut to 0
             //'invoiced_qty' =>, defaut to 0
             'methods_units_id' => $task->methods_units_id,
@@ -222,14 +225,22 @@ class PurchaseOrderService
     {
         $accountingVat = $this->getAccountingVat();
         $ordre = 10;
+        $grouping = app(PurchaseTaskGrouping::class);
         foreach ($quotationLines as $quotationLine) {
             $price = $prices[$quotationLine->id] ?? null;
             $task = $quotationLine->tasks_id ? Task::find($quotationLine->tasks_id) : null;
 
             if ($task) {
-                $this->createPurchaseOrderLine($purchaseOrder->id, $task, $accountingVat->id, $ordre, $price);
-                $this->updateTaskStatus($task->id, $statusUpdateId);
-                $this->updateQuotationLine($quotationLine->id, $task->purchaseQty());
+                // Ligne regroupée : la quantité du groupe, recalculée sur ses opérations
+                $taskIds = $grouping->taskIds($quotationLine);
+                $qty = count($taskIds) > 1
+                    ? $grouping->qtyFor(Task::whereIn('id', $taskIds)->get())
+                    : $task->purchaseQty();
+
+                $purchaseLine = $this->createPurchaseOrderLine($purchaseOrder->id, $task, $accountingVat->id, $ordre, $price, 0, $qty);
+                $grouping->copy($quotationLine, $purchaseLine);
+                Task::whereIn('id', $taskIds)->update(['status_id' => $statusUpdateId]);
+                $this->updateQuotationLine($quotationLine->id, $qty);
             } else {
                 $this->createPurchaseOrderLineFromQuotationLine($purchaseOrder->id, $quotationLine, $accountingVat->id, $ordre, $price);
                 $this->updateQuotationLine($quotationLine->id, $quotationLine->qty_to_order);
@@ -250,11 +261,17 @@ class PurchaseOrderService
     public function processPurchaseRequestLines($purchaseRequestLine, $purchaseOrder, $statusUpdateId)
     {
         $accountingVat = $this->getAccountingVat();
+        $grouping = app(PurchaseTaskGrouping::class);
         $ordre = 10;
-        foreach ($purchaseRequestLine as $key => $line) {
-            $task = Task::find($key);
-            $this->createPurchaseOrderLine($purchaseOrder->id, $task, $accountingVat->id, $ordre);
-            $this->updateTaskStatus($task->id, $statusUpdateId);
+
+        // Fractions d'un même article sur une seule ligne (PurchaseTaskGrouping)
+        $tasks = collect(array_keys($purchaseRequestLine))->map(fn ($id) => Task::find($id))->filter();
+        foreach ($grouping->group($tasks) as $group) {
+            $line = $this->createPurchaseOrderLine($purchaseOrder->id, $group['tasks'][0], $accountingVat->id, $ordre, null, 0, $group['qty']);
+            $grouping->attach($line, $group);
+            foreach ($group['tasks'] as $task) {
+                $this->updateTaskStatus($task->id, $statusUpdateId);
+            }
             $ordre += 10;
         }
     }

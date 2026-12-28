@@ -224,11 +224,27 @@ class Orders extends Model
     
     public function getPurchaseLinesCountAttribute()
     {
-        return $this->OrderLines->sum(function ($orderLine) {
-            return $orderLine->Task->sum(function ($task) {
+        $taskIds = [];
+        $count = $this->OrderLines->sum(function ($orderLine) use (&$taskIds) {
+            return $orderLine->Task->sum(function ($task) use (&$taskIds) {
+                $taskIds[] = $task->id;
+
                 return $task->purchaseLines->count();
             });
         });
+
+        // Lignes regroupées (PurchaseTaskGrouping) portées par l'opération d'une autre commande
+        if ($taskIds !== []) {
+            $count += \Illuminate\Support\Facades\DB::table('purchase_line_tasks')
+                ->join('purchase_lines', 'purchase_lines.id', '=', 'purchase_line_tasks.purchase_line_id')
+                ->whereNull('purchase_lines.deleted_at')
+                ->whereIn('purchase_line_tasks.task_id', $taskIds)
+                ->whereNotIn('purchase_lines.tasks_id', $taskIds)
+                ->distinct()
+                ->count('purchase_lines.id');
+        }
+
+        return $count;
     }
 
     // Relationship with the files associated with the order

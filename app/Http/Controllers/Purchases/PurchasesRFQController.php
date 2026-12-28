@@ -22,6 +22,7 @@ use App\Services\Planning\SubAssemblyTree;
 use App\Services\Purchases\PurchaseAffairLink;
 use App\Services\Purchases\PurchaseOfferRevisions;
 use App\Services\Purchases\PurchaseQuotationRetention;
+use App\Services\Purchases\PurchaseTaskGrouping;
 use App\Models\Companies\CompaniesAddresses;
 use App\Models\Companies\CompaniesContacts;
 use App\Models\Purchases\Purchases;
@@ -192,6 +193,10 @@ class PurchasesRFQController extends Controller
                 'Component:id,label',
             ])
             ->get();
+
+        // Quantité requise des opérations de sous-ensemble : une requête par niveau
+        // pour toute la liste, au lieu de remonter la chaîne tâche par tâche.
+        Task::preloadLineQuantities($tasks);
 
         // Résolution SA → ligne racine (quote ou order selon la source), en
         // une seule requête CTE via rootMapFor.
@@ -838,6 +843,8 @@ class PurchasesRFQController extends Controller
                 $newLine->purchases_quotation_id = $newQuotation->id;
                 $newLine->retained_at = null;
                 $newLine->save();
+                // Ligne regroupée (fractions d'un même article) : le groupe suit la copie.
+                app(PurchaseTaskGrouping::class)->copy($line, $newLine);
             }
 
             return $newQuotation;

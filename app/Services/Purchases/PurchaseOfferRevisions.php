@@ -90,6 +90,7 @@ class PurchaseOfferRevisions
                 $copy = $line->replicate(['qty_accepted', 'canceled_qty', 'retained_at']);
                 $copy->purchases_quotation_id = $revision->id;
                 $copy->save();
+                app(PurchaseTaskGrouping::class)->copy($line, $copy);
             }
 
             $source->forceFill(['superseded_at' => now()])->save();

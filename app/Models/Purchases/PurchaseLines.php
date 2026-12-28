@@ -102,6 +102,12 @@ class PurchaseLines extends Model
         return $this->belongsTo(Task::class, 'tasks_id');
     }
 
+    /** Opérations d'une ligne regroupée (vide pour une ligne ordinaire). */
+    public function groupedTasks()
+    {
+        return $this->hasMany(PurchaseLineTask::class, 'purchase_line_id');
+    }
+
     public function product()
     {
         return $this->belongsTo(Products::class, 'product_id');

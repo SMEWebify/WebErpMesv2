@@ -51,11 +51,22 @@ class PurchaseCustomerDelivery
     /** @return list<int> */
     private function orderIds(Purchases $purchase): array
     {
-        $tasks = DB::table('purchase_lines')
-            ->join('tasks', 'tasks.id', '=', 'purchase_lines.tasks_id')
-            ->where('purchase_lines.purchases_id', $purchase->id)
-            ->whereNull('purchase_lines.deleted_at')
-            ->get(['tasks.order_lines_id', 'tasks.sub_assembly_id']);
+        $lineIds = DB::table('purchase_lines')
+            ->where('purchases_id', $purchase->id)
+            ->whereNull('deleted_at')
+            ->select('id');
+
+        // Opération de la ligne, et toutes celles d'une ligne regroupée (PurchaseTaskGrouping)
+        $tasks = DB::table('tasks')
+            ->where(fn ($q) => $q
+                ->whereIn('id', DB::table('purchase_lines')
+                    ->where('purchases_id', $purchase->id)
+                    ->whereNull('deleted_at')
+                    ->select('tasks_id'))
+                ->orWhereIn('id', DB::table('purchase_line_tasks')
+                    ->whereIn('purchase_line_id', $lineIds)
+                    ->select('task_id')))
+            ->get(['order_lines_id', 'sub_assembly_id']);
 
         $lineIds = $tasks->pluck('order_lines_id')->filter()->all();
 

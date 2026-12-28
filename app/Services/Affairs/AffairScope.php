@@ -13,6 +13,7 @@ use App\Models\Workflow\Orders;
 use App\Models\Workflow\Quotes;
 use App\Services\Planning\SubAssemblyTree;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Périmètre documentaire d'une affaire : tout ce qui descend de l'opportunité.
@@ -145,7 +146,12 @@ class AffairScope
         return PurchaseLines::query()->where(function ($q) use ($taskIds, $linkedPurchases) {
             $q->whereIn('purchase_lines.purchases_id', $linkedPurchases);
             if ($taskIds !== []) {
-                $q->orWhereIn('purchase_lines.tasks_id', $taskIds);
+                $q->orWhereIn('purchase_lines.tasks_id', $taskIds)
+                    // Ligne regroupée (PurchaseTaskGrouping) : une de ses opérations
+                    ->orWhereIn('purchase_lines.id', DB::table('purchase_line_tasks')
+                        ->select('purchase_line_id')
+                        ->whereNotNull('purchase_line_id')
+                        ->whereIn('task_id', $taskIds));
             }
         });
     }

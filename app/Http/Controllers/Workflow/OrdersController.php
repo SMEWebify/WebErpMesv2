@@ -599,9 +599,14 @@ class OrdersController extends Controller
 
         $orderLineIds = $order->OrderLines()->pluck('id');
 
-        $purchases = PurchaseLines::whereHas('tasks', function ($q) use ($orderLineIds) {
-                $q->whereIn('order_lines_id', $orderLineIds);
-            })
+        $purchases = PurchaseLines::where(fn ($query) => $query
+                ->whereHas('tasks', function ($q) use ($orderLineIds) {
+                    $q->whereIn('order_lines_id', $orderLineIds);
+                })
+                // Ligne regroupée (PurchaseTaskGrouping) : une de ses opérations est sur la commande
+                ->orWhereHas('groupedTasks.task', function ($q) use ($orderLineIds) {
+                    $q->whereIn('order_lines_id', $orderLineIds);
+                }))
             ->with(['purchase:id,code,statu,created_at'])
             ->get()
             ->groupBy('purchases_id')

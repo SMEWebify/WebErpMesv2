@@ -74,14 +74,29 @@ class PurchaseReceiptService
                     // Mettre à jour la quantité reçue dans les lignes de commande
                     $PurchaseLines->update(['receipt_qty' => $PurchaseLines->qty]);
 
-                    // Mise à jour du statut de la tâche
-                    if ($StatusUpdate->id) {
-                        Task::where('id', $PurchaseLines->tasks_id)
-                            ->update(['status_id' => $StatusUpdate->id]);
-                    }
+                    // Ligne regroupée (fractions d'un même article) : toutes ses opérations
+                    $groupedTasks = $PurchaseLines->groupedTasks()->with('task')->get();
 
-                    // Enregistrer l'activité de la tâche
-                    $this->taskService->recordTaskActivity($PurchaseLines->tasks_id, 4, $PurchaseLines->qty, 0);
+                    if ($groupedTasks->isEmpty()) {
+                        // Mise à jour du statut de la tâche
+                        if ($StatusUpdate->id) {
+                            Task::where('id', $PurchaseLines->tasks_id)
+                                ->update(['status_id' => $StatusUpdate->id]);
+                        }
+
+                        // Enregistrer l'activité de la tâche
+                        $this->taskService->recordTaskActivity($PurchaseLines->tasks_id, 4, $PurchaseLines->qty, 0);
+                    } else {
+                        Task::whereIn('id', $groupedTasks->pluck('task_id'))
+                            ->update(['status_id' => $StatusUpdate->id]);
+
+                        // Chaque opération déclare ce qu'elle aurait reçu seule
+                        foreach ($groupedTasks as $grouped) {
+                            if ($grouped->task) {
+                                $this->taskService->recordTaskActivity($grouped->task_id, 4, $grouped->task->purchaseQty(), 0);
+                            }
+                        }
+                    }
 
                     // Incrémenter l'ordre pour la prochaine ligne
                     $ordre += 10;

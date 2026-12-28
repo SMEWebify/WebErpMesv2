@@ -3,6 +3,15 @@ import { apiFetchWithStatus as apiFetch } from '../lib/http';
 import { SortIcon } from './table';
 import { SupplierQualificationBadge, sendWithSupplierOverride, supplierOptionLabel } from '../lib/supplierQualification.jsx';
 
+// Quantité lisible : une fraction d'article (0.0019122254409999998 de tôle,
+// envoyée par Nest4Quote) s'affiche 0,0019, un entier sans décimale.
+export function formatQty(value) {
+    if (value === null || value === undefined || value === '') return '';
+    const number = Number(value);
+    if (!Number.isFinite(number)) return String(value);
+    return number.toLocaleString(document.documentElement.lang || 'fr-FR', { maximumFractionDigits: 4 });
+}
+
 // ---------------------------------------------------------------------------
 // Main component
 // ---------------------------------------------------------------------------
@@ -381,7 +390,7 @@ export default function PurchasesRequest({
                                             : <span>{trans.generic}</span>}
                                     </td>
                                     <td>
-                                        {task.order_qty != null ? `${task.order_qty} x ${task.qty_required ?? ''}` : ''}
+                                        {task.order_qty != null ? `${formatQty(task.order_qty)} x ${formatQty(task.qty_required)}` : ''}
                                     </td>
                                     <td>{task.order_label ?? ''}</td>
                                     <td>
@@ -396,7 +405,7 @@ export default function PurchasesRequest({
                                             </a>
                                         )}
                                     </td>
-                                    <td>{task.qty_required != null ? Number(task.qty_required).toLocaleString('fr-FR', { maximumFractionDigits: 0 }) : ''}</td>
+                                    <td>{formatQty(task.qty_required)}</td>
                                     <td style={task.service_color ? { backgroundColor: task.service_color } : {}}>
                                         {task.service_label ?? ''}
                                     </td>

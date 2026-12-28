@@ -159,6 +159,15 @@ class QuoteApiComponentTest extends TestCase
         $this->assertNull(Task::where('code', 'LASER')->sole()->component_id);
     }
 
+    public function test_a_sheet_fraction_loses_its_floating_point_noise(): void
+    {
+        // Nest4Quote envoie la fraction de tôle avec le bruit des flottants Python.
+        $this->send(['qty' => 0.0019122254409999998])->assertCreated();
+
+        $stored = \Illuminate\Support\Facades\DB::table('tasks')->where('code', 'MAT-TOLE')->value('qty');
+        $this->assertSame(0.001912, round((float) $stored, 12));
+    }
+
     public function test_a_sheet_fraction_is_bought_in_whole_sheets(): void
     {
         // 0,04 tôle par pièce × 10 pièces = 0,4 tôle → 1 tôle achetée, jamais 0.

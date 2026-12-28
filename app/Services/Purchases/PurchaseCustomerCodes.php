@@ -36,17 +36,20 @@ class PurchaseCustomerCodes
             ->whereNull('deleted_at')
             ->pluck('tasks_id', 'id');
 
-        $taskCustomers = $this->customersOfTasks($lines->filter()->unique()->values()->all());
+        // Ligne regroupée (PurchaseTaskGrouping) : toutes ses opérations, donc parfois plusieurs clients
+        $lineTasks = app(PurchaseTaskGrouping::class)->taskIdsByPurchaseLine($lines);
+        $taskCustomers = $this->customersOfTasks(collect($lineTasks)->flatten()->unique()->values()->all());
 
         $lineCustomers = [];
-        foreach ($lines as $lineId => $taskId) {
-            if ($taskId && isset($taskCustomers[$taskId])) {
-                $lineCustomers[$lineId] = $taskCustomers[$taskId];
+        foreach ($lineTasks as $lineId => $taskIds) {
+            $ids = collect($taskIds)->map(fn ($id) => $taskCustomers[$id] ?? null)->filter()->unique()->values()->all();
+            if ($ids !== []) {
+                $lineCustomers[$lineId] = $ids;
             }
         }
 
         $customers = collect($lineCustomers)
-            ->values()
+            ->flatten()
             ->push($this->customerOfAffair($purchase))
             ->filter()
             ->unique()
@@ -65,9 +68,10 @@ class PurchaseCustomerCodes
         }
 
         $byLine = [];
-        foreach ($lineCustomers as $lineId => $customerId) {
-            if (isset($codes[$customerId])) {
-                $byLine[$lineId] = $codes[$customerId];
+        foreach ($lineCustomers as $lineId => $customerIds) {
+            $lineCodes = collect($customerIds)->map(fn ($id) => $codes[$id] ?? null)->filter()->unique()->implode(', ');
+            if ($lineCodes !== '') {
+                $byLine[$lineId] = $lineCodes;
             }
         }
 

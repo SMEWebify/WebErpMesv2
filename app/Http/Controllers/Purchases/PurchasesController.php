@@ -387,7 +387,10 @@ class PurchasesController extends Controller
         }
 
         // Opération d'un devis pas encore commandé : prix seulement, pas de commande ferme
-        $quoteTaskIds = $quotationLines->pluck('tasks_id')->filter()->all();
+        // (toutes les opérations d'une ligne regroupée : une seule restée sur le devis suffit à refuser)
+        $quoteTaskIds = $quotationLines->pluck('tasks_id')
+            ->merge(\App\Models\Purchases\PurchaseLineTask::whereIn('purchase_quotation_line_id', $quotationLines->pluck('id'))->pluck('task_id'))
+            ->filter()->unique()->values()->all();
         if ($quoteTaskIds !== [] && Task::whereIn('id', $quoteTaskIds)->whereNull('order_lines_id')->exists()) {
             return redirect()->back()->with('error', __('purchase_affair.quote_not_orderable'));
         }

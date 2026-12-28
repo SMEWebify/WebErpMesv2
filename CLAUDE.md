@@ -490,8 +490,9 @@ listés avec leur propriétaire ; un jeton `*` (d'avant) est signalé « à remp
     `warnings` à côté de `data`, jamais bloquant. **Sans la clé, aucune recherche** : un appelant qui envoie
     « 1 par pièce » ne doit pas réserver ni acheter une tôle entière par pièce. La quantité d'une ligne
     rattachée est en unité de l'article (moitié de tôle = 0,5) : `tasks.qty` en `decimal(14,6)` depuis
-    `2026_12_02_000200` (cast `float`). Achat : `Task::purchaseQty()` arrondit **au-dessus** (lignes d'achat
-    et de demande de prix créées depuis une tâche). Nest4Quote : option « fraction de tôle » de son panneau ERP.
+    `2026_12_02_000200` (cast `float`), arrondie à 6 décimales à la réception (bruit des flottants de Nest4Quote). Achat : `Task::purchaseQty()` arrondit **au-dessus** (lignes d'achat
+    et de demande de prix créées depuis une tâche), fractions d'un même article regroupées avant l'arrondi
+    (section « Achat des fractions d'article »). Nest4Quote : option « fraction de tôle » de son panneau ERP.
     Tests : `tests/Feature/Api/QuoteApiComponentTest.php`.
   - **Article d'une ligne** : `lines.*.product_code` (code article de l'ERP, ex. réf. d'un article
     bibliothèque Nest4Quote) → `product_id` ; inconnu = ligne sans article + `warnings`. Le `code` de
@@ -2105,6 +2106,27 @@ Un achat se rattachait à une vente seulement par `tasks_id` de ses lignes, et l
   même nombre de requêtes). Les demandes de prix n'apparaissent pas dans la synthèse.
 - Non fait : rattacher à une tâche une ligne ajoutée à la main sur un document existant.
 - Tests : `tests/Feature/Purchases/PurchaseFromQuoteTest.php`.
+
+## Achat des fractions d'article (lignes regroupées)
+
+Une pièce Nest4Quote consomme 0,0019 tôle : arrondie au-dessus opération par opération, chaque pièce
+demandait une tôle entière. `App\Services\Purchases\PurchaseTaskGrouping`, table additive
+`purchase_line_tasks` (ligne d'achat **ou** de demande de prix, opération, fraction `qty`).
+- **Regroupées** à la création depuis l'écran « Demande d'achat » (commande et demande de prix) : opérations
+  matière (types 2-6, 8) de même `component_id`, même unité et même `unit_cost`, dont la quantité requise
+  n'est **pas entière** → une ligne, qté = somme arrondie **une fois** au-dessus. Quantité entière, article
+  seul, sous-traitance (7), coût différent : une ligne par opération, comme avant (aucune ligne dans la table).
+- La ligne garde `tasks_id` = **première** opération du groupe : tout ce qui lit `tasks_id` marche encore,
+  mais ne voit que celle-là. Lisent aussi le groupe : réception (`PurchaseReceiptService`, toutes les
+  opérations terminées, activité = `purchaseQty()` de chacune), synthèse d'affaire (`AffairScope`, montant
+  entier compté dans chaque affaire), bilan de commande (coût reçu au prorata des fractions), onglet Achats
+  et compteur de la fiche commande, frise de l'écran tâche, codes client et livraison directe du PDF, prix
+  retenu (coût posé sur toutes les opérations), conversion demande de prix → commande (groupe recopié, qté
+  recalculée), nouvel indice d'offre, conversion de devis (opérations rebranchées).
+- **Non regroupés** : ligne ajoutée à la main, réappro, configurateurs. Rapport FAI : fournisseur de la seule
+  première opération. Une nouvelle lecture de `purchase_lines.tasks_id` qui doit voir toutes les opérations
+  passe par `PurchaseTaskGrouping::taskIds()` / `taskIdsByPurchaseLine()`.
+- Tests : `tests/Feature/Purchases/PurchaseTaskGroupingTest.php`.
 
 ## Offres fournisseurs indicées (demandes de prix)
 

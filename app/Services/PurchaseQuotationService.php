@@ -10,6 +10,7 @@ use App\Services\DocumentCodeGenerator;
 use App\Models\Purchases\PurchasesQuotation;
 use App\Models\Purchases\PurchaseQuotationLines;
 use App\Models\Purchases\PurchaseRfqGroup;
+use App\Services\Purchases\PurchaseTaskGrouping;
 
 class PurchaseQuotationService
 {
@@ -92,8 +93,11 @@ class PurchaseQuotationService
      * @param int $ordre The order of the line.
      * @return \App\Models\Purchases\PurchaseQuotationLines The created purchase quotation line.
      */
-    public function createPurchaseQuotationLine($purchaseQuotation, $task,  $ordre)
+    public function createPurchaseQuotationLine($purchaseQuotation, $task,  $ordre, ?int $qty = null)
     {
+        // Ligne regroupée : quantité du groupe (fractions additionnées, arrondies une fois)
+        $qty ??= $task->purchaseQty();
+
         return PurchaseQuotationLines::create([
             'purchases_quotation_id' => $purchaseQuotation->id,
             'tasks_id' => $task->id,
@@ -103,9 +107,9 @@ class PurchaseQuotationService
             'label' => $task->label,
             'ordre' => $ordre, 
             //'supplier_ref' => , can be null
-            'qty_to_order' => $task->purchaseQty(),
+            'qty_to_order' => $qty,
             'unit_price' => $task->unit_cost,
-            'total_price' => $task->unit_cost * $task->purchaseQty(),
+            'total_price' => $task->unit_cost * $qty,
             //'qty_accepted' =>, defaut to 0
             //'canceled_qty' =>, defaut to 0
         ]); 
@@ -122,11 +126,17 @@ class PurchaseQuotationService
      */
     public function processPurchaseRequestLines($purchaseRequestLine, $purchaseQuotation, $statusUpdateId)
     {
+        $grouping = app(PurchaseTaskGrouping::class);
         $ordre = 10;
-        foreach ($purchaseRequestLine as $key => $line) {
-            $task = Task::find($key);
-            $this->createPurchaseQuotationLine($purchaseQuotation, $task,  $ordre);
-            $this->updateTaskStatus($task->id, $statusUpdateId);
+
+        // Fractions d'un même article sur une seule ligne (PurchaseTaskGrouping)
+        $tasks = collect(array_keys($purchaseRequestLine))->map(fn ($id) => Task::find($id))->filter();
+        foreach ($grouping->group($tasks) as $group) {
+            $line = $this->createPurchaseQuotationLine($purchaseQuotation, $group['tasks'][0], $ordre, $group['qty']);
+            $grouping->attach($line, $group);
+            foreach ($group['tasks'] as $task) {
+                $this->updateTaskStatus($task->id, $statusUpdateId);
+            }
             $ordre += 10;
         }
     }

@@ -3,6 +3,7 @@
 namespace App\Services\Quotes;
 
 use App\Enums\SalesLineType;
+use App\Models\Purchases\PurchaseLineTask;
 use App\Models\Purchases\PurchaseQuotationLines;
 use App\Models\Workflow\OrderLineDetails;
 use App\Models\Workflow\OrderLines;
@@ -169,6 +170,9 @@ class QuoteLineToOrderLineConverter
         // Les demandes de prix lancées sur le devis suivent les opérations de la commande.
         foreach ($this->bom->taskMap() as $quoteTaskId => $orderTaskId) {
             PurchaseQuotationLines::where('tasks_id', $quoteTaskId)->update(['tasks_id' => $orderTaskId]);
+            // Lignes regroupées (PurchaseTaskGrouping) : chaque opération suit aussi
+            PurchaseLineTask::where('task_id', $quoteTaskId)->whereNotNull('purchase_quotation_line_id')
+                ->update(['task_id' => $orderTaskId]);
         }
 
         if ($quoteLine->Task->isNotEmpty()) {

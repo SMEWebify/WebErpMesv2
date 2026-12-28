@@ -18,6 +18,7 @@ use App\Services\PurchaseReceiptService;
 use App\Services\SelectDataService;
 use App\Services\Purchases\PurchaseCriticality;
 use App\Services\Purchases\SupplierAcknowledgement;
+use App\Services\Purchases\PurchaseTaskGrouping;
 
 class PurchaseLinesController extends Controller
 {
@@ -228,6 +229,8 @@ class PurchaseLinesController extends Controller
         $newLine->supplier_ack_reference  = null;
         $newLine->confirmed_delivery_date = null;
         $newLine->save();
+        // Ligne regroupée (fractions d'un même article) : le groupe suit la copie.
+        app(PurchaseTaskGrouping::class)->copy($line, $newLine);
 
         $newLine->load([
             'unit:id,label,code',

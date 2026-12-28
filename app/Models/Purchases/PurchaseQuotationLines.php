@@ -41,6 +41,12 @@ class PurchaseQuotationLines extends Model
         return $this->belongsTo(Task::class, 'tasks_id');
     }
 
+    /** Opérations d'une ligne regroupée (vide pour une ligne ordinaire). */
+    public function groupedTasks()
+    {
+        return $this->hasMany(PurchaseLineTask::class, 'purchase_quotation_line_id');
+    }
+
     public function purchaseQuotation()
     {
         return $this->belongsTo(PurchasesQuotation::class, 'purchases_quotation_id');

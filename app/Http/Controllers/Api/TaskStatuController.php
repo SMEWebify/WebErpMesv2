@@ -870,7 +870,15 @@ class TaskStatuController extends Controller
             ];
         }
 
-        foreach ($task->purchaseLines as $line) {
+        // Plus les lignes regroupées (PurchaseTaskGrouping) portées par une autre opération
+        $groupedLines = \App\Models\Purchases\PurchaseLines::query()
+            ->whereIn('id', \App\Models\Purchases\PurchaseLineTask::where('task_id', $task->id)
+                ->whereNotNull('purchase_line_id')->select('purchase_line_id'))
+            ->where('tasks_id', '!=', $task->id)
+            ->with(['purchase', 'purchaseReceiptLines'])
+            ->get();
+
+        foreach ($task->purchaseLines->concat($groupedLines) as $line) {
             $timeline[] = [
                 'datetime_iso' => $line->created_at->toIso8601String(),
                 'date_label'   => $line->created_at->format('d M Y'),

@@ -148,6 +148,44 @@ class OrderBusinessBalanceService
     }
 
     /**
+     * Lignes d'achat regroupées (PurchaseTaskGrouping) des opérations : coût reçu
+     * réparti au prorata de la fraction de chaque opération. Une requête.
+     *
+     * @param  array<int>  $taskIds
+     * @return array{0: array<int, true>, 1: array<int, float>} ids de lignes regroupées, coût par opération
+     */
+    private function groupedPurchaseCosts(array $taskIds): array
+    {
+        if ($taskIds === []) {
+            return [[], []];
+        }
+
+        $rows = DB::table('purchase_line_tasks as mine')
+            ->join('purchase_lines', 'purchase_lines.id', '=', 'mine.purchase_line_id')
+            ->join('purchase_line_tasks as total', 'total.purchase_line_id', '=', 'mine.purchase_line_id')
+            ->whereNull('purchase_lines.deleted_at')
+            ->whereIn('mine.task_id', $taskIds)
+            ->groupBy('mine.id', 'mine.task_id', 'mine.qty', 'mine.purchase_line_id',
+                'purchase_lines.receipt_qty', 'purchase_lines.selling_price', 'purchase_lines.discount')
+            ->get([
+                'mine.task_id', 'mine.qty', 'mine.purchase_line_id',
+                'purchase_lines.receipt_qty', 'purchase_lines.selling_price', 'purchase_lines.discount',
+                DB::raw('SUM(total.qty) as total_qty'),
+            ]);
+
+        $lineIds = [];
+        $costs   = [];
+        foreach ($rows as $row) {
+            $lineIds[(int) $row->purchase_line_id] = true;
+            $received = (float) $row->receipt_qty * (float) $row->selling_price * (1 - (float) ($row->discount ?? 0) / 100);
+            $share    = (float) $row->total_qty > 0 ? (float) $row->qty / (float) $row->total_qty : 0.0;
+            $costs[(int) $row->task_id] = ($costs[(int) $row->task_id] ?? 0.0) + round($received * $share, 2);
+        }
+
+        return [$lineIds, $costs];
+    }
+
+    /**
      * Get the business balance for the given order, grouped by service.
      *
      * Per service:
@@ -164,6 +202,9 @@ class OrderBusinessBalanceService
     {
         $orderLines = $order->orderLines()->with(['invoiceLines'])->get();
         $tasksByLine = $this->tasksByOrderLine($order);
+        [$groupedLineIds, $groupedCostByTask] = $this->groupedPurchaseCosts(
+            collect($tasksByLine)->flatten(1)->pluck('id')->all()
+        );
 
         $businessBalance = [];
 
@@ -184,8 +225,12 @@ class OrderBusinessBalanceService
                 $realizedCost  = $task->getTotalRealizedCost();
 
                 // Realized purchase cost (received qty from PurchaseLines)
-                $purchaseCost = 0.0;
+                // Ligne regroupée : la part de l'opération, comptée ci-dessous
+                $purchaseCost = $groupedCostByTask[(int) $task->id] ?? 0.0;
                 foreach ($task->purchaseLines as $pl) {
+                    if (isset($groupedLineIds[(int) $pl->id])) {
+                        continue;
+                    }
                     $qty      = (float) ($pl->receipt_qty ?? 0);
                     $price    = (float) ($pl->selling_price ?? 0);
                     $discount = (float) ($pl->discount ?? 0);

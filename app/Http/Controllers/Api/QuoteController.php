@@ -650,6 +650,12 @@ class QuoteController extends Controller
                 'diameter', 'diameter_oversize', 'to_schedule', 'not_recalculate', 'planned_qty',
             ])->all();
 
+            // Fraction d'article (Nest4Quote : 0.0019122254409999998 de tôle) : bruit
+            // de virgule flottante retiré, précision de la colonne (decimal 14,6).
+            if (isset($taskPayload['qty']) && is_numeric($taskPayload['qty'])) {
+                $taskPayload['qty'] = round((float) $taskPayload['qty'], 6);
+            }
+
             // 1. Résolution du service : operation_code prioritaire, sinon code
             if (empty($taskPayload['methods_services_id'])) {
                 $lookupCode = $taskData['operation_code'] ?? $taskData['code'] ?? null;
