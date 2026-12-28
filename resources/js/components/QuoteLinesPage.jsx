@@ -19,6 +19,8 @@ import ConfiguratorButton from './configurators/ConfiguratorButton.jsx';
 import { fmt } from '../lib/i18n.js';
 import SubAssemblyBadge from './table/SubAssemblyBadge';
 import LineTasksTable from './lines/LineTasksTable.jsx';
+import LineExpandedRow from './lines/LineExpandedRow.jsx';
+import ExpandToggle from './lines/ExpandToggle.jsx';
 import PriceGrid from './lines/PriceGrid.jsx';
 import Modal from './ui/Modal.jsx';
 import Drawer from './ui/Drawer.jsx';
@@ -715,6 +717,7 @@ function LineRow({
     showMargin = false, marginThreshold = 0, marginTrans = {}, currency,
     // drag props
     canDrag, onDragStart, onDragEnter, onDragEnd, isDragOver, isDragging, tagTrans = {}, dictationTrans = {},
+    expanded = false, onToggleExpand = null,
 }) {
     const [menuOpen, setMenuOpen] = useState(false);
     const [menuStyle, setMenuStyle] = useState({});
@@ -804,7 +807,7 @@ function LineRow({
             </td>
 
             {/* Code */}
-            <td className="small">{line.code || '—'}{line.ind ? <span className="badge text-bg-light ms-1" title={L.drawing_index_title ?? 'Indice du plan'}>{L.ind_short ?? 'ind.'} {line.ind}</span> : null}<SubAssemblyBadge line={line} L={L} /></td>
+            <td className="small">{onToggleExpand && <ExpandToggle expanded={expanded} onClick={() => onToggleExpand(line.id)} L={L} />}{line.code || '—'}{line.ind ? <span className="badge text-bg-light ms-1" title={L.drawing_index_title ?? 'Indice du plan'}>{L.ind_short ?? 'ind.'} {line.ind}</span> : null}<SubAssemblyBadge line={line} L={L} /></td>
 
             {/* Product link */}
             <td style={{ width: 36 }}>
@@ -1171,6 +1174,13 @@ export default function QuoteLinesPage({ quoteId, quoteStatu: initialStatu, endp
     const [discountAll, setDiscountAll]   = useState('');
     const [flash, setFlash]               = useState(null);
     const [taskModalLine, setTaskModalLine] = useState(null);
+    // Lignes dépliées (détail sous la ligne : notes, plan, gamme)
+    const [expanded, setExpanded] = useState(() => new Set());
+    const toggleExpand = useCallback((id) => setExpanded((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        return next;
+    }), []);
     const [importOpen, setImportOpen]       = useState(false);
     const [dictationOpen, setDictationOpen] = useState(false);
     const [dpgfOpen, setDpgfOpen]           = useState(false);
@@ -1746,7 +1756,15 @@ export default function QuoteLinesPage({ quoteId, quoteStatu: initialStatu, endp
                                 <input type="checkbox" checked={allSelected} onChange={handleToggleAll}
                                     disabled={(quoteStatu !== 1 && quoteStatu !== 2) || filteredLines.length === 0} />
                             </th>
-                            <th>{L.ext_ref_short ?? 'Réf. ext.'}</th>
+                            <th>
+                                {endpoints.tasks && (() => {
+                                    const ids = filteredLines.filter(isArticle).map((l) => l.id);
+                                    const all = ids.length > 0 && ids.every((id) => expanded.has(id));
+                                    return <ExpandToggle expanded={all} all L={L}
+                                        onClick={() => setExpanded(all ? new Set() : new Set(ids))} />;
+                                })()}
+                                {L.ext_ref_short ?? 'Réf. ext.'}
+                            </th>
                             <th style={{ width: 36 }} />
                             <th>{L.description ?? 'Description'}</th>
                             <th className="text-end">{L.qty ?? 'Qté'}</th>
@@ -1783,9 +1801,11 @@ export default function QuoteLinesPage({ quoteId, quoteStatu: initialStatu, endp
                                 </td>
                             </tr>
                         ) : filteredLines.map((line, index) => (isArticle(line) ? (
+                            <React.Fragment key={line.id}>
                             <LineRow
-                                key={line.id}
                                 line={line}
+                                expanded={expanded.has(line.id)}
+                                onToggleExpand={endpoints.tasks ? toggleExpand : null}
                                 info={layout.byId[line.id]}
                                 onToggleHidden={handleToggleHidden}
                                 onInsert={handleInsert}
@@ -1811,6 +1831,10 @@ export default function QuoteLinesPage({ quoteId, quoteStatu: initialStatu, endp
                                 isDragOver={dragOver === index}
                                 isDragging={dragIndexRef.current === index}
                             />
+                            {expanded.has(line.id) && (
+                                <LineExpandedRow line={line} colSpan={13 + extraColumns} endpoint={endpoints.tasks} L={L} />
+                            )}
+                            </React.Fragment>
                         ) : (
                             <PresentationRow
                                 key={line.id}

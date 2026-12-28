@@ -1063,7 +1063,7 @@ class QuoteLinesController extends Controller
         return response()->json(\App\Services\Workflow\LineTasksSummary::build($rows, $line->qty, $currency, $locale) + [
             'use_calculated_price' => (bool) $line->use_calculated_price,
             'task_url'             => route('task.manage', ['id_type' => 'quote_lines_id', 'id_page' => $quoteId, 'id_line' => $id]),
-        ]);
+        ] + \App\Services\Workflow\LineExpandedDetail::build($line, $line->QuoteLineDetails));
     }
 
     public function toggleCalculatedPriceJson(int $quoteId, int $id, Request $request)

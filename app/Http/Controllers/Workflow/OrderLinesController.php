@@ -946,7 +946,7 @@ class OrderLinesController extends Controller
         return response()->json(LineTasksSummary::build($rows, $line->qty, $currency, $locale) + [
             'use_calculated_price' => (bool) $line->use_calculated_price,
             'task_url'             => route('task.manage', ['id_type' => 'order_lines_id', 'id_page' => $orderId, 'id_line' => $id]),
-        ]);
+        ] + \App\Services\Workflow\LineExpandedDetail::build($line, $line->OrderLineDetails));
     }
 
     /**
