@@ -178,4 +178,5 @@ return [
     'add_time_help' => 'Vergessene Zeit: direkt vor jetzt eingetragen, ohne Überschneidung mit Ihren anderen Buchungen.',
     'add_time_other' => 'Andere (Min.)',
     'add_time_submit' => 'Hinzufügen',
+    'no_task_sub_assembly' => 'Keine Arbeitsgänge für diese Baugruppe.',
 ];

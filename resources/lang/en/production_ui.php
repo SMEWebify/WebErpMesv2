@@ -178,4 +178,5 @@ return [
     'add_time_help' => 'Forgotten time: placed just before now, without overlapping your other time entries.',
     'add_time_other' => 'Other (min)',
     'add_time_submit' => 'Add',
+    'no_task_sub_assembly' => 'No operation for this sub-assembly.',
 ];

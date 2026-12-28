@@ -1133,6 +1133,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::post('/{id_type}/{id_page}/json/{id_line}/sub-assembly',                'App\Http\Controllers\Planning\TaskManageApiController@storeSubAssemblyJson')->name('task.manage.json.subassembly.store');
         Route::put('/{id_type}/{id_page}/json/sub-assembly/{id}',                      'App\Http\Controllers\Planning\TaskManageApiController@updateSubAssemblyJson')->name('task.manage.json.subassembly.update');
         Route::delete('/{id_type}/{id_page}/json/sub-assembly/{id}',                   'App\Http\Controllers\Planning\TaskManageApiController@destroySubAssemblyJson')->name('task.manage.json.subassembly.destroy');
+        Route::get('/{id_type}/{id_page}/json/sub-assembly/{id}/detail',               'App\Http\Controllers\Planning\TaskManageApiController@subAssemblyDetailJson')->name('task.manage.json.subassembly.detail');
         Route::post('/{id_type}/{id_page}/json/sub-assembly/{id}/duplicate',           'App\Http\Controllers\Planning\TaskManageApiController@duplicateSubAssemblyJson')->name('task.manage.json.subassembly.duplicate');
         Route::post('/{id_type}/{id_page}/json/{id_line}/import-csv',                  'App\Http\Controllers\Planning\TaskManageApiController@importCsvJson')->name('task.manage.json.import-csv');
         Route::post('/{id_type}/{id_page}/json/{id_line}/apply-nomenclature/{tpl_id}', 'App\Http\Controllers\Planning\TaskManageApiController@applyNomenclatureJson')->name('task.manage.json.apply-nomenclature');

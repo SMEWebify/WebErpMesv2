@@ -9,14 +9,16 @@ import FileThumbnail from '../files/FileThumbnail.jsx';
 // Données : endpoint des tâches de la ligne (LineTasksSummary + LineExpandedDetail),
 // chargé au premier dépliage seulement.
 
-function Note({ icon, label, text }) {
-    if (!text) return null;
+// Libellé et texte sur la même ligne (« Note interne : … »). `always` : affiché
+// même vide, avec un tiret, pour que les deux notes soient toujours visibles.
+function Note({ icon, label, text, always = false }) {
+    if (!text && !always) return null;
     return (
-        <div className="mb-2">
-            <div className="small fw-semibold text-body-secondary">
-                <i className={`fas ${icon} me-1`} />{label}
-            </div>
-            <div className="small" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{text}</div>
+        <div className="small mb-1" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+            <span className="fw-semibold text-body-secondary">
+                <i className={`fas ${icon} me-1`} />{label} :
+            </span>{' '}
+            {text || <span className="text-body-secondary">—</span>}
         </div>
     );
 }
@@ -25,8 +27,14 @@ function TaskCard({ task, L }) {
     const isOperation = (task.group ?? 'operations') === 'operations';
     const time = isOperation && task.total_time ? formatDuration(task.total_time) : null;
     return (
-        <div className="border rounded-2 bg-body px-2 py-1 flex-shrink-0"
-            style={{ minWidth: 120, maxWidth: 180, borderTop: `3px solid ${task.service?.color || 'var(--bs-secondary-bg)'}` }}
+        // Bordure posée en style et non par la classe `border` de Bootstrap
+        // (`!important`), qui écraserait la couleur du poste en haut de la carte.
+        <div className="rounded-2 bg-body px-2 py-1 flex-shrink-0"
+            style={{
+                minWidth: 120, maxWidth: 180,
+                border: '1px solid var(--bs-border-color)',
+                borderTop: `4px solid ${task.service?.color || 'var(--bs-secondary-bg)'}`,
+            }}
             title={task.service?.label ?? ''}>
             <div className="small text-body-secondary">{task.ordre}</div>
             <div className="fw-semibold small text-truncate">{task.label || task.service?.label || '—'}</div>
@@ -62,9 +70,10 @@ export default function LineExpandedRow({ line, colSpan, endpoint, L = {} }) {
     const files = data?.files ?? [];
     const tasks = data?.tasks ?? [];
     const totals = data?.part_totals;
+    // Vignette : celle de la ligne (écran des lignes), sinon celle renvoyée par l'endpoint (sous-ensembles).
+    const planFile = line.plan_file ?? data?.plan_file ?? null;
     const material = [detail.material, detail.thickness ? `${L.thickness_short ?? 'ép.'} ${formatQty(detail.thickness)}` : null, detail.finishing]
         .filter(Boolean).join(' · ');
-    const hasNotes = detail.internal_comment || detail.external_comment || material || files.length > 0;
 
     return (
         <tr className="line-expanded">
@@ -79,8 +88,8 @@ export default function LineExpandedRow({ line, colSpan, endpoint, L = {} }) {
                     <div className="d-flex flex-wrap align-items-start" style={{ gap: '1rem' }}>
                         {/* Notes, matière, fichiers */}
                         <div style={{ flex: '1 1 260px', maxWidth: 420, minWidth: 0 }}>
-                            <Note icon="fa-lock" label={L.internal_note ?? 'Note interne'} text={detail.internal_comment} />
-                            <Note icon="fa-user" label={L.customer_note ?? 'Note client'} text={detail.external_comment} />
+                            <Note icon="fa-lock" label={L.internal_note ?? 'Note interne'} text={detail.internal_comment} always />
+                            <Note icon="fa-user" label={L.customer_note ?? 'Note client'} text={detail.external_comment} always />
                             <Note icon="fa-layer-group" label={L.material ?? 'Matière'} text={material} />
                             {files.length > 0 && (
                                 <div className="small">
@@ -94,21 +103,20 @@ export default function LineExpandedRow({ line, colSpan, endpoint, L = {} }) {
                                     ))}
                                 </div>
                             )}
-                            {!hasNotes && <div className="small text-body-secondary">{L.no_detail ?? 'Aucune note ni fichier.'}</div>}
                         </div>
 
                         {/* Vignette du plan */}
-                        {(line.picture || line.plan_file) && (
+                        {(line.picture || planFile) && (
                             <div className="flex-shrink-0">
                                 {line.picture ? (
                                     <img src={`/images/quote-lines/${line.picture}`} alt=""
                                         style={{ width: 180, height: 180, objectFit: 'contain', background: 'var(--bs-body-bg)', border: '1px solid var(--bs-border-color)', borderRadius: 4, display: 'block' }} />
-                                ) : line.plan_file.view_url ? (
-                                    <a href={line.plan_file.view_url} target="_blank" rel="noreferrer" title={line.plan_file.name}>
-                                        <FileThumbnail file={line.plan_file} size={180} />
+                                ) : planFile.view_url ? (
+                                    <a href={planFile.view_url} target="_blank" rel="noreferrer" title={planFile.name}>
+                                        <FileThumbnail file={planFile} size={180} />
                                     </a>
                                 ) : (
-                                    <FileThumbnail file={line.plan_file} size={180} />
+                                    <FileThumbnail file={planFile} size={180} />
                                 )}
                             </div>
                         )}

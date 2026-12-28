@@ -36,8 +36,30 @@ describe('LineExpandedRow', () => {
         expect(screen.getByText('plan.pdf').closest('a').getAttribute('href')).toBe('/files/7/raw');
         expect(screen.getByText('Fraisage', { selector: '.fw-semibold' })).toBeTruthy();
         expect(screen.getByText('126,80 €')).toBeTruthy();
+        const card = screen.getByText('Fraisage', { selector: '.fw-semibold' }).parentElement;
+        expect(card.style.borderTop).toContain('rgb(255, 0, 0)');
+        expect(card.classList.contains('border')).toBe(false);
         expect(screen.getByText('Gérer les tâches').closest('a').getAttribute('href')).toBe('/tasks/manage');
         expect(container.querySelector('td').getAttribute('colspan')).toBe('15');
+    });
+
+    it("prend la vignette renvoyée par l'endpoint quand la ligne n'en porte pas (sous-ensemble)", async () => {
+        vi.spyOn(global, 'fetch').mockResolvedValue({ ok: true, json: async () => ({
+            ...payload, plan_file: { id: 9, kind: 'image', name: 'vue.png', view_url: '/files/9/raw', thumbnail_url: '/files/9/thumb' },
+        }) });
+        const { container } = renderRow();
+        await screen.findByText('Alu 2017');
+        expect(container.querySelector('a[title="vue.png"]').getAttribute('href')).toBe('/files/9/raw');
+    });
+
+    it('affiche toujours les deux notes, avec un tiret quand la note client est vide', async () => {
+        vi.spyOn(global, 'fetch').mockResolvedValue({ ok: true, json: async () => ({
+            ...payload, detail: { ...payload.detail, external_comment: null },
+        }) });
+        const { container } = renderRow();
+        await screen.findByText('Alu 2017');
+        expect(container.textContent).toContain('Note interne : Alu 2017');
+        expect(container.textContent).toContain('Note client : —');
     });
 
     it("signale une erreur de chargement", async () => {

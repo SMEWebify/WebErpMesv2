@@ -543,6 +543,7 @@
               'subassembly_update'    => route('task.manage.json.subassembly.update',    ['products_id', $Product->id, '__ID__']),
               'subassembly_destroy'   => route('task.manage.json.subassembly.destroy',   ['products_id', $Product->id, '__ID__']),
               'subassembly_duplicate' => route('task.manage.json.subassembly.duplicate', ['products_id', $Product->id, '__ID__']),
+              'subassembly_detail'    => route('task.manage.json.subassembly.detail',    ['products_id', $Product->id, '__ID__']),
               'import_csv'            => route('task.manage.json.import-csv',            ['products_id', $Product->id, $Product->id]),
               'apply_nomenclature'    => route('task.manage.json.apply-nomenclature',    ['products_id', $Product->id, $Product->id, '__TPL_ID__']),
           ];
@@ -555,7 +556,7 @@
             data-statu="{{ $canEditProduct ? 1 : 0 }}"
             data-currency="{{ app('Factory')->curency ?? '€' }}"
             data-endpoints="{{ json_encode($taskManageEndpoints) }}"
-            data-trans="{{ json_encode(['ui' => __('production_ui')]) }}"
+            data-trans="{{ json_encode(['ui' => __('production_ui'), 'lines' => __('sales_lines')]) }}"
           ></div>
         </div>
         @can('stock-lot-serial-management')

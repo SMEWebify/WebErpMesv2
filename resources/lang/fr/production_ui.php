@@ -178,4 +178,5 @@ return [
     'add_time_help' => 'Temps oublié : placé juste avant maintenant, sans chevaucher vos autres pointages.',
     'add_time_other' => 'Autre (min)',
     'add_time_submit' => 'Ajouter',
+    'no_task_sub_assembly' => 'Aucune opération pour ce sous-ensemble.',
 ];

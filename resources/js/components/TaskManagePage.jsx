@@ -6,10 +6,14 @@ import TimeInput from './TimeInput.jsx';
 import { fmt } from '../lib/i18n.js';
 import Modal from './ui/Modal.jsx';
 import UiDrawer from './ui/Drawer.jsx';
+import LineExpandedRow from './lines/LineExpandedRow.jsx';
+import ExpandToggle from './lines/ExpandToggle.jsx';
 
 // Textes de l'écran (resources/lang/*/production_ui.php), posés par le composant principal
 // avant le rendu de ses enfants ; repli sur le texte français.
 let L = {};
+// Textes du détail déplié des sous-ensembles (sales_lines), posés au rendu comme L.
+let LD = {};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -1054,7 +1058,7 @@ function TaskRow({ task, canEdit, onEdit, onDelete, onDuplicate, currency, isBOM
 // SubAssembly row
 // ─────────────────────────────────────────────────────────────────────────────
 
-function SubAssemblyRow({ sa, canEdit, onEdit, onDelete, onDuplicate, currency, openUrl, onOpenFiles }) {
+function SubAssemblyRow({ sa, canEdit, onEdit, onDelete, onDuplicate, currency, openUrl, onOpenFiles, expanded = false, onToggleExpand = null }) {
     const [menuOpen, setMenuOpen] = useState(false);
     // Ad hoc = sous-ensemble sans article catalogue ; les cellules code/label
     // basculent sur sa.code / sa.label plutôt que sur l'article attaché.
@@ -1064,7 +1068,10 @@ function SubAssemblyRow({ sa, canEdit, onEdit, onDelete, onDuplicate, currency, 
 
     return (
         <tr>
-            <td style={{ color: 'var(--bs-secondary-color)', fontSize: 12 }}>{sa.ordre}</td>
+            <td style={{ color: 'var(--bs-secondary-color)', fontSize: 12, whiteSpace: 'nowrap' }}>
+                {onToggleExpand && <ExpandToggle expanded={expanded} onClick={() => onToggleExpand(sa.id)} L={LD} />}
+                {sa.ordre}
+            </td>
             <td>
                 {displayCode ? <code style={{ fontSize: 11 }}>{displayCode}</code> : '—'}
                 {isAdHoc && (
@@ -1612,6 +1619,7 @@ function SubAssemblyFilesModal({ open, subAssembly, filesConfig, canEdit, onClos
 export default function TaskManagePage({ context, endpoints, trans = {}, filesConfig = null }) {
     L = trans?.ui ?? {};
     setRoutingTexts(L);
+    LD = { ...(trans?.lines ?? {}), no_task: L.no_task_sub_assembly ?? trans?.lines?.no_task };
     const [line, setLine]               = useState(null);
     const [techCutTasks, setTechCutTasks] = useState([]);
     const [bomTasks, setBomTasks]         = useState([]);
@@ -1629,6 +1637,16 @@ export default function TaskManagePage({ context, endpoints, trans = {}, filesCo
             ? endpoints.task_manage_url.replace('__TYPE__', type).replace('__LINE__', String(lineId))
             : null
     ), [endpoints.task_manage_url]);
+
+    // Sous-ensembles dépliés (détail sous la ligne, chargé au premier dépliage).
+    const [expandedSa, setExpandedSa] = useState(() => new Set());
+    const toggleExpandSa = useCallback((id) => {
+        setExpandedSa(prev => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id); else next.add(id);
+            return next;
+        });
+    }, []);
 
     const [drawerOpen, setDrawerOpen]   = useState(false);
     const [drawerType, setDrawerType]   = useState(null);
@@ -1842,16 +1860,17 @@ export default function TaskManagePage({ context, endpoints, trans = {}, filesCo
     // là où la navigation nous a positionnés sur un nœud précis.
     const currentId = context.idType === 'sub_assembly_id' ? context.idLine : null;
 
+    // Arborescence : utile seulement si un sous-ensemble en contient d'autres.
+    // `?tree=1` (badge multi-niveau de l'index des lignes) l'affiche toujours.
+    const hasNestedSubAssemblies = subAssemblies.some(sa => (sa.sub_assembly_count ?? 0) > 0);
+    const openTreeOnLoad = (() => {
+        try { return new URLSearchParams(window.location.search).get('tree') === '1'; }
+        catch { return false; }
+    })();
+
     return (
         <div>
             <MultiLevelBreadcrumb steps={breadcrumb} openUrlFor={openUrlFor} />
-
-            <SubAssemblyTreeCard
-                endpoints={endpoints}
-                context={context}
-                openUrlFor={openUrlFor}
-                currentId={currentId}
-            />
 
             <ContextHeader line={line} isLocked={!canEdit} />
 
@@ -1987,7 +2006,19 @@ export default function TaskManagePage({ context, endpoints, trans = {}, filesCo
                             <table className="table table-sm table-hover mb-0" style={{ fontSize: 13 }}>
                                 <thead className="table-light">
                                     <tr>
-                                        <th style={{ width: 40 }}>N°</th>
+                                        <th style={{ width: 40, whiteSpace: 'nowrap' }}>
+                                            {endpoints.subassembly_detail && (
+                                                <ExpandToggle all
+                                                    expanded={subAssemblies.every(sa => expandedSa.has(sa.id))}
+                                                    onClick={() => setExpandedSa(prev => (
+                                                        subAssemblies.every(sa => prev.has(sa.id))
+                                                            ? new Set()
+                                                            : new Set(subAssemblies.map(sa => sa.id))
+                                                    ))}
+                                                    L={LD} />
+                                            )}
+                                            N°
+                                        </th>
                                         <th style={{ width: 90 }}>{L.code ?? 'Code'}</th>
                                         <th>{L.label ?? 'Libellé'}</th>
                                         <th style={{ width: 60, textAlign: 'right' }}>{L.qty ?? 'Qté'}</th>
@@ -2000,12 +2031,20 @@ export default function TaskManagePage({ context, endpoints, trans = {}, filesCo
                                 </thead>
                                 <tbody>
                                     {subAssemblies.map(sa => (
-                                        <SubAssemblyRow key={sa.id} sa={sa} canEdit={canEdit} currency={currency}
-                                                        openUrl={openUrlFor('sub_assembly_id', sa.id)}
-                                                        onEdit={s => openEdit(DRAWER.SUBASSEMBLY, s)}
-                                                        onDelete={handleSubAssemblyDelete}
-                                                        onDuplicate={handleSubAssemblyDuplicate}
-                                                        onOpenFiles={filesConfig ? (s => setFilesSubAssembly(s)) : null} />
+                                        <React.Fragment key={sa.id}>
+                                            <SubAssemblyRow sa={sa} canEdit={canEdit} currency={currency}
+                                                            openUrl={openUrlFor('sub_assembly_id', sa.id)}
+                                                            onEdit={s => openEdit(DRAWER.SUBASSEMBLY, s)}
+                                                            onDelete={handleSubAssemblyDelete}
+                                                            onDuplicate={handleSubAssemblyDuplicate}
+                                                            onOpenFiles={filesConfig ? (s => setFilesSubAssembly(s)) : null}
+                                                            expanded={expandedSa.has(sa.id)}
+                                                            onToggleExpand={endpoints.subassembly_detail ? toggleExpandSa : null} />
+                                            {expandedSa.has(sa.id) && (
+                                                <LineExpandedRow line={{ id: sa.id }} colSpan={7}
+                                                                 endpoint={endpoints.subassembly_detail} L={LD} />
+                                            )}
+                                        </React.Fragment>
                                     ))}
                                 </tbody>
                                 <SectionTotals items={subAssemblies} currency={currency} isSubAssembly={true} canEdit={canEdit} />
@@ -2013,6 +2052,17 @@ export default function TaskManagePage({ context, endpoints, trans = {}, filesCo
                         </div>
                     )}
                 </SectionCard>
+            )}
+
+            {/* ── Arborescence complète : en bas, et seulement quand un sous-ensemble
+                   en contient d'autres (sinon elle répète la carte Sous-ensembles). ── */}
+            {(hasNestedSubAssemblies || openTreeOnLoad) && (
+                <SubAssemblyTreeCard
+                    endpoints={endpoints}
+                    context={context}
+                    openUrlFor={openUrlFor}
+                    currentId={currentId}
+                />
             )}
 
             {/* ── Modèles standards ── */}

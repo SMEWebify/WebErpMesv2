@@ -20,11 +20,14 @@ use App\Models\Workflow\QuoteLines;
 use App\Enums\TaskDependencyLagUnit;
 use App\Enums\TaskDependencyType;
 use App\Models\Planning\TaskDependency;
+use App\Services\Files\LineThumbnailFile;
 use App\Services\Planning\BillOfMaterialsCopier;
 use App\Services\Planning\DependencyEdge;
 use App\Services\Planning\DependencyGraph;
 use App\Services\Planning\SubAssemblyTree;
 use App\Services\Products\ProductCatalogAccess;
+use App\Services\Workflow\LineExpandedDetail;
+use App\Services\Workflow\LineTasksSummary;
 use App\Services\Imports\SpreadsheetReader;
 use App\Support\Planning\DependencyNotation;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -497,6 +500,44 @@ class TaskManageApiController extends Controller
             ],
             'nodes' => $roots->map($buildNode)->values()->all(),
         ]);
+    }
+
+    /**
+     * GET — détail déplié d'un sous-ensemble (lecture seule) : notes, matière,
+     * fichiers, vignette du plan et gamme du sous-ensemble pour une pièce,
+     * même forme que le détail des lignes de devis / commande.
+     */
+    public function subAssemblyDetailJson(string $idType, string $idPage, int $id)
+    {
+        abort_unless(auth()->check(), 403);
+
+        $sa = SubAssembly::with(['Detail', 'Child'])->findOrFail($id);
+
+        $currency = app('Factory')->curency ?? 'EUR';
+        $tasks = Task::with('service:id,label,color,picture,hourly_rate')
+            ->where('sub_assembly_id', $sa->id)
+            ->orderBy('ordre')
+            ->get();
+
+        // Vignette : fichiers du sous-ensemble, puis de son article. Pas
+        // `LineThumbnailFile::forLine()` : `Product` d'un sous-ensemble est
+        // l'article du contexte parent, pas celui du sous-ensemble.
+        $planFile = null;
+        foreach ([$sa, $sa->Child] as $owner) {
+            if (! $owner) {
+                continue;
+            }
+            $files = $owner->files()->whereNull('files.superseded_at')->get(LineThumbnailFile::COLUMNS);
+            if ($file = LineThumbnailFile::pick($files)) {
+                $planFile = LineThumbnailFile::summary($file);
+                break;
+            }
+        }
+
+        return response()->json(LineTasksSummary::build($tasks, (float) ($sa->qty ?: 1), $currency, config('app.locale')) + [
+            'plan_file' => $planFile,
+            'task_url'  => route('task.manage', ['id_type' => 'sub_assembly_id', 'id_page' => $idPage, 'id_line' => $sa->id]),
+        ] + LineExpandedDetail::build($sa, $sa->Detail));
     }
 
     // -------------------------------------------------------------------------
