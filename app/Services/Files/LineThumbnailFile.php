@@ -32,7 +32,53 @@ class LineThumbnailFile
     ];
 
     /** Colonnes lues, pour un chargement groupé (`files` => fn ($q) => $q->select(...)). */
-    public const COLUMNS = ['files.id', 'files.kind', 'files.extension', 'files.original_file_name', 'files.name', 'files.size', 'files.thumbnail_path'];
+    public const COLUMNS = ['files.id', 'files.kind', 'files.extension', 'files.original_file_name', 'files.name', 'files.size', 'files.thumbnail_path', 'files.superseded_at'];
+
+    /** Ordre d'affichage des types de fichier (pastilles après la désignation). */
+    private const TYPE_ORDER = ['doc', 'cad2d', 'vector', 'brep', 'mesh', 'nc', 'image', 'sheet', 'mail', 'archive', 'other'];
+
+    /**
+     * Types de fichier disponibles dans la GED de la ligne et de son article
+     * (dernières versions seulement) : une entrée par extension, avec le nombre
+     * de fichiers et leurs noms (infobulle). Lit les fichiers déjà chargés.
+     *
+     * @return list<array{extension: string, kind: ?string, count: int, names: list<string>, sources: list<string>}>
+     */
+    public static function types(Model $line): array
+    {
+        $types = [];
+        foreach (['line' => $line, 'product' => $line->Product ?? null] as $source => $owner) {
+            if (! $owner) {
+                continue;
+            }
+            foreach ($owner->files ?? collect() as $file) {
+                if ($file->superseded_at !== null || blank($file->extension)) {
+                    continue;
+                }
+                $ext = strtolower($file->extension);
+                $types[$ext] ??= ['extension' => $ext, 'kind' => $file->kind, 'count' => 0, 'names' => [], 'sources' => [], 'ids' => []];
+                if (! in_array($source, $types[$ext]['sources'], true)) {
+                    $types[$ext]['sources'][] = $source;
+                }
+                if (isset($types[$ext]['ids'][$file->id])) {
+                    continue; // même fichier rattaché à la ligne et à l'article : compté une fois
+                }
+                $types[$ext]['ids'][$file->id] = true;
+                $types[$ext]['count']++;
+                $types[$ext]['names'][] = $file->original_file_name ?: $file->name;
+            }
+        }
+
+        $order = array_flip(self::TYPE_ORDER);
+        usort($types, fn ($a, $b) => [$order[$a['kind']] ?? 99, $a['extension']] <=> [$order[$b['kind']] ?? 99, $b['extension']]);
+
+        return array_map(function ($t) {
+            unset($t['ids']);
+            $t['names'] = array_slice($t['names'], 0, 10);
+
+            return $t;
+        }, $types);
+    }
 
     /**
      * Résumé du fichier retenu pour la ligne, ou null.
@@ -55,7 +101,9 @@ class LineThumbnailFile
     public static function pick(Collection $files): ?File
     {
         return $files
-            ->filter(fn (File $file) => in_array($file->pivot->role ?? null, self::ROLES, true)
+            // Une ancienne version garde sa miniature : elle ne doit pas l'emporter sur la dernière.
+            ->filter(fn (File $file) => $file->superseded_at === null
+                && in_array($file->pivot->role ?? null, self::ROLES, true)
                 && in_array($file->kind, self::KINDS, true))
             ->sortBy(fn (File $file) => [
                 filled($file->thumbnail_path) ? 0 : 1,

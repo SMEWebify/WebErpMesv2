@@ -1047,6 +1047,7 @@ class OrderLinesController extends Controller
             'detail_id'            => $l->OrderLineDetails?->id,
             'picture'              => $l->OrderLineDetails?->picture,
             'plan_file'            => $l->OrderLineDetails?->picture ? null : LineThumbnailFile::forLine($l),
+            'file_types'           => LineThumbnailFile::types($l),
             'task_url'           => route('task.manage', ['id_type' => 'order_lines_id', 'id_page' => $l->orders_id, 'id_line' => $l->id]),
             'release'              => $this->releasePayload($l),
             'dossier'              => $this->dossierPayload($l),

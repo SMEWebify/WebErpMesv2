@@ -4,6 +4,7 @@ import { formatDuration } from '../lib/duration.js';
 import useProductSearch from '../hooks/useProductSearch';
 import CadDropzone from './CadDropzone.jsx';
 import FileThumbnail from './files/FileThumbnail.jsx';
+import FileTypeBadges from './files/FileTypeBadges.jsx';
 import { LINE_TYPES, PACKAGE, isArticle, computeLayout, moveLine } from '../lib/salesLineLayout';
 import { apiRequest as apiFetch } from '../lib/http';
 import { askCreditOverride } from '../lib/creditLimit';
@@ -822,6 +823,7 @@ function LineRow({
                     <i className="fas fa-eye-slash text-muted me-1" title={L.hidden_on_pdf ?? 'Masquée sur le PDF : comptée dans le total, non imprimée'} />
                 )}
                 <span title={line.label}>{line.label}</span>
+                <FileTypeBadges types={line.file_types} L={L} />
                 {line.configured && (
                     <span className="badge text-bg-light border ms-1" title={line.configured}>
                         <i className="fas fa-sliders-h me-1" />{line.configured}

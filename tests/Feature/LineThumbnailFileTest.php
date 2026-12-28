@@ -149,6 +149,35 @@ class LineThumbnailFileTest extends TestCase
         $this->assertSame($step->id, $lines[$withProduct->id]['plan_file']['id']);
     }
 
+    public function test_the_line_lists_the_file_types_of_its_ged_and_of_its_product(): void
+    {
+        $quote   = Quotes::factory()->create(['statu' => 1]);
+        $product = Products::factory()->create();
+        $line    = $this->quoteLine($quote, 1, ['product_id' => $product->id]);
+        $line->files()->attach($this->file('plan.pdf', 'doc')->id, ['role' => 'plan', 'is_primary' => true]);
+        $line->files()->attach($this->file('cdc.pdf', 'doc')->id, ['role' => 'autre', 'is_primary' => false]);
+        $line->files()->attach($this->file('piece.dxf', 'cad2d')->id, ['role' => 'vectoriel', 'is_primary' => false]);
+        // Ancienne version : jamais comptée.
+        $old = $this->file('ancien.svg', 'vector');
+        $old->forceFill(['superseded_at' => now()])->save();
+        $line->files()->attach($old->id, ['role' => 'vectoriel', 'is_primary' => false]);
+        $step = $this->file('piece.step', 'brep');
+        $product->files()->attach($step->id, ['role' => 'modele_3d', 'is_primary' => true]);
+        $line->files()->attach($step->id, ['role' => 'modele_3d', 'is_primary' => false]);
+
+        $types = collect($this->linesJson($quote)[$line->id]['file_types'])->keyBy('extension');
+
+        $this->assertSame(['pdf', 'dxf', 'step'], $types->keys()->all());
+        $this->assertSame(2, $types['pdf']['count']);
+        $this->assertSame(['line'], $types['pdf']['sources']);
+        // Même fichier sur la ligne et l'article : compté une fois.
+        $this->assertSame(1, $types['step']['count']);
+        $this->assertSame(['line', 'product'], $types['step']['sources']);
+
+        $empty = $this->quoteLine($quote, 2);
+        $this->assertSame([], $this->linesJson($quote)[$empty->id]['file_types']);
+    }
+
     public function test_the_query_count_does_not_grow_with_the_lines(): void
     {
         $quote = Quotes::factory()->create(['statu' => 1]);

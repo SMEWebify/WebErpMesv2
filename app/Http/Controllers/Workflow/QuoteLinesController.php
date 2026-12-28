@@ -813,6 +813,7 @@ class QuoteLinesController extends Controller
             'detail_id'            => $l->QuoteLineDetails?->id,
             'picture'              => $l->QuoteLineDetails?->picture,
             'plan_file'            => $l->QuoteLineDetails?->picture ? null : LineThumbnailFile::forLine($l),
+            'file_types'           => LineThumbnailFile::types($l),
             'task_url'           => route('task.manage', ['id_type' => 'quote_lines_id', 'id_page' => $l->quotes_id, 'id_line' => $l->id]),
             'detail_url'           => route('quotes.lines.detail.edit', ['idQuote' => $l->quotes_id, 'id' => $l->id]),
             'order_code'           => $l->orderLine?->order?->code,
