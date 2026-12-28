@@ -58,12 +58,13 @@ export default function ImageViewer({ file, t }) {
     };
 
     const onPointerMove = (event) => {
-        if (!dragging || !dragOrigin.current) return;
-        setTransform((current) => ({
-            ...current,
-            x: event.clientX - dragOrigin.current.x,
-            y: event.clientY - dragOrigin.current.y,
-        }));
+        const origin = dragOrigin.current;
+        if (!dragging || !origin) return;
+        // Read the origin now: the updater may run after pointerup has
+        // cleared the ref (large drawings render slowly, updates queue up).
+        const x = event.clientX - origin.x;
+        const y = event.clientY - origin.y;
+        setTransform((current) => ({ ...current, x, y }));
     };
 
     const onPointerUp = (event) => {
