@@ -271,29 +271,7 @@ class PurchasesRFQController extends Controller
      */
     private function allTasksHaveOrderRoot(array $taskIds): bool
     {
-        if ($taskIds === []) {
-            return true;
-        }
-
-        $tasks = Task::whereIn('id', $taskIds)
-            ->get(['id', 'order_lines_id', 'sub_assembly_id']);
-
-        $saIds = $tasks->pluck('sub_assembly_id')->filter()->unique()->values()->all();
-        $rootBySa = empty($saIds)
-            ? []
-            : app(SubAssemblyTree::class)->rootMapFor('order_lines_id', $saIds);
-
-        foreach ($tasks as $t) {
-            if ($t->order_lines_id) {
-                continue;
-            }
-            if ($t->sub_assembly_id && isset($rootBySa[(int) $t->sub_assembly_id])) {
-                continue;
-            }
-            return false;
-        }
-        // Un id de tâche manquant en base reste refusé (comportement d'avant).
-        return $tasks->count() === count(array_unique($taskIds));
+        return app(SubAssemblyTree::class)->tasksHaveRoot('order_lines_id', $taskIds);
     }
 
     /**

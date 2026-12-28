@@ -162,6 +162,8 @@ class ProductionSheetBuilder
             'weldingProcedure:id,code,revision,label',
             'Component:id,code,label',
         ])->whereIn('sub_assembly_id', $descendantIds)->get();
+        // Temps prévu de chaque opération (TotalTime) : quantités en une requête par niveau
+        Task::preloadLineQuantities($nested);
 
         $byLine = [];
         foreach ($nested as $task) {

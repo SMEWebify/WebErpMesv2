@@ -131,6 +131,7 @@ class PurchaseQuotationService
 
         // Fractions d'un même article sur une seule ligne (PurchaseTaskGrouping)
         $tasks = collect(array_keys($purchaseRequestLine))->map(fn ($id) => Task::find($id))->filter();
+        Task::preloadLineQuantities($tasks);
         foreach ($grouping->group($tasks) as $group) {
             $line = $this->createPurchaseQuotationLine($purchaseQuotation, $group['tasks'][0], $ordre, $group['qty']);
             $grouping->attach($line, $group);

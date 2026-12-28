@@ -237,6 +237,21 @@ class AffairSummaryServiceTest extends TestCase
         $this->assertSame(100, $summary['sections']['orders'][0]['delivered_pct']);
     }
 
+    public function test_planned_hours_of_a_sub_assembly_operation_count_every_copy(): void
+    {
+        $line = $this->order($this->quote(['statu' => 3])); // 2 pièces
+        $root = \App\Models\Planning\SubAssembly::create([
+            'ordre' => 1, 'order_lines_id' => $line->id, 'label' => 'Platine', 'qty' => 2, 'unit_price' => 0,
+        ]);
+        $child = \App\Models\Planning\SubAssembly::create([
+            'ordre' => 1, 'sub_assembly_id' => $root->id, 'label' => 'Patte', 'qty' => 3, 'unit_price' => 0,
+        ]);
+        $this->task($line, 'Open', ['order_lines_id' => null, 'sub_assembly_id' => $child->id]);
+
+        // 1 h de réglage + 0,5 h × (2 pièces × 2 × 3)
+        $this->assertEquals(7, $this->summary()['totals']['hours_planned']);
+    }
+
     public function test_the_query_count_does_not_grow_with_the_affair(): void
     {
         $build = function (int $orders) {

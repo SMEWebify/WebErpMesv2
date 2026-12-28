@@ -180,6 +180,34 @@ class SubAssemblyTaskQuantityTest extends TestCase
         $this->assertEqualsWithDelta(3 * 20.5 + 3 * 60.5, $total, 0.0001);
     }
 
+    /**
+     * Avancement d'une commande (fiche, Gantt) : les tâches de sous-ensemble ne
+     * remontent plus leur quantité une à une, et l'avancement d'une ligne n'est
+     * calculé qu'une fois. Il reste une lecture du temps pointé par tâche.
+     */
+    public function test_order_progress_reads_sub_assembly_quantities_once(): void
+    {
+        $count = function (int $tasks): int {
+            [$order, , , $child] = $this->orderTree();
+            for ($i = 0; $i < $tasks; $i++) {
+                $this->task(['sub_assembly_id' => $child->id, 'ordre' => 10 + $i]);
+            }
+            $order = Orders::find($order->id);
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $order->average_percent_progress_lines;
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+
+        $one = $count(1);
+        $eleven = $count(11);
+
+        // Une seule requête par tâche en plus (temps pointé) ; avant : huit
+        $this->assertLessThanOrEqual(10, $eleven - $one);
+    }
+
     public function test_preloading_an_article_routing_sub_assembly_is_not_looked_up_again(): void
     {
         $product = \App\Models\Products\Products::factory()->create();

@@ -232,6 +232,40 @@ class SubAssemblyTree
     }
 
     /**
+     * Vrai si chaque tâche donnée remonte à une ligne racine du type voulu :
+     * directement (`order_lines_id` / `quote_lines_id` de la tâche) ou par sa
+     * chaîne de sous-ensembles. Vrai pour une liste vide ; un id de tâche
+     * absent de la base rend faux. 2 requêtes + une par niveau de sous-ensemble.
+     *
+     * @param array<int> $taskIds
+     */
+    public function tasksHaveRoot(string $rootType, array $taskIds): bool
+    {
+        $taskIds = array_values(array_unique(array_map('intval', $taskIds)));
+        if ($taskIds === []) {
+            return true;
+        }
+
+        $tasks = \App\Models\Planning\Task::whereIn('id', $taskIds)
+            ->get(['id', $rootType, 'sub_assembly_id']);
+
+        $saIds = $tasks->pluck('sub_assembly_id')->filter()->unique()->values()->all();
+        $rootBySa = $saIds === [] ? [] : $this->rootMapFor($rootType, $saIds);
+
+        foreach ($tasks as $t) {
+            if ($t->{$rootType}) {
+                continue;
+            }
+            if ($t->sub_assembly_id && isset($rootBySa[(int) $t->sub_assembly_id])) {
+                continue;
+            }
+            return false;
+        }
+
+        return $tasks->count() === count($taskIds);
+    }
+
+    /**
      * Pour chaque ligne racine fournie, nombre total de sous-ensembles qui en
      * descendent (toutes profondeurs) et profondeur maximale atteinte.
      * Utilisé par l'index des lignes (devis / commande) pour afficher un

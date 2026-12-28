@@ -140,6 +140,8 @@ class N2PPayloadBuilder
             ->whereIn('type', [1, 7])
             ->with(['service', 'MethodsTools'])
             ->get();
+        // planned_time_min (TotalTime) : quantités en une requête par niveau
+        Task::preloadLineQuantities($nested);
 
         return $direct->concat($nested);
     }

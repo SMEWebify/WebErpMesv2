@@ -342,6 +342,8 @@ class OrderLines extends Model
         $nestedCount = 0;
         if (!empty($subAssemblyIds)) {
             $nested = \App\Models\Planning\Task::whereIn('sub_assembly_id', $subAssemblyIds)->get();
+            // Quantité de ligne des tâches de sous-ensemble en une requête par niveau
+            \App\Models\Planning\Task::preloadLineQuantities($nested);
             $nestedCount = $nested->count();
             $sumPercentNested = $nested->reduce(function ($sum, $task) {
                 return $sum + min(100, $task->progress());

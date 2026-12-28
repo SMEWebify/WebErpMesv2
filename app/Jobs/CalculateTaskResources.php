@@ -130,10 +130,21 @@ class CalculateTaskResources implements ShouldQueue
         // Toutes les affectations de la ressource, quel que soit le rôle : une
         // ressource a une seule nature. load_factor porte la quotité réservée
         // (0,5 h de main-d'œuvre par heure machine si un opérateur tient 2 machines).
-        MethodsRessources::with(['shiftPattern.slots', 'tasks' => function ($q) {
+        // Les colonnes de rattachement (ligne, sous-ensemble, quantité propre) sont
+        // nécessaires au temps de la tâche : sans elles, TotalTime() retombait sur
+        // tasks.qty (1 à la saisie) et la charge existante était sous-estimée.
+        $resources = MethodsRessources::with(['shiftPattern.slots', 'tasks' => function ($q) {
             $q->whereNotNull('start_date')
-              ->select('tasks.id', 'tasks.start_date', 'tasks.seting_time', 'tasks.unit_time', 'tasks.qty');
-        }])->get()->each(function (MethodsRessources $resource) use (&$map) {
+              ->select(
+                  'tasks.id', 'tasks.start_date', 'tasks.seting_time', 'tasks.unit_time', 'tasks.qty',
+                  'tasks.planned_qty', 'tasks.order_lines_id', 'tasks.quote_lines_id', 'tasks.sub_assembly_id'
+              )
+              ->with(['OrderLines:id,qty', 'QuoteLines:id,qty']);
+        }])->get();
+
+        Task::preloadLineQuantities($resources->flatMap(fn (MethodsRessources $resource) => $resource->tasks));
+
+        $resources->each(function (MethodsRessources $resource) use (&$map) {
             $map[$resource->id] = ['_model' => $resource, 'capacity' => [], 'used' => []];
 
             foreach ($resource->tasks->sortBy('id') as $task) {

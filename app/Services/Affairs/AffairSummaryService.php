@@ -365,13 +365,13 @@ class AffairSummaryService
         $lineById = $lines->keyBy('id');
         $lineIds  = $lineById->keys()->all();
 
-        // Phase 11 : descendants multi-niveau + map sa_id → ligne racine, par la
-        // primitive partagée (SubAssemblyTree::rootMapFor).
+        // Phase 11 : descendants multi-niveau + sa_id → [ligne racine, multiplicateur]
+        // (produit des quantités des sous-ensembles traversés), une requête par niveau.
         $tree = app(\App\Services\Planning\SubAssemblyTree::class);
         $subAssemblyIds = $tree->descendantIds('order_lines_id', $lineIds);
-        $rootLineBySaId = empty($subAssemblyIds)
+        $rootBySaId = empty($subAssemblyIds)
             ? []
-            : $tree->rootMapFor('order_lines_id', $subAssemblyIds);
+            : app(\App\Services\Planning\SubAssemblyQuantities::class)->orderLineFactors($subAssemblyIds);
 
         // Poste de charge joint (pas de requête en plus) pour le visa de libération.
         $tasks = Task::query()
@@ -391,8 +391,11 @@ class AffairSummaryService
 
         // Tâches de sous-ensemble : rattachées à leur ligne racine pour la suite.
         foreach ($tasks as $task) {
+            $task->qty_factor = 1.0;
             if ($task->order_lines_id === null && $task->sub_assembly_id !== null) {
-                $task->order_lines_id = $rootLineBySaId[(int) $task->sub_assembly_id] ?? null;
+                [$rootLineId, $factor] = $rootBySaId[(int) $task->sub_assembly_id] ?? [null, 1.0];
+                $task->order_lines_id = $rootLineId;
+                $task->qty_factor = $factor;
             }
         }
         // Chaîne cassée (racine introuvable) : écarté plutôt que d'alimenter la mauvaise ligne.
@@ -409,7 +412,8 @@ class AffairSummaryService
 
         return $tasks->map(function ($task) use ($lineById, $activities) {
             $line = $lineById->get($task->order_lines_id);
-            $qty  = (float) ($line->qty ?? $task->qty ?? 0);
+            // Sous-ensemble : exemplaires pour toute la ligne (même règle que Task::GetOrderQtyLine)
+            $qty  = (float) ($line->qty ?? $task->qty ?? 0) * $task->qty_factor;
             $taskActivities = $activities->get($task->id, collect());
 
             $task->orders_id     = $line->orders_id ?? null;

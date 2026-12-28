@@ -323,10 +323,8 @@ class Orders extends Model
     public function getAveragePercentProgressLinesAttribute()
     {
         $SumPercent = $this->OrderLines->filter->isArticle()->reduce(function ($SumPercentLine, $OrderLine) {
-            if($OrderLine->getAveragePercentProgressTaskAttribute() > 100) $OrderLinePerCent = 100;
-            else  $OrderLinePerCent = $OrderLine->getAveragePercentProgressTaskAttribute();
-
-            return $SumPercentLine + $OrderLinePerCent;
+            // Calculée une fois : chaque appel relit les tâches de la ligne
+            return $SumPercentLine + min(100, $OrderLine->getAveragePercentProgressTaskAttribute());
             },0);
 
         $TotalCountLines = $this->OrderLines()->articles()->count();

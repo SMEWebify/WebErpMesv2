@@ -174,6 +174,37 @@ class PurchaseFromQuoteTest extends TestCase
         $this->assertSame(0, Purchases::count());
     }
 
+    public function test_an_operation_of_a_sub_assembly_of_an_order_can_be_ordered(): void
+    {
+        $orderLine = \App\Models\Workflow\OrderLines::factory()->create(['orders_id' => $this->order()->id, 'qty' => 4]);
+        $subAssembly = \App\Models\Planning\SubAssembly::create([
+            'order_lines_id' => $orderLine->id, 'qty' => 2, 'code' => 'SA1', 'label' => 'SA1', 'ordre' => 1, 'unit_price' => 0, 'unit_cost' => 0,
+        ]);
+        $task = $this->task(['sub_assembly_id' => $subAssembly->id]);
+
+        $line = $this->quotationFor($task);
+        $this->post(route('purchases.orders.store', ['id' => $line->purchases_quotation_id]), [
+            'PurchaseQuotationLine' => [$line->id],
+        ])->assertSessionMissing('error');
+
+        $this->assertSame(1, Purchases::count());
+    }
+
+    public function test_an_operation_of_a_sub_assembly_of_a_quote_cannot_be_ordered(): void
+    {
+        $subAssembly = \App\Models\Planning\SubAssembly::create([
+            'quote_lines_id' => $this->quoteLine()->id, 'qty' => 2, 'code' => 'SA1', 'label' => 'SA1', 'ordre' => 1, 'unit_price' => 0, 'unit_cost' => 0,
+        ]);
+        $task = $this->task(['sub_assembly_id' => $subAssembly->id]);
+
+        $line = $this->quotationFor($task);
+        $this->post(route('purchases.orders.store', ['id' => $line->purchases_quotation_id]), [
+            'PurchaseQuotationLine' => [$line->id],
+        ])->assertSessionHas('error');
+
+        $this->assertSame(0, Purchases::count());
+    }
+
     // ------------------------------------------------------------------
     // Brique 2 : prix retenu pour le devis
     // ------------------------------------------------------------------

@@ -181,7 +181,8 @@ class TaskKPIService
             $tasks = Task::whereMonth('start_date', $currentMonth)
                         ->whereYear('start_date', $currentYear)
                         ->get();
-
+            // TRS d'une tâche de sous-ensemble : quantité de ligne en une requête par niveau
+            Task::preloadLineQuantities($tasks);
 
             if ($tasks->count() === 0) {
                 return 0; // Returns 0 if no task

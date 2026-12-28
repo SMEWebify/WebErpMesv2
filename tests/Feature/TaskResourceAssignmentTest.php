@@ -240,6 +240,48 @@ class TaskResourceAssignmentTest extends TestCase
         $this->assertSame(1, $task->resources()->count());
     }
 
+    /**
+     * La charge déjà affectée est relue avec la quantité de la ligne (et, sous un
+     * sous-ensemble, × quantité du sous-ensemble) : avant, l'affectation relisait
+     * les tâches sans leur rattachement et comptait tasks.qty (1 à la saisie).
+     */
+    public function test_existing_load_uses_the_ordered_quantity()
+    {
+        $service = $this->service();
+        $machine = MethodsRessources::factory()->create([
+            'methods_services_id' => $service->id,
+            'capacity' => 1000,
+            'is_labor' => false,
+        ]);
+        $line = OrderLines::factory()->create(['qty' => 10, 'line_type' => 'article']);
+        $subAssembly = \App\Models\Planning\SubAssembly::create([
+            'order_lines_id' => $line->id, 'qty' => 2, 'code' => 'SA', 'label' => 'SA', 'ordre' => 1,
+            'unit_price' => 0, 'unit_cost' => 0,
+        ]);
+        $today = now()->toDateString();
+        $common = [
+            'methods_services_id' => $service->id, 'start_date' => $today,
+            'seting_time' => 0, 'unit_time' => 1, 'qty' => 1, 'planned_qty' => null, 'quote_lines_id' => null,
+        ];
+        $direct = Task::factory()->create($common + ['order_lines_id' => $line->id, 'sub_assembly_id' => null]);
+        $nested = Task::factory()->create($common + ['order_lines_id' => null, 'sub_assembly_id' => $subAssembly->id]);
+        foreach ([$direct, $nested] as $task) {
+            $task->resources()->attach($machine->id, [
+                'role' => TaskResources::ROLE_MACHINE, 'source' => TaskResources::SOURCE_MANUAL, 'load_factor' => 1,
+            ]);
+        }
+
+        $job = new CalculateTaskResources();
+        $map = (function () {
+            $this->capacity = app(\App\Services\ResourceCapacityService::class);
+
+            return $this->buildCapacityMap();
+        })->call($job);
+
+        // 10 pièces × 1 h + (10 × 2) pièces × 1 h, quelle que soit la répartition sur les jours
+        $this->assertEqualsWithDelta(30.0, array_sum($map[$machine->id]['used']), 0.001);
+    }
+
     /** Aucun opérateur réservé s'il n'y a pas de machine libre à conduire. */
     public function test_no_labor_is_booked_when_every_machine_is_saturated()
     {

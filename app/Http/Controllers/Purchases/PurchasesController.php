@@ -387,11 +387,13 @@ class PurchasesController extends Controller
         }
 
         // Opération d'un devis pas encore commandé : prix seulement, pas de commande ferme
-        // (toutes les opérations d'une ligne regroupée : une seule restée sur le devis suffit à refuser)
+        // (toutes les opérations d'une ligne regroupée : une seule restée sur le devis suffit à refuser).
+        // Une opération de sous-ensemble n'a pas d'order_lines_id : elle remonte à la commande par sa chaîne.
         $quoteTaskIds = $quotationLines->pluck('tasks_id')
             ->merge(\App\Models\Purchases\PurchaseLineTask::whereIn('purchase_quotation_line_id', $quotationLines->pluck('id'))->pluck('task_id'))
             ->filter()->unique()->values()->all();
-        if ($quoteTaskIds !== [] && Task::whereIn('id', $quoteTaskIds)->whereNull('order_lines_id')->exists()) {
+        $existingTaskIds = Task::whereIn('id', $quoteTaskIds)->pluck('id')->all();
+        if (! app(\App\Services\Planning\SubAssemblyTree::class)->tasksHaveRoot('order_lines_id', $existingTaskIds)) {
             return redirect()->back()->with('error', __('purchase_affair.quote_not_orderable'));
         }
 
