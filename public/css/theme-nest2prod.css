@@ -129,11 +129,19 @@
      color-scheme: dark;
    
      --bs-body-color: #e2e8f0;
+     --bs-body-color-rgb: 226, 232, 240;
      --bs-body-bg: #0f172a;
-   
+     --bs-body-bg-rgb: 15, 23, 42;
+
+     /* Les classes bg-body-* lisent les variables -rgb : sans elles, le fond
+        de page (body.bg-body-tertiary) restait le gris neutre de Bootstrap
+        (#2b3035) sous des cartes bleu ardoise. Tertiaire entre le fond et le
+        secondaire, comme dans le mode sombre de Bootstrap. */
      --bs-secondary-color: rgba(226, 232, 240, 0.75);
      --bs-secondary-bg: #1e293b;
-     --bs-tertiary-bg: #334155;
+     --bs-secondary-bg-rgb: 30, 41, 59;
+     --bs-tertiary-bg: #172033;
+     --bs-tertiary-bg-rgb: 23, 32, 51;
    
      --bs-primary-text-emphasis: #93c5fd;
      --bs-secondary-text-emphasis: #94a3b8;
