@@ -53,6 +53,7 @@ class WorkstationQueue
                 ->orWhere(fn ($w) => $w->whereDoesntHave('resources')
                     ->where('methods_services_id', $resource->methods_services_id)))
             ->get();
+        Task::preloadLineQuantities($tasks);
 
         if ($tasks->isEmpty()) {
             return collect();

@@ -99,6 +99,7 @@ class WorkshopController extends Controller
               ->orderBy($sortField, $sortAsc ? 'asc' : 'desc');
 
         $tasks = $query->get();
+        Task::preloadLineQuantities($tasks);
 
         return response()->json($tasks->map(function ($task) use ($today) {
             $endDate      = $task->getFormattedEndDateAttribute();

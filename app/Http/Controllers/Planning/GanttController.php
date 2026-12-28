@@ -100,6 +100,7 @@ class GanttController extends Controller
                 ->orderBy('ordre')
                 ->orderBy('id')
                 ->get();
+            Task::preloadLineQuantities($tasks);
 
             // Flèches = liens effectifs du calcul des dates (CalculateTaskDates) :
             // liens saisis, puis liens implicites induits par la hiérarchie des

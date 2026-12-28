@@ -192,7 +192,7 @@ class PlanningController extends Controller
         // Phase 8 : inclure les tâches rangées sous un sous-ensemble (multi-niveau).
         // Historiquement seules `order_lines_id NOT NULL` étaient prises : la charge
         // atelier ignorait toutes les opérations des sous-ensembles d'une commande.
-        return Task::with(['service', 'OrderLines', 'resources'])
+        $tasks = Task::with(['service', 'OrderLines', 'resources'])
                     ->whereBetween('end_date', [$startDate, $endDate])
                     ->where(function (Builder $query) {
                         $query->whereNotNull('order_lines_id')
@@ -202,6 +202,12 @@ class PlanningController extends Controller
                         return $query->where('tasks.type', 1)
                                     ->orWhere('tasks.type', 7);
                     })->get();
+
+        // Heures d'une tâche de sous-ensemble = quantité de la ligne × quantités
+        // des sous-ensembles : résolues pour toute la période d'un coup.
+        Task::preloadLineQuantities($tasks);
+
+        return $tasks;
     }
 
     /**

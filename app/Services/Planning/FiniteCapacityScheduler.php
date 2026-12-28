@@ -143,6 +143,8 @@ class FiniteCapacityScheduler
             return $line->Task;
         }
         $nestedTasks = Task::whereIn('sub_assembly_id', $descendantIds)->get();
+        // Durée = quantité de la ligne × quantités des sous-ensembles.
+        Task::preloadLineQuantities($nestedTasks);
         return $line->Task->concat($nestedTasks)->values();
     }
 

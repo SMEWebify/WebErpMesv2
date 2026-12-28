@@ -66,6 +66,7 @@ class CalculateTaskResources implements ShouldQueue
             ->with('service.Ressources.shiftPattern.slots')
             ->orderBy('id')
             ->chunkById(50, function ($tasks) use ($totalTasks, &$processed, &$capacityMap, &$batchMsgs) {
+                Task::preloadLineQuantities($tasks);
                 foreach ($tasks as $task) {
                     $processed++;
                     $batchMsgs[] = $this->assignResource($task, $capacityMap);

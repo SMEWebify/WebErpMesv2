@@ -387,6 +387,8 @@ class TaskManageApiController extends Controller
                 ->orderBy('ordre')
                 ->get();
 
+            // Quantité de ligne des tâches de sous-ensemble en quelques requêtes, pas par tâche.
+            Task::preloadLineQuantities($techCut->concat($bom));
             $technicalCutData = $techCut->map(fn($t) => $this->formatTask($t, $currency))->values();
             $bomData          = $bom->map(fn($t) => $this->formatTask($t, $currency))->values();
             // Compteurs en 2 requêtes, pas une par ligne : enfants directs + tasks
@@ -1331,6 +1333,7 @@ class TaskManageApiController extends Controller
             ->whereIn('type', [2, 3, 4, 5, 6, 8])
             ->orderBy('ordre')
             ->get()
+            ->tap(fn ($tasks) => Task::preloadLineQuantities($tasks))
             ->map(fn($t) => $this->formatTask($t, $currency))
             ->values();
 
@@ -1339,6 +1342,7 @@ class TaskManageApiController extends Controller
             ->whereIn('type', [1, 7])
             ->orderBy('ordre')
             ->get()
+            ->tap(fn ($tasks) => Task::preloadLineQuantities($tasks))
             ->map(fn($t) => $this->formatTask($t, $currency))
             ->values();
 
@@ -1390,9 +1394,11 @@ class TaskManageApiController extends Controller
 
         $techCut = Task::with(['service', 'Component', 'MethodsTools', 'status'])
             ->where($fk, $idLine)->whereIn('type', [1, 7])->orderBy('ordre')->get()
+            ->tap(fn ($tasks) => Task::preloadLineQuantities($tasks))
             ->map(fn($t) => $this->formatTask($t, $currency))->values();
         $bom = Task::with(['service', 'Component', 'MethodsTools', 'status'])
             ->where($fk, $idLine)->whereIn('type', [2, 3, 4, 5, 6, 8])->orderBy('ordre')->get()
+            ->tap(fn ($tasks) => Task::preloadLineQuantities($tasks))
             ->map(fn($t) => $this->formatTask($t, $currency))->values();
 
         return response()->json([

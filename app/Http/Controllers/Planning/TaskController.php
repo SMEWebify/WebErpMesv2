@@ -69,6 +69,7 @@ class TaskController extends Controller
         ->orderBy('id', 'desc')
         ->limit(2000)
         ->get();
+        Task::preloadLineQuantities($tasks);
 
         // Cadenas « sans BPF » : calculé sur les relations déjà chargées, sans requête.
         $release = app(ProductionRelease::class);

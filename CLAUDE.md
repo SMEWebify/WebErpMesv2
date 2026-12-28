@@ -1423,6 +1423,23 @@ ne s'imprimait plus (client dcmetal, nov. 2026). Textes `resources/lang/*/order_
 - Lignes déjà en prix calculé : **non modifiées**, listées par `wem:orders:calculated-price-lines`.
 - Tests : `tests/Feature/OrderLineCalculatedPriceTest.php`, `resources/js/tests/lib/calculatedPrice.test.js`.
 
+## Quantité des tâches de sous-ensemble
+
+`Task::GetOrderQtyLine()` d'une tâche rangée sous un sous-ensemble = quantité de la ligne racine
+(commande ou devis) × produit des `qty` des sous-ensembles traversés
+(`App\Services\Planning\SubAssemblyQuantities`, sans état) ; sous-ensemble d'un article : `qty` de la
+tâche, comme avant. Le sous-ensemble est lu **avant** `order_lines_id`. Avant le 2026-12-27, la tâche
+retombait sur sa propre `qty` (1 à la saisie) : planning de charge, durées planifiées, quantité à
+produire, TRS et quantité à acheter (`purchaseQty()`, qui valait `qty²`) ignoraient la quantité
+commandée. Dans une boucle : `Task::preloadLineQuantities($tasks)` (une requête par niveau + lignes),
+posé dans le planning, le calcul des dates et des ressources, le Gantt, les listes de tâches, le poste,
+l'écran de gamme et l'indicateur d'heures par ressource (`TaskKPIService`, qui doit sélectionner `sub_assembly_id`).
+Un sous-ensemble sans ligne (gamme d'article) est mémorisé par le préchargement : pas de nouvelle recherche.
+Le bilan d'affaire, la marge et les graphiques du devis et les réservations calculent seuls (pas
+de double compte). `planned_qty` d'une tâche de sous-ensemble reste lue telle quelle (le bilan la
+rapporte à la quantité du sous-ensemble). Données existantes : relancer « Calculer les dates ».
+Tests : `tests/Feature/Planning/SubAssemblyTaskQuantityTest.php`.
+
 ## Repères d'équipement (nucléaire)
 
 `quote_lines`, `order_lines`, `order_confirmation_lines` portent `equipment_tag` (texte

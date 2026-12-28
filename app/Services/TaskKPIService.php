@@ -111,10 +111,11 @@ class TaskKPIService
         // préchargées pour que TotalTime() ne relise pas la ligne tâche par tâche.
         return Cache::remember('task_resource_hours', now()->addMinutes(10), function () {
             $tasks = Task::query()
-                ->select(['id', 'order_lines_id', 'quote_lines_id', 'qty', 'planned_qty', 'unit_time', 'seting_time'])
+                ->select(['id', 'order_lines_id', 'quote_lines_id', 'sub_assembly_id', 'qty', 'planned_qty', 'unit_time', 'seting_time'])
                 ->whereHas('resources')
                 ->with(['resources:methods_ressources.id,methods_ressources.label', 'OrderLines:id,qty', 'QuoteLines:id,qty'])
                 ->get();
+            Task::preloadLineQuantities($tasks);
             $resourceHours = [];
 
             foreach ($tasks as $task) {

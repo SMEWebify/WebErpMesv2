@@ -210,7 +210,7 @@ class CalculateTaskDates implements ShouldQueue
         $subAssemblyIds = app(\App\Services\Planning\SubAssemblyTree::class)
             ->descendantIds('order_lines_id', [$line->id]);
 
-        return Task::with(array_merge(['predecessorLinks'], $taskWith))
+        $tasks = Task::with(array_merge(['predecessorLinks'], $taskWith))
             ->withExists(['taskActivities as has_started' => function (Builder $query) {
                 return $query->whereIn('type', [TaskActivities::TYPE_START, TaskActivities::TYPE_FINISH]);
             }])
@@ -227,6 +227,11 @@ class CalculateTaskDates implements ShouldQueue
             ->orderBy('ordre')
             ->orderBy('id')
             ->get();
+
+        // Durée des tâches de sous-ensemble : quantité de la ligne × quantités des SA.
+        Task::preloadLineQuantities($tasks);
+
+        return $tasks;
     }
 
     private function initializeProgress(): void

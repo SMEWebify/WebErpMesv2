@@ -113,6 +113,8 @@ class Task extends Model
      * répétés dans les boucles de calcul (BusinessBalance, calculators, Gantt).
      */
     private ?float $cachedOrderQtyLine = null;
+    /** Sous-ensemble déjà cherché par preloadLineQuantities() sans quantité de ligne (gamme d'article). */
+    private bool $subAssemblyLookedUp = false;
     private ?int $cachedLogStartTime = null;
     private ?int $cachedLogEndTime = null;
     private ?int $cachedLogWorkedSeconds = null;
@@ -382,12 +384,27 @@ class Task extends Model
      * is tied to a quote line (before an order exists), it falls back to the
      * quote line quantity or the task's own quantity.
      *
+     * Tâche rangée sous un sous-ensemble : quantité de la ligne racine × produit
+     * des quantités des sous-ensembles traversés (`SubAssemblyQuantities`).
+     * Avant, elle retombait sur sa propre `qty` (1 par défaut à la saisie) : le
+     * planning, les durées planifiées et les quantités à acheter ignoraient la
+     * quantité commandée. Sous-ensemble d'un article (gamme type) : repli inchangé.
+     * Dans une boucle, appeler `Task::preloadLineQuantities()` d'abord.
+     *
      * @return int The quantity of the related line or task.
      */
     public function GetOrderQtyLine()
     {
         if ($this->cachedOrderQtyLine !== null) {
             return $this->cachedOrderQtyLine;
+        }
+
+        if (!empty($this->sub_assembly_id) && !$this->subAssemblyLookedUp) {
+            $quantities = app(\App\Services\Planning\SubAssemblyQuantities::class)
+                ->lineQuantities([(int) $this->sub_assembly_id]);
+            if (isset($quantities[(int) $this->sub_assembly_id])) {
+                return $this->cachedOrderQtyLine = $quantities[(int) $this->sub_assembly_id];
+            }
         }
 
         if (!empty($this->order_lines_id)) {
@@ -414,6 +431,37 @@ class Task extends Model
         }
 
         return $this->cachedOrderQtyLine = (float) ($this->qty ?? 0);
+    }
+
+    /**
+     * Résout en quelques requêtes la quantité de ligne des tâches de
+     * sous-ensemble d'une collection (une requête par niveau + lignes racines),
+     * au lieu d'une remontée par tâche dans les boucles (planning, Gantt,
+     * calcul des dates). Les autres tâches ne sont pas touchées.
+     *
+     * @param  iterable  $tasks  tâches (les autres éléments sont ignorés)
+     */
+    public static function preloadLineQuantities(iterable $tasks): void
+    {
+        $pending = [];
+        foreach ($tasks as $task) {
+            if ($task instanceof self && $task->sub_assembly_id && $task->cachedOrderQtyLine === null && !$task->subAssemblyLookedUp) {
+                $pending[] = $task;
+            }
+        }
+        if ($pending === []) {
+            return;
+        }
+
+        $quantities = app(\App\Services\Planning\SubAssemblyQuantities::class)
+            ->lineQuantities(array_map(fn (self $task) => (int) $task->sub_assembly_id, $pending));
+
+        foreach ($pending as $task) {
+            $task->subAssemblyLookedUp = true;
+            if (isset($quantities[(int) $task->sub_assembly_id])) {
+                $task->cachedOrderQtyLine = $quantities[(int) $task->sub_assembly_id];
+            }
+        }
     }
 
     /**
