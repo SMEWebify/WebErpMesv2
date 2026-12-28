@@ -6,24 +6,70 @@
 // Built with Bootstrap 5 primitives (Tailwind is not available here).
 //
 
+// Neutral scale and tones are CSS custom properties so the screen follows
+// the light / dark mode of AdminLTE (`data-bs-theme`).
 $lp-orange:      #f97316;
-$lp-orange-soft: #ffedd5;
 $lp-orange-dark: #ea580c;
-$lp-slate-50:    #f8fafc;
-$lp-slate-100:   #f1f5f9;
-$lp-slate-200:   #e2e8f0;
-$lp-slate-300:   #cbd5e1;
-$lp-slate-400:   #94a3b8;
-$lp-slate-500:   #64748b;
-$lp-slate-600:   #475569;
-$lp-slate-700:   #334155;
-$lp-slate-800:   #1e293b;
+$lp-surface:     var(--lp-surface);
+$lp-slate-50:    var(--lp-slate-50);
+$lp-slate-100:   var(--lp-slate-100);
+$lp-slate-200:   var(--lp-slate-200);
+$lp-slate-300:   var(--lp-slate-300);
+$lp-slate-400:   var(--lp-slate-400);
+$lp-slate-500:   var(--lp-slate-500);
+$lp-slate-600:   var(--lp-slate-600);
+$lp-slate-700:   var(--lp-slate-700);
+$lp-slate-800:   var(--lp-slate-800);
 
 .lp-app {
+    --lp-surface:   #fff;
+    --lp-slate-50:  #f8fafc;
+    --lp-slate-100: #f1f5f9;
+    --lp-slate-200: #e2e8f0;
+    --lp-slate-300: #cbd5e1;
+    --lp-slate-400: #94a3b8;
+    --lp-slate-500: #64748b;
+    --lp-slate-600: #475569;
+    --lp-slate-700: #334155;
+    --lp-slate-800: #1e293b;
+    --lp-cell-weekend: rgba(241, 245, 249, .6);
+    --lp-cell-off:     rgba(226, 232, 240, .4);
+    --lp-cell-today:   rgba(255, 237, 213, .35);
+    --lp-row-over-bg:  #fef2f2;
+    --lp-low-bg:    #dcfce7; --lp-low-fg:    #166534;
+    --lp-medium-bg: #fef9c3; --lp-medium-fg: #854d0e;
+    --lp-high-bg:   #ffedd5; --lp-high-fg:   #9a3412;
+    --lp-over-bg:   #fee2e2; --lp-over-fg:   #991b1b;
+    --lp-warn-bg:   #fef3c7; --lp-warn-fg:   #92400e; --lp-warn-hover: #fde68a;
+
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
     color: $lp-slate-700;
+}
+
+// Dark mode: neutral scale inverted, tones as translucent tints.
+// Sticky backgrounds (surface, overloaded row head) stay opaque.
+[data-bs-theme="dark"] .lp-app {
+    --lp-surface:   var(--bs-body-bg);
+    --lp-slate-50:  #2b3035;
+    --lp-slate-100: #343a40;
+    --lp-slate-200: #495057;
+    --lp-slate-300: #5c636a;
+    --lp-slate-400: #8b939b;
+    --lp-slate-500: #adb5bd;
+    --lp-slate-600: #c4cbd2;
+    --lp-slate-700: #dee2e6;
+    --lp-slate-800: #f1f3f5;
+    --lp-cell-weekend: rgba(255, 255, 255, .03);
+    --lp-cell-off:     rgba(255, 255, 255, .06);
+    --lp-cell-today:   rgba(249, 115, 22, .08);
+    --lp-row-over-bg:  #3a2a2d;
+    --lp-low-bg:    rgba(34, 197, 94, .18);  --lp-low-fg:    #86efac;
+    --lp-medium-bg: rgba(234, 179, 8, .18);  --lp-medium-fg: #fde047;
+    --lp-high-bg:   rgba(249, 115, 22, .2);  --lp-high-fg:   #fdba74;
+    --lp-over-bg:   rgba(239, 68, 68, .22);  --lp-over-fg:   #fca5a5;
+    --lp-warn-bg:   rgba(245, 158, 11, .18); --lp-warn-fg:   #fcd34d; --lp-warn-hover: rgba(245, 158, 11, .28);
 }
 
 // ─── Top bar ───────────────────────────────────────────────────────────
@@ -57,7 +103,7 @@ $lp-slate-800:   #1e293b;
     overflow: hidden;
     border: 1px solid $lp-slate-200;
     border-radius: .5rem;
-    background-color: #fff;
+    background-color: $lp-surface;
     box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
 }
 
@@ -160,7 +206,7 @@ $lp-slate-800:   #1e293b;
     height: 32px;
     border: 1px solid $lp-slate-200;
     border-radius: .5rem;
-    background-color: #fff;
+    background-color: $lp-surface;
     color: $lp-slate-500;
     box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
     transition: background-color .15s ease, color .15s ease;
@@ -178,7 +224,7 @@ $lp-slate-800:   #1e293b;
     padding: 0 .85rem;
     border: 1px solid $lp-slate-200;
     border-radius: .5rem;
-    background-color: #fff;
+    background-color: $lp-surface;
     color: $lp-slate-600;
     font-size: .75rem;
     font-weight: 600;
@@ -195,7 +241,7 @@ $lp-slate-800:   #1e293b;
     padding: 1rem 1.25rem;
     border: 1px solid $lp-slate-200;
     border-radius: 1rem;
-    background-color: #fff;
+    background-color: $lp-surface;
     box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
 }
 
@@ -246,7 +292,7 @@ $lp-slate-800:   #1e293b;
         height: 34px;
         border-color: $lp-slate-200;
         border-radius: .5rem;
-        background-color: #fff;
+        background-color: $lp-surface;
         color: $lp-slate-700;
         font-size: .8rem;
         box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
@@ -320,11 +366,11 @@ $lp-slate-800:   #1e293b;
     }
 
     &--warn {
-        background-color: #fef3c7;
-        color: #92400e;
+        background-color: var(--lp-warn-bg);
+        color: var(--lp-warn-fg);
 
         &:hover {
-            background-color: #fde68a;
+            background-color: var(--lp-warn-hover);
         }
     }
 }
@@ -334,7 +380,7 @@ $lp-slate-800:   #1e293b;
 .lp-heatmap-card {
     border: 1px solid $lp-slate-200;
     border-radius: 1rem;
-    background-color: #fff;
+    background-color: $lp-surface;
     box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
     overflow: hidden;
 }
@@ -382,7 +428,7 @@ $lp-row-col: 240px;
     min-width: $lp-row-col;
     max-width: $lp-row-col;
     padding: .65rem .9rem !important;
-    background-color: #fff;
+    background-color: $lp-surface;
     text-align: left;
     font-weight: 400;
     border-bottom: 1px solid $lp-slate-100;
@@ -458,8 +504,8 @@ $lp-row-col: 240px;
     align-items: center;
     padding: .05rem .45rem;
     border-radius: 999px;
-    background-color: #fee2e2;
-    color: #b91c1c;
+    background-color: var(--lp-over-bg);
+    color: var(--lp-over-fg);
     font-weight: 600;
 }
 
@@ -469,7 +515,7 @@ $lp-row-col: 240px;
     padding: 0 .3rem;
     border: 1px solid $lp-slate-200;
     border-radius: .35rem;
-    background-color: #fff;
+    background-color: $lp-surface;
     font-size: .68rem;
     color: $lp-slate-600;
 
@@ -486,7 +532,7 @@ $lp-row-col: 240px;
     position: sticky;
     top: 0;
     z-index: 3;
-    background-color: #fff;
+    background-color: $lp-surface;
 }
 
 .lp-heatmap thead th.lp-row-head {
@@ -574,13 +620,13 @@ $lp-row-col: 240px;
     &:last-child { border-right: 0; }
 
     &.is-weekend {
-        background-color: rgba($lp-slate-100, .6);
+        background-color: var(--lp-cell-weekend);
     }
     &.is-off {
-        background-color: rgba($lp-slate-200, .4);
+        background-color: var(--lp-cell-off);
     }
     &.is-today {
-        background-color: rgba($lp-orange-soft, .35);
+        background-color: var(--lp-cell-today);
     }
     &.is-week-start:not(.is-today) {
         border-left: 1px solid $lp-slate-200;
@@ -648,7 +694,7 @@ $lp-row-col: 240px;
     box-shadow:
         inset 3px 0 0 #ef4444,
         6px 0 6px -6px rgba(15, 23, 42, .08);
-    background-color: #fef2f2;
+    background-color: var(--lp-row-over-bg);
 }
 
 // ─── Tones ─────────────────────────────────────────────────────────────
@@ -659,23 +705,23 @@ $lp-row-col: 240px;
 }
 
 .lp-tone-low {
-    background-color: #dcfce7;
-    color: #166534;
+    background-color: var(--lp-low-bg);
+    color: var(--lp-low-fg);
 }
 
 .lp-tone-medium {
-    background-color: #fef9c3;
-    color: #854d0e;
+    background-color: var(--lp-medium-bg);
+    color: var(--lp-medium-fg);
 }
 
 .lp-tone-high {
-    background-color: #ffedd5;
-    color: #9a3412;
+    background-color: var(--lp-high-bg);
+    color: var(--lp-high-fg);
 }
 
 .lp-tone-over {
-    background-color: #fee2e2;
-    color: #991b1b;
+    background-color: var(--lp-over-bg);
+    color: var(--lp-over-fg);
 }
 
 .lp-tone-weekend {
@@ -689,7 +735,7 @@ $lp-row-col: 240px;
 }
 
 .lp-tone-none {
-    background-color: #fff;
+    background-color: $lp-surface;
     color: $lp-slate-400;
 }
 
@@ -703,7 +749,7 @@ $lp-row-col: 240px;
 
 .lp-custom-capacity {
     padding: .75rem 1rem 1rem;
-    background-color: #fff;
+    background-color: $lp-surface;
     border-top: 1px solid $lp-slate-100;
 }
 
