@@ -15,6 +15,8 @@ use Tests\Unit\Cad\BvcFixture;
 
 class BvcNestPreviewTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     protected function setUp(): void

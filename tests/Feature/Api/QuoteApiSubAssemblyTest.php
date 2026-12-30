@@ -22,6 +22,8 @@ use Tests\TestCase;
  */
 class QuoteApiSubAssemblyTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     private Companies $company;

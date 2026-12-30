@@ -13,6 +13,8 @@ use App\Services\SelectDataService;
 
 class ServicesControllerTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     protected $mockSelectDataService;

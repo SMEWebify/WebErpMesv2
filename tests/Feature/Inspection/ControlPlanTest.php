@@ -25,6 +25,8 @@ use Tests\TestCase;
  */
 class ControlPlanTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     private User $user;
     private Companies $customer;
 

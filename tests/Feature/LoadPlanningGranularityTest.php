@@ -21,6 +21,8 @@ use Tests\TestCase;
  */
 class LoadPlanningGranularityTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     private const MONDAY = '2026-08-17';

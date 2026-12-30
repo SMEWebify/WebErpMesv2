@@ -12,8 +12,9 @@
       <div class="col-3">
         <x-adminlte-profile-widget name="{{ $User->name }}" desc="{{ $User->GetPrettyCreatedAttribute() }}" theme="primary"
           img="{{ $User->adminlte_image() }}">
-          <x-adminlte-profile-col-item class="text-primary border-end" icon="far fa-envelope" title="E-mail" text="{{ $User->email }}" size=6 badge="primary"/>
-          <x-adminlte-profile-col-item class="text-danger" icon="fas fa-lg fa-phone" title="{{ __('general_content.phone_trans_key') }}" text="{{ $User->personnal_phone_number }}" size=6 badge="danger"/>
+          {{-- Annuaire ouvert à toute l'usine : e-mail professionnel seulement, le
+               téléphone personnel reste dans la fiche salarié (RH). --}}
+          <x-adminlte-profile-col-item class="text-primary" icon="far fa-envelope" title="E-mail" text="{{ $User->email }}" size=12 badge="primary"/>
         </x-adminlte-profile-widget>
       </div>
       @endforeach

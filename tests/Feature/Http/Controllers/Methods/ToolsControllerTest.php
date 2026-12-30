@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Storage;
 
 class ToolsControllerTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     protected $selectDataService;

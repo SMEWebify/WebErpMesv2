@@ -29,6 +29,8 @@ use Tests\TestCase;
  */
 class QualityTestsTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     private User $user;
     private QualityTests $service;
 

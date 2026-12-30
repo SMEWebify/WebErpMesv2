@@ -175,11 +175,13 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         });
 
 
-    Route::get('/reports', 'App\\Http\\Controllers\\ReportsController@index')->middleware(['auth', 'verified', 'has.role', 'check.factory'])->name('reports');
-    Route::get('/reports/accounting', 'App\\Http\\Controllers\\ReportsController@accounting')->middleware(['auth', 'verified', 'has.role', 'check.factory'])->name('reports.accounting');
+    // reports-menu / documents-menu ne masquaient que l'entrée de menu : tout rôle
+    // ouvrait ces écrans par l'URL (même faille que GHSA-xc5j-gjjv-phcm).
+    Route::get('/reports', 'App\\Http\\Controllers\\ReportsController@index')->middleware(['auth', 'verified', 'has.role', 'check.factory', 'permission:reports-menu'])->name('reports');
+    Route::get('/reports/accounting', 'App\\Http\\Controllers\\ReportsController@accounting')->middleware(['auth', 'verified', 'has.role', 'check.factory', 'permission:reports-menu|accounting-menu'])->name('reports.accounting');
 
     Route::get('/documents', [DocumentController::class, 'index'])
-        ->middleware(['auth', 'verified', 'has.role', 'check.factory'])
+        ->middleware(['auth', 'verified', 'has.role', 'check.factory', 'permission:documents-menu'])
         ->name('documents.index');
 
     // Guides utilisateur : un dossier par guide sous resources/guides (App\Services\Guides\GuideLibrary).
@@ -299,7 +301,8 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
     });
 
     // Configurateurs externes depuis les lignes d'un devis ou d'une commande.
-    Route::group(['prefix' => 'configurators', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    // Lignes de devis / commande : open() contrôle le droit du type de document.
+    Route::group(['prefix' => 'configurators', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:quotes-menu|orders-menu']], function () {
         Route::post('/{type}/{documentId}/open',    [\App\Http\Controllers\Workflow\LineConfiguratorController::class, 'open'])->where('type', 'quote|order')->whereNumber('documentId')->middleware('throttle:20,1')->name('configurators.open');
         Route::post('/sessions/{session}/result',   [\App\Http\Controllers\Workflow\LineConfiguratorController::class, 'result'])->whereUuid('session')->middleware('throttle:30,1')->name('configurators.result');
         Route::post('/sessions/{session}/apply',    [\App\Http\Controllers\Workflow\LineConfiguratorController::class, 'apply'])->whereUuid('session')->middleware('throttle:20,1')->name('configurators.apply');
@@ -788,6 +791,8 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
     });
 
     Route::group(['prefix' => 'print', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+        // Volontairement ouverte à tout rôle : document d'atelier sans prix, imprimé
+        // depuis l'écran tâche du bureau, et servi à tous par /workshop/Documents.
         Route::get('/order/manufacturing/{Document}', 'App\Http\Controllers\PrintController@printOrderManufacturingInstruction')->name('print.manufacturing.instruction');
     });
 
@@ -805,7 +810,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::get('/purchase/quotation/{Document}', 'App\Http\Controllers\PrintController@getPurchaseQuotationPdf')->middleware('permission:purchases-menu')->name('pdf.purchase.quotation');
         Route::get('/purchase/{Document}', 'App\Http\Controllers\PrintController@getPurchasePdf')->middleware('permission:purchases-menu')->name('pdf.purchase');
         Route::get('/receipt/{Document}', 'App\Http\Controllers\PrintController@getReceiptPdf')->middleware('permission:purchases-menu')->name('pdf.receipt');
-        Route::get('/nc/{Document}', 'App\Http\Controllers\PrintController@getNCPdf')->name('pdf.nc');
+        Route::get('/nc/{Document}', 'App\Http\Controllers\PrintController@getNCPdf')->middleware('permission:quality-menu')->name('pdf.nc');
     });
 
     // accounting-menu ne masquait que l'entrée de menu (GHSA-2cj6-8m44-xw88) ;
@@ -917,10 +922,12 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
     });
 
     Route::group(['prefix' => 'times', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
-        // Index route
-        Route::get('/', 'App\Http\Controllers\Times\TimesController@index')->name('times');
+        // settings-time-menu ne masquait que le menu : tout rôle modifiait jours fériés,
+        // horaires, arrêts machine (capacité du planning) par l'URL.
+        Route::get('/', 'App\Http\Controllers\Times\TimesController@index')->middleware('permission:settings-time-menu')->name('times');
     
-        // Absence routes
+        // Demandes d'absence : ouvertes à tous depuis le profil ; AbsenceController
+        // réserve la saisie pour autrui et la décision aux RH / au responsable.
         Route::group(['prefix' => 'absence'], function () {
             Route::post('/create', 'App\Http\Controllers\Times\AbsenceController@store')->name('times.absence.create');
             Route::post('/edit/{id}', 'App\Http\Controllers\Times\AbsenceController@update')->name('times.absence.update');
@@ -928,25 +935,25 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         });
     
         // Bank Holiday routes
-        Route::group(['prefix' => 'banckholiday'], function () {
+        Route::group(['prefix' => 'banckholiday', 'middleware' => ['permission:settings-time-menu']], function () {
             Route::post('/create', 'App\Http\Controllers\Times\BanckHolidayController@store')->name('times.banckholiday.create');
             Route::post('/edit/{id}', 'App\Http\Controllers\Times\BanckHolidayController@update')->name('times.banckholiday.update');
         });
     
         // ImproductTime routes
-        Route::group(['prefix' => 'improducttime'], function () {
+        Route::group(['prefix' => 'improducttime', 'middleware' => ['permission:settings-time-menu']], function () {
             Route::post('/create', 'App\Http\Controllers\Times\ImproductTimeController@store')->name('times.improducttime.create');
             Route::post('/edit/{id}', 'App\Http\Controllers\Times\ImproductTimeController@update')->name('times.improducttime.update');
         });
     
         // MachineEvent routes
-        Route::group(['prefix' => 'machineevent'], function () {
+        Route::group(['prefix' => 'machineevent', 'middleware' => ['permission:settings-time-menu']], function () {
             Route::post('/create', 'App\Http\Controllers\Times\MachineEventController@store')->name('times.machineevent.create');
             Route::post('/edit/{id}', 'App\Http\Controllers\Times\MachineEventController@update')->name('times.machineevent.update');
         });
     
         // Work shift patterns routes (1x8, 2x8, 3x8...)
-        Route::group(['prefix' => 'shift'], function () {
+        Route::group(['prefix' => 'shift', 'middleware' => ['permission:settings-time-menu']], function () {
             Route::get('/', 'App\Http\Controllers\Times\ShiftPatternsController@index')->name('times.shift');
             Route::post('/create', 'App\Http\Controllers\Times\ShiftPatternsController@store')->name('times.shift.create');
             Route::post('/edit/{id}', 'App\Http\Controllers\Times\ShiftPatternsController@update')->name('times.shift.update');
@@ -956,11 +963,13 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
     });
 
     Route::group(['prefix' => 'products', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
-        // Lookups shared with quotes, orders, purchases, tasks and quality: any
-        // role picking a product on a line needs them, so they stay outside the
-        // catalogue permission below.
-        Route::get('/json/select-data', 'App\Http\Controllers\Products\ProductsController@selectDataJson')->name('products.json.select-data');
-        Route::get('/json/search', 'App\Http\Controllers\Products\ProductsController@searchJson')->name('products.json.search');
+        // Lookups shared with quotes, orders, purchases, stock and quality: open to
+        // the modules whose screens pick a product, not to any role (they return
+        // code, label and selling price of every product).
+        Route::middleware('permission:products-menu|quotes-menu|orders-menu|purchases-menu|quality-menu|stock-lot-serial-management')->group(function () {
+            Route::get('/json/select-data', 'App\Http\Controllers\Products\ProductsController@selectDataJson')->name('products.json.select-data');
+            Route::get('/json/search', 'App\Http\Controllers\Products\ProductsController@searchJson')->name('products.json.search');
+        });
 
         // Catalogue screens. products-menu used to only hide the menu entry, so
         // any role (asset_manager included) could read and edit products by URL
@@ -1113,11 +1122,17 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
     });
 
     Route::group(['prefix' => 'task', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
-        Route::put('/sync', 'App\Http\Controllers\Planning\TaskController@sync')->name('task.sync');
+        // Kanban (planification).
+        Route::put('/sync', 'App\Http\Controllers\Planning\TaskController@sync')->middleware('permission:scheduling-menu')->name('task.sync');
+    });
+
+    // Gamme d'une ligne de devis, de commande, d'un article ou d'une trame : droit du
+    // document (routing.access, App\Services\Planning\RoutingAccess). Tout rôle
+    // modifiait auparavant la gamme, les quantités et les prix de n'importe quelle
+    // ligne. Les anciennes routes task.delete / task.store / task.update, sans
+    // méthode dans TaskController depuis la gamme React, sont retirées.
+    Route::group(['prefix' => 'task', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'routing.access']], function () {
         Route::get('/{id_type}/{id_page}/show/{id_line}', 'App\Http\Controllers\Planning\TaskController@manage')->name('task.manage');
-        Route::get('/{id_type}/{id_page}/delete/{id_task}', 'App\Http\Controllers\Planning\TaskController@delete')->name('task.delete');
-        Route::post('/create/{id}', 'App\Http\Controllers\Planning\TaskController@store')->name('task.store');
-        Route::post('/update/{id}', 'App\Http\Controllers\Planning\TaskController@update')->name('task.update');
 
         // JSON API — React TaskManagePage
         Route::get('/{id_type}/{id_page}/json/{id_line}',                              'App\Http\Controllers\Planning\TaskManageApiController@initialDataJson')->name('task.manage.json.initial');
@@ -1143,33 +1158,38 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
     Route::group(['prefix' => 'production', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'check.task.status']], function () {
         Route::get('/Task/Statu/Id/{id}', 'App\Http\Controllers\Planning\TaskController@statu')->name('production.task.statu.id');
         Route::get('/Task/Statu', 'App\Http\Controllers\Planning\TaskController@statu')->name('production.task.statu');
-        Route::get('/Task', 'App\Http\Controllers\Planning\TaskController@index')->name('production.task');
         Route::get('/Task/gtd',                    'App\Http\Controllers\Planning\TaskController@gtd')->name('production.task.gtd');
         Route::get('/gtd/json/board',              'App\Http\Controllers\Planning\TaskController@gtdBoard')->name('production.gtd.json.board');
         Route::patch('/gtd/json/move',             'App\Http\Controllers\Planning\TaskController@gtdMove')->name('production.gtd.json.move');
         Route::patch('/gtd/json/assign',           'App\Http\Controllers\Planning\TaskController@gtdAssign')->name('production.gtd.json.assign');
         Route::patch('/gtd/json/priority',         'App\Http\Controllers\Planning\TaskController@gtdPriority')->name('production.gtd.json.priority');
         Route::post('/gtd/json/comment',           'App\Http\Controllers\Planning\TaskController@gtdComment')->name('production.gtd.json.comment');
-        Route::get('/kanban', 'App\Http\Controllers\Planning\TaskController@kanban')->name('production.kanban');
-        Route::get('/calendar/orders', 'App\Http\Controllers\Planning\CalendarController@calendarOders')->name('production.calendar.orders');
-        Route::get('/calendar/tasks', 'App\Http\Controllers\Planning\CalendarController@calendarTasks')->name('production.calendar.tasks');
-        Route::get('/calendar/orders/events', 'App\Http\Controllers\Planning\CalendarController@eventsOrders')->name('production.calendar.orders.events');
-        Route::get('/calendar/tasks/events', 'App\Http\Controllers\Planning\CalendarController@eventsTasks')->name('production.calendar.tasks.events');
-        Route::get('/gantt', 'App\Http\Controllers\Planning\GanttController@index')->name('production.gantt');
-        Route::get('/gantt/order/{order_id}', 'App\Http\Controllers\Planning\GanttController@getTasksByOrder')->name('production.gantt.order');
-        // Jumeau numérique : le package commercial s'il est chargé (FACTORY_TWIN_PATH,
-        // App\Providers\FactoryTwinServiceProvider), sinon la page de présentation.
-        if (\App\Providers\FactoryTwinServiceProvider::available()) {
-            Route::factoryTwin('digital-twin', 'production.digital-twin');
-        } else {
-            Route::view('/digital-twin', 'planning/digital-twin')->name('production.digital-twin');
-        }
-        
-        Route::get('/load-planning', 'App\Http\Controllers\Planning\PlanningController@index')->name('production.load.planning');
-        Route::get('/load-planning/data', 'App\Http\Controllers\Planning\PlanningController@dataJson')->name('production.load.planning.data');
-        Route::get('/load-planning/calculation-status', 'App\Http\Controllers\Planning\PlanningController@calculationStatus')->name('production.load.planning.calculation.status');
-        Route::post('/load-planning/calculate-dates', 'App\Http\Controllers\Planning\PlanningController@calculateDates')->name('production.load.planning.calculate.dates');
-        Route::post('/load-planning/calculate-resources', 'App\Http\Controllers\Planning\PlanningController@calculateResources')->name('production.load.planning.calculate.resources');
+        // Écrans de planification : scheduling-menu ne masquait que le menu (tout rôle
+        // recalculait les dates de toutes les tâches). Le pointage (Task/Statu, écran
+        // tâche du bureau et de l'atelier) et le tableau GTD restent ouverts à tous.
+        Route::middleware('permission:scheduling-menu')->group(function () {
+            Route::get('/Task', 'App\Http\Controllers\Planning\TaskController@index')->name('production.task');
+            Route::get('/kanban', 'App\Http\Controllers\Planning\TaskController@kanban')->name('production.kanban');
+            Route::get('/calendar/orders', 'App\Http\Controllers\Planning\CalendarController@calendarOders')->name('production.calendar.orders');
+            Route::get('/calendar/tasks', 'App\Http\Controllers\Planning\CalendarController@calendarTasks')->name('production.calendar.tasks');
+            Route::get('/calendar/orders/events', 'App\Http\Controllers\Planning\CalendarController@eventsOrders')->name('production.calendar.orders.events');
+            Route::get('/calendar/tasks/events', 'App\Http\Controllers\Planning\CalendarController@eventsTasks')->name('production.calendar.tasks.events');
+            Route::get('/gantt', 'App\Http\Controllers\Planning\GanttController@index')->name('production.gantt');
+            Route::get('/gantt/order/{order_id}', 'App\Http\Controllers\Planning\GanttController@getTasksByOrder')->name('production.gantt.order');
+            // Jumeau numérique : le package commercial s'il est chargé (FACTORY_TWIN_PATH,
+            // App\Providers\FactoryTwinServiceProvider), sinon la page de présentation.
+            if (\App\Providers\FactoryTwinServiceProvider::available()) {
+                Route::factoryTwin('digital-twin', 'production.digital-twin');
+            } else {
+                Route::view('/digital-twin', 'planning/digital-twin')->name('production.digital-twin');
+            }
+
+            Route::get('/load-planning', 'App\Http\Controllers\Planning\PlanningController@index')->name('production.load.planning');
+            Route::get('/load-planning/data', 'App\Http\Controllers\Planning\PlanningController@dataJson')->name('production.load.planning.data');
+            Route::get('/load-planning/calculation-status', 'App\Http\Controllers\Planning\PlanningController@calculationStatus')->name('production.load.planning.calculation.status');
+            Route::post('/load-planning/calculate-dates', 'App\Http\Controllers\Planning\PlanningController@calculateDates')->name('production.load.planning.calculate.dates');
+            Route::post('/load-planning/calculate-resources', 'App\Http\Controllers\Planning\PlanningController@calculateResources')->name('production.load.planning.calculate.resources');
+        });
 
         // JSON API — TaskStatuApp (React)
         // Avant /{id} : « resolve » ne doit pas être pris pour un id.
@@ -1195,7 +1215,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::post('/Task/Statu/Api/{id}/inspection/measures/{measure}/nc', 'App\Http\Controllers\Inspection\InspectionDossierController@taskNonConformity')->name('production.task.statu.api.inspection.nc');
     });
 
-    Route::group(['prefix' => 'nesting', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    Route::group(['prefix' => 'nesting', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:scheduling-menu']], function () {
         Route::get('/', 'App\Http\Controllers\Planning\NestingController@index')->name('nesting.index');
         Route::get('/document', 'App\Http\Controllers\Planning\NestingController@document')->name('nesting.document');
         Route::get('/parts', 'App\Http\Controllers\Planning\NestingController@parts')->name('nesting.parts');
@@ -1450,7 +1470,10 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         });
     });
 
-    Route::group(['prefix' => 'quality', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    // quality-menu ne masquait que le menu : tout rôle lisait et modifiait NC, actions,
+    // causes, dérogations, appareils… par l'URL. Le contrôle en fabrication et la fiche
+    // article passent par inspection-dossiers / inspection-plans (hors de ce préfixe).
+    Route::group(['prefix' => 'quality', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:quality-menu']], function () {
         // Index route
         Route::get('/', 'App\Http\Controllers\Quality\QualityController@index')->name('quality');
         // Ancien écran d'inspection retiré : l'URL (favoris, notifications) mène aux plans qualité.
@@ -1637,7 +1660,14 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         Route::post('/{dossier}/report/pdf', [$reports, 'generate'])->name('inspection.reports.generate');
     });
 
-    Route::group(['prefix' => 'methods', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    // Vue d'ensemble des méthodes : entrée du menu Planification.
+    Route::get('/methods/overview', 'App\Http\Controllers\Methods\MethodsController@overview')
+        ->middleware(['auth', 'verified', 'has.role', 'check.factory', 'permission:methods-menu|scheduling-menu'])
+        ->name('methods.overview');
+
+    // methods-menu ne masquait que le menu : tout rôle modifiait postes, ressources,
+    // unités, outils par l'URL.
+    Route::group(['prefix' => 'methods', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:methods-menu']], function () {
         // Index route
         Route::get('/', 'App\Http\Controllers\Methods\MethodsController@index')->name('methods');
     
@@ -1671,7 +1701,6 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
             Route::post('/edit/{id}', 'App\Http\Controllers\Methods\SectionsController@update')->name('methods.section.update');
         });
 
-        Route::get('/overview', 'App\Http\Controllers\Methods\MethodsController@overview')->name('methods.overview');
     
         // Routes for Ressources
         Route::group(['prefix' => 'ressources'], function () {
@@ -1731,7 +1760,8 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         });
     });
 
-    Route::group(['prefix' => 'osh', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    // osh-menu ne masquait que le menu (risques, incidents, formations).
+    Route::group(['prefix' => 'osh', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:osh-menu']], function () {
         Route::group(['prefix' => 'conformities'], function () {
             Route::get('/', 'App\Http\Controllers\OSH\ConformitiesController@index')->name('osh.conformities');
             Route::post('/create', 'App\Http\Controllers\OSH\ConformitiesController@store')->name('osh.conformities.create');
@@ -1754,8 +1784,8 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
             Route::get('/', 'App\Http\Controllers\OSH\TrainingsController@index')->name('osh.training');
             // Versatility matrix - informative only, gates nothing
             Route::get('/skills-matrix', 'App\Http\Controllers\OSH\SkillsMatrixController@index')->name('osh.skills.matrix');
-            Route::post('/types', 'App\Http\Controllers\OSH\SkillsMatrixController@storeType')->middleware('permission:osh-menu')->name('osh.training.type.store');
-            Route::post('/types/{id}', 'App\Http\Controllers\OSH\SkillsMatrixController@updateType')->middleware('permission:osh-menu')->name('osh.training.type.update');
+            Route::post('/types', 'App\Http\Controllers\OSH\SkillsMatrixController@storeType')->name('osh.training.type.store');
+            Route::post('/types/{id}', 'App\Http\Controllers\OSH\SkillsMatrixController@updateType')->name('osh.training.type.update');
             Route::post('/create', 'App\Http\Controllers\OSH\TrainingsController@store')->name('osh.training.create');
             Route::post('/edit/{id}', 'App\Http\Controllers\OSH\TrainingsController@update')->name('osh.training.update');
         });
@@ -1779,8 +1809,9 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
             ->whereIn('kind', ['pdf', 'attachment'])->name('email-logs.file');
     });
 
-    Route::post('upload-file', 'App\Http\Controllers\FileUpload@fileUpload')->middleware(['auth'])->name('file.store');
-    Route::post('upload-photo', 'App\Http\Controllers\FileUpload@photoUpload')->middleware(['auth'])->name('photo.store');
+    // Même contrôle qu'un dépôt dans la GED (FileUpload::targets()) ; avant, `auth` seul.
+    Route::post('upload-file', 'App\Http\Controllers\FileUpload@fileUpload')->middleware(['auth', 'verified', 'has.role', 'check.factory'])->name('file.store');
+    Route::post('upload-photo', 'App\Http\Controllers\FileUpload@photoUpload')->middleware(['auth', 'verified', 'has.role', 'check.factory'])->name('photo.store');
 
     // Unified document storage — JSON API backing the React FileManager.
     Route::middleware(['auth', 'verified', 'has.role', 'check.factory'])->group(function () {
@@ -1831,7 +1862,8 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
     });
 
     Route::group(['prefix' => 'users'], function () {
-        Route::get('/', 'App\Http\Controllers\UsersController@List')->middleware(['auth'])->name('users');
+        // Annuaire : noms et e-mails professionnels, comptes de l'usine seulement.
+        Route::get('/', 'App\Http\Controllers\UsersController@List')->middleware(['auth', 'verified', 'has.role', 'check.factory'])->name('users');
         Route::get('/Profile/{id}', 'App\Http\Controllers\UsersController@profile')->middleware(['auth'])->name('user.profile');
         Route::get('/Profile/Update', 'App\Http\Controllers\UsersController@update')->middleware(['auth'])->name('user.profile.update');
 
@@ -1852,13 +1884,18 @@ Route::group(['prefix' => LaravelLocalization::setLocale(),
         'App\Http\Controllers\SearchController@showNavbarSearchResults'
 
     )->middleware(['auth', 'verified', 'has.role', 'check.factory']);
-    Route::get('/production-trace/{serialNumber}', [ProductionTraceController::class, 'show'])->name('production.trace.show');
+    // Déclarée sans middleware, elle passait avant celle du dessous : la trace d'un
+    // numéro de série (opérateurs, mouvements, NC) se lisait sans session.
+    Route::get('/production-trace/{serialNumber}', [ProductionTraceController::class, 'show'])
+        ->middleware(['auth', 'verified', 'has.role', 'check.factory'])
+        ->name('production.trace.show');
 
     Route::get('/production-trace/{serial}', 'App\Http\Controllers\ProductionTraceController@show')
         ->middleware(['auth', 'verified', 'has.role', 'check.factory'])
         ->name('production.trace');
 
-    Route::group(['prefix' => 'energy-consumptions', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory']], function () {
+    // Entrée du menu « Votre société ».
+    Route::group(['prefix' => 'energy-consumptions', 'middleware' => ['auth', 'verified', 'has.role', 'check.factory', 'permission:your-company-menu']], function () {
         Route::get('/', [EnergyConsumptionController::class, 'index'])->name('energy-consumptions.index');
         Route::post('/', [EnergyConsumptionController::class, 'store'])->name('energy-consumptions.store');
         Route::get('/{id}', [EnergyConsumptionController::class, 'show'])->name('energy-consumptions.show');

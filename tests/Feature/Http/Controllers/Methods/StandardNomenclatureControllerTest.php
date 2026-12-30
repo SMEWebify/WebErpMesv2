@@ -15,6 +15,8 @@ use App\Http\Requests\Methods\UpdateStandardNomenclatureRequest;
 
 class StandardNomenclatureControllerTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     protected $selectDataService;

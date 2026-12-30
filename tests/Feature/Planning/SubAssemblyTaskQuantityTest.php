@@ -30,6 +30,8 @@ use Tests\TestCase;
  */
 class SubAssemblyTaskQuantityTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     private MethodsServices $service;

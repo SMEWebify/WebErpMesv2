@@ -16,6 +16,8 @@ use Tests\Unit\Cad\NcFixture;
 
 class NcNestPreviewTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     protected function setUp(): void

@@ -28,6 +28,8 @@ use Tests\TestCase;
  */
 class ImportCsvServiceTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use ImportTestFiles;
 
     protected function setUp(): void

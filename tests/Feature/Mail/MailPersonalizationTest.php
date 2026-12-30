@@ -19,6 +19,8 @@ use Tests\TestCase;
  */
 class MailPersonalizationTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     private User $user;

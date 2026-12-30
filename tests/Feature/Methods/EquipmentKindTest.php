@@ -17,6 +17,8 @@ use Tests\TestCase;
  */
 class EquipmentKindTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     protected function setUp(): void

@@ -17,6 +17,19 @@ use ProtoneMedia\LaravelCrossEloquentSearch\Search;
 
 class SearchController extends Controller
 {
+    /** Modèle cherché → droit de son module (celui de son écran). Ordre = ordre des résultats. */
+    private const SOURCES = [
+        Companies::class       => 'companies-menu',
+        Quotes::class          => 'quotes-menu',
+        Orders::class          => 'orders-menu',
+        Deliverys::class       => 'deliverys-menu',
+        Invoices::class        => 'invoices-menu',
+        CreditNotes::class     => 'invoices-menu',
+        Products::class        => 'products-menu',
+        Purchases::class       => 'purchases-menu',
+        PurchaseReceipt::class => 'purchases-menu',
+    ];
+
 /**
      * Show the navbar search results.
      *
@@ -37,19 +50,27 @@ class SearchController extends Controller
 
         Log::info("A navbar search was triggered with next keyword => {$keyword}");
 
-        $results = Search::add(Companies::class, ['code', 'label'])
-                        ->add(Quotes::class, ['code', 'label'])
-                        ->add(Orders::class, ['code', 'label'])
-                        ->add(Deliverys::class, ['code', 'label'])
-                        ->add(Invoices::class, ['code', 'label'])
-                        ->add(CreditNotes::class, ['code', 'label'])
-                        ->add(Products::class, ['code', 'label'])
-                        ->add(Purchases::class, ['code', 'label'])
-                        ->add(PurchaseReceipt::class, ['code', 'label'])
-                        ->beginWithWildcard()
-                        ->orderByModel([
-                            Companies::class, Quotes::class, Orders::class, Deliverys::class, Invoices::class,Products::class,
-                        ])
+        // Seuls les modules que l'utilisateur peut ouvrir : sans ce filtre, la
+        // recherche listait factures, commandes… (numéro, libellé, lien) à un rôle
+        // qui reçoit 403 sur leurs écrans.
+        $models = array_keys(array_filter(
+            self::SOURCES,
+            fn (string $permission) => $request->user()?->can($permission)
+        ));
+
+        if ($models === []) {
+            $results = collect();
+
+            return view('search', compact('results', 'keyword'));
+        }
+
+        $search = Search::new();
+        foreach ($models as $model) {
+            $search = $search->add($model, ['code', 'label']);
+        }
+
+        $results = $search->beginWithWildcard()
+                        ->orderByModel($models)
                         ->search($keyword);
 
         return view('search', compact('results', 'keyword'));

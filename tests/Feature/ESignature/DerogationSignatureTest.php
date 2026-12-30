@@ -22,6 +22,8 @@ use Tests\TestCase;
  */
 class DerogationSignatureTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     private const API = 'https://demo.docusign.net/restapi/v2.1/accounts/acc-1';

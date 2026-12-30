@@ -22,6 +22,8 @@ use Tests\TestCase;
  */
 class DocumentEmailListTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -116,7 +118,15 @@ class DocumentEmailListTest extends TestCase
         $leadLog = new EmailLog(['to' => 'a@b.test', 'subject' => 'x', 'message' => 'x', 'attachment' => 'attachments/x.txt']);
         $leadLog->forceFill(['emailable_type' => Leads::class, 'emailable_id' => 1])->save();
 
+        // GrantsModulePermissions donne leads-menu : on le retire pour vérifier le refus.
+        auth()->user()->revokePermissionTo('leads-menu');
         $this->get(route('email-logs.file', [$leadLog, 'attachment']))->assertForbidden();
+
+        // Même règle pour un document de vente : le droit de son module (son PDF).
+        auth()->user()->revokePermissionTo('orders-menu');
+        Storage::disk('local')->put('email-logs/x.pdf', '%PDF');
+        $log->forceFill(['pdf_path' => 'email-logs/x.pdf'])->save();
+        $this->get(route('email-logs.file', [$log, 'pdf']))->assertForbidden();
     }
 
     public function test_purge_removes_the_archived_files(): void

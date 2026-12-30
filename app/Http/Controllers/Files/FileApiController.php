@@ -373,11 +373,10 @@ class FileApiController extends Controller
 
         abort_if($alias === null || $id === null, 404);
 
-        $permission = FileableRegistry::permissionFor($alias);
-        abort_if($permission !== null && ! $request->user()?->can($permission), 403);
+        abort_unless(FileableRegistry::userCan($request->user(), FileableRegistry::permissionFor($alias)), 403);
 
         $writePermission = $write ? FileableRegistry::writePermissionFor($alias) : null;
-        abort_if($writePermission !== null && ! $request->user()?->can($writePermission), 403);
+        abort_unless(FileableRegistry::userCan($request->user(), $writePermission), 403);
 
         $entity = FileableRegistry::find($alias, $id);
 

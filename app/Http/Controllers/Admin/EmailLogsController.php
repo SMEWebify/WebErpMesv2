@@ -72,13 +72,11 @@ class EmailLogsController extends Controller
      */
     public function file(EmailLog $log, string $kind)
     {
-        // Piste et opportunité : même droit que l'envoi (EmailController::WITHOUT_PDF).
-        $permission = match ($log->emailable_type) {
-            \App\Models\Workflow\Leads::class         => 'leads-menu',
-            \App\Models\Workflow\Opportunities::class => 'opportunities-menu',
-            default                                   => null,
-        };
-        abort_if($permission !== null && ! Auth::user()?->can($permission), 403);
+        // Même droit que l'envoi et que le PDF du document (EmailController::PERMISSIONS).
+        // Un e-mail sans document connu (test SMTP, relance groupée) : Votre société.
+        $permission = \App\Http\Controllers\EmailController::permissionForModel($log->emailable_type)
+            ?? 'your-company-menu';
+        abort_if(! Auth::user()?->can($permission), 403);
 
         [$path, $name] = match ($kind) {
             'pdf'        => [$log->pdf_path, $log->pdf_name],

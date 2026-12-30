@@ -26,6 +26,8 @@ use Tests\TestCase;
  */
 class TaskReleaseTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     private User $user;
     private Companies $customer;
     private MethodsServices $bending;

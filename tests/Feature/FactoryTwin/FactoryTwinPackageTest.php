@@ -15,6 +15,8 @@ use Tests\TestCase;
  */
 class FactoryTwinPackageTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     public function test_without_the_package_the_page_presents_the_commercial_version(): void

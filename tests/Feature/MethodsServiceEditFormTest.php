@@ -13,6 +13,8 @@ use Tests\TestCase;
  */
 class MethodsServiceEditFormTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     /** @test */

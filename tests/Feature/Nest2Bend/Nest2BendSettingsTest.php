@@ -18,6 +18,8 @@ use Tests\TestCase;
  */
 class Nest2BendSettingsTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
     use Nest2BendTestHelpers;
 

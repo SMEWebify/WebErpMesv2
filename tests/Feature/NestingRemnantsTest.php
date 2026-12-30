@@ -30,6 +30,8 @@ use Tests\TestCase;
  */
 class NestingRemnantsTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     private User $user;

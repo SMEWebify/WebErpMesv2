@@ -12,6 +12,8 @@ use Mockery;
 
 class SectionsControllerTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     protected $selectDataServiceMock;

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreFileRequest;
+use App\Services\Files\FileConfidentiality;
 use App\Services\Files\FileableRegistry;
 use App\Services\Files\FileStorageService;
 use App\Services\Files\FileRole;
@@ -44,11 +45,36 @@ class FileUpload extends Controller
      */
     private function handleFileUpload(StoreFileRequest $request, bool $asPhoto = false)
     {
+        $entities = $this->targets($request);
+
         $file = $this->storage->store($request->file('file'), [
             'comment' => $request->input('comment'),
             'hashtags' => $this->storage->normalizeHashtags($request->input('hashtags')),
             'as_photo' => $asPhoto,
         ]);
+
+        foreach ($entities as $entity) {
+            $this->storage->attach($file, $entity, $asPhoto ? FileRole::PHOTO : null);
+        }
+
+        return back()
+            ->with('success', __('general_content.file_uploaded_success_trans_key'))
+            ->with('file', $file->name);
+    }
+
+    /**
+     * Entities named by the form, checked like a GED upload
+     * (FileApiController::resolveEntity): read and write permission of the alias,
+     * confidential folders. Checked before anything is stored, so a refused
+     * upload leaves no orphan file. This route used to attach to any product or
+     * document without any check (only `auth`).
+     *
+     * @return array<int, \Illuminate\Database\Eloquent\Model>
+     */
+    private function targets(StoreFileRequest $request): array
+    {
+        $user = $request->user();
+        $entities = [];
 
         // The Blade forms still post the historical {entity}_id hidden inputs.
         $legacyInputs = [
@@ -70,15 +96,20 @@ class FileUpload extends Controller
                 continue;
             }
 
+            abort_unless(
+                FileableRegistry::userCan($user, FileableRegistry::permissionFor($alias))
+                && FileableRegistry::userCan($user, FileableRegistry::writePermissionFor($alias)),
+                403
+            );
+
             $entity = FileableRegistry::find($alias, $request->input($input));
 
             if ($entity !== null) {
-                $this->storage->attach($file, $entity, $asPhoto ? FileRole::PHOTO : null);
+                abort_unless(FileConfidentiality::allows($user, $entity), 403);
+                $entities[] = $entity;
             }
         }
 
-        return back()
-            ->with('success', __('general_content.file_uploaded_success_trans_key'))
-            ->with('file', $file->name);
+        return $entities;
     }
 }

@@ -26,6 +26,9 @@ class LineConfiguratorController extends Controller
     public function open(Request $request, string $type, int $documentId): JsonResponse
     {
         abort_unless(config('configurators.enabled'), 404);
+        // Même droit que l'écran des lignes du document (les sessions suivantes
+        // sont liées à l'utilisateur qui a ouvert celle-ci).
+        abort_unless($request->user()?->can($type === 'quote' ? 'quotes-menu' : 'orders-menu'), 403);
 
         $validated = $request->validate([
             'configurator_id' => 'required|integer',

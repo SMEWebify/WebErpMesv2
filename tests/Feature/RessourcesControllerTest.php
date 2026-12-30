@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Storage;
 
 class RessourcesControllerTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     protected $user;

@@ -28,6 +28,8 @@ use Tests\TestCase;
  */
 class NonConformityImpactTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     private User $user;
     private Companies $customer;
     private MethodsServices $welding;

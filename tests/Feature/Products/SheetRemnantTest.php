@@ -25,6 +25,8 @@ use Tests\TestCase;
  */
 class SheetRemnantTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     private User $user;

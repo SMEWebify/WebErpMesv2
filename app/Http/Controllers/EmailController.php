@@ -15,8 +15,8 @@ use Throwable;
 
 class EmailController extends Controller
 {
-    protected $models = [
-        'order'              => \App\Models\Workflow\Orders::class,
+    public const MODELS = [
+        'order'             => \App\Models\Workflow\Orders::class,
         'quote'              => \App\Models\Workflow\Quotes::class,
         'delivery'           => \App\Models\Workflow\Deliverys::class,
         'invoice'            => \App\Models\Workflow\Invoices::class,
@@ -27,6 +27,8 @@ class EmailController extends Controller
         'opportunity'        => \App\Models\Workflow\Opportunities::class,
     ];
 
+    protected $models = self::MODELS;
+
     /**
      * Fiches CRM : pas de document à joindre, un simple e-mail au contact.
      * Ouvertes seulement aux porteurs du menu du module.
@@ -35,6 +37,31 @@ class EmailController extends Controller
         'lead'        => 'leads-menu',
         'opportunity' => 'opportunities-menu',
     ];
+
+    /**
+     * Droit du module de chaque document : le même que son PDF (pdf.quote, pdf.order…).
+     * Sans lui, tout rôle rendait le PDF d'un document par l'aperçu et l'envoyait
+     * depuis le SMTP de la société (même faille que GHSA-xc5j-gjjv-phcm).
+     */
+    public const PERMISSIONS = [
+        'order'              => 'orders-menu',
+        'quote'              => 'quotes-menu',
+        'delivery'           => 'deliverys-menu',
+        'invoice'            => 'invoices-menu',
+        'creditnote'         => 'invoices-menu',
+        'purchase'           => 'purchases-menu',
+        'purchase-quotation' => 'purchases-menu',
+        'lead'               => 'leads-menu',
+        'opportunity'        => 'opportunities-menu',
+    ];
+
+    /** Droit exigé pour un document d'une classe donnée (journal des e-mails), null si inconnue. */
+    public static function permissionForModel(?string $class): ?string
+    {
+        $type = array_search($class, self::MODELS, true);
+
+        return $type === false ? null : self::PERMISSIONS[$type];
+    }
 
     public function __construct(private readonly DocumentPdfService $pdfService) {}
 
@@ -196,7 +223,7 @@ class EmailController extends Controller
      */
     private function guardSendable(string $type, $model): void
     {
-        if (isset(self::WITHOUT_PDF[$type]) && ! Auth::user()?->can(self::WITHOUT_PDF[$type])) {
+        if (! Auth::user()?->can(self::PERMISSIONS[$type])) {
             abort(403);
         }
 

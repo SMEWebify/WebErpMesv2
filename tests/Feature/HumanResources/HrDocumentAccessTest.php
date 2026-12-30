@@ -15,6 +15,8 @@ use Tests\TestCase;
  */
 class HrDocumentAccessTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     protected function setUp(): void

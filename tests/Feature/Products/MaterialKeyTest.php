@@ -15,6 +15,8 @@ use Tests\TestCase;
  */
 class MaterialKeyTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     public function test_code_and_name_of_a_reference_material_share_the_same_key(): void

@@ -28,6 +28,14 @@ trait GrantsModulePermissions
         'leads-menu',
         'opportunities-menu',
         'accounting-menu',
+        // Signalement du 2026-12-22 (ModuleRoutesAccessTest).
+        'quality-menu',
+        'methods-menu',
+        'osh-menu',
+        'settings-time-menu',
+        'scheduling-menu',
+        'reports-menu',
+        'documents-menu',
     ];
 
     protected function setUpGrantsModulePermissions(): void

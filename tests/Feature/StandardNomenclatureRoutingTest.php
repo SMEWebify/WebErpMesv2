@@ -16,6 +16,8 @@ use Tests\TestCase;
  */
 class StandardNomenclatureRoutingTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     /** @test */

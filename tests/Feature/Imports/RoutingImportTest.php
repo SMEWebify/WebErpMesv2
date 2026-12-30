@@ -18,6 +18,8 @@ use Tests\TestCase;
  */
 class RoutingImportTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use ImportTestFiles;
 
     protected function setUp(): void

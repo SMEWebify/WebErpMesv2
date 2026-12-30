@@ -27,6 +27,8 @@ use Tests\TestCase;
  */
 class SubAssemblyVirtualEdgesTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     private SubAssemblyTree $tree;

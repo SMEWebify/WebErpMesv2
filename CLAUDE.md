@@ -671,7 +671,8 @@ vides** (sinon conservées, orphelines, avec un avertissement).
 - **Onglet « À bullé »** : `App\Services\Inspection\ControlPlanNeeds` (2 requêtes, test de
   comptage). Besoin = `companies.requires_control_plan`, sauf forçage
   `products.control_plan_mode` (`always` / `never`).
-- **Droits** : lecture pour tous ; `inspection-plans-edit` (créer, bullé) et
+- **Droits** : écrans `/quality/*` sous `quality-menu` ; lecture des plans par `inspection-plans` /
+  `inspection-dossiers` (fiche article, écran tâche) pour tous ; `inspection-plans-edit` (créer, bullé) et
   `inspection-plans-approve` (valider), posés en middleware de route.
 - **Lecture de la zone tracée** (pré-remplit la fiche, n'enregistre rien d'autre que ce
   pré-remplissage, l'utilisateur relit) : texte du PDF dans le rectangle (`textIn`, décodé par
@@ -1530,7 +1531,7 @@ d'affiché : fonctionnement d'avant.
 ## Soudage : modes opératoires et qualifications des soudeurs
 
 Menu Qualité → « Modes opératoires de soudage » (`/quality/welding/procedures`) et « Soudeurs »
-(`/quality/welding/welders`), Blade, `Quality\WeldingController`. Lecture pour tous, écriture sous
+(`/quality/welding/welders`), Blade, `Quality\WeldingController`. Lecture sous `quality-menu` (groupe `quality`), écriture sous
 `welding-manage` (Admin par migration, middleware des routes). Rien ne se supprime : `active` à faux.
 - **Mode opératoire** `welding_procedures` (DMOS : code unique figé après création, indice, norme,
   n° du QMOS en texte, domaine : procédé ISO 4063, joint, groupe de matériau, métal d'apport,
@@ -1567,7 +1568,7 @@ Menu Qualité → « Modes opératoires de soudage » (`/quality/welding/procedu
 ## Essais et contrôles non destructifs (DESP, CND)
 
 Menu Qualité → « Essais et CND » (`/quality/tests`, Blade, `Quality\QualityTestsController`).
-Lecture pour tous ; saisie `quality-tests-edit`, visa `quality-tests-approve` (Admin par migration,
+Lecture sous `quality-menu` ; saisie `quality-tests-edit`, visa `quality-tests-approve` (Admin par migration,
 middleware des routes). Seule porte d'écriture : `App\Services\Quality\QualityTests`.
 - **`quality_tests`** : un essai = une zone d'une **ligne de commande** (obligatoire, ligne article),
   type de la liste blanche `config('quality_tests.types')` (épreuve hydraulique / pneumatique,
@@ -2948,6 +2949,23 @@ révision `$revisedAt` à changer à chaque modification). Reste, côté entrepr
   commerciaux (`opportunities-menu|companies-menu`, fiche société). Notes de frais ouvertes au salarié
   pour les siennes (`authorizeExpenseReport`), qui ne peut plus les passer qu'en 1-3 (l'approbation
   par `status=5` sur sa propre note était possible). Garde-fou : `CrmAccountingHrAccessTest`.
+- Même faille sur les autres modules (GHSA-67wp-xvm6-76r6, corrigé en 3.3.0) :
+  `quality-menu` (groupe `quality`, `pdf.nc`), `methods-menu` (vue d'ensemble : `|scheduling-menu`),
+  `osh-menu`, `settings-time-menu` (sauf demandes d'absence, contrôlées par `AbsenceController`),
+  `scheduling-menu` (planning de charge, Kanban, Gantt, calendriers, jumeau, liste des tâches,
+  imbrication ; **pointage et GTD restent ouverts**), `reports-menu`, `documents-menu`,
+  `your-company-menu` (énergie). **Gamme** (`task/{id_type}/…`) : middleware `routing.access`
+  (`App\Services\Planning\RoutingAccess`) = droit du document de la ligne **et** de la tâche / du
+  sous-ensemble visé (remonté jusqu'à sa ligne) ; routes mortes `task.store/update/delete` retirées.
+  Sélecteurs d'article `products.json.*` : un des modules qui en ont un. **E-mails** :
+  `EmailController::PERMISSIONS` (droit du PDF du document) pour l'écran, l'envoi et l'aperçu, relu
+  par `email-logs.file`. **GED** : `FileableRegistry::WRITE_PERMISSIONS` couvre ventes, achats, CRM,
+  NC et dérogations (dépôt, remplacement, détachement ; lecture inchangée), `a|b` lu par `userCan()` ;
+  `upload-file` / `upload-photo` passent par les mêmes contrôles (`FileUpload::targets()`).
+  Recherche de la barre : seulement les modules permis (`SearchController::SOURCES`). Annuaire
+  `/users` : rôle exigé, sans téléphone personnel. `production.trace.show` exigeait **aucune session**.
+  Fiche suiveuse `print.manufacturing.instruction` volontairement ouverte (document d'atelier).
+  Garde-fou : `ModuleRoutesAccessTest`. Restent ouverts : widgets `kpi/*` et `today/*` du tableau de bord.
 - Ownership QuoteLine (9 méthodes) + OrderLine (5 méthodes)
 - Auth sur composants Livewire (QuotesIndex, OrdersIndex, etc.)
 - Route guest NC avec UUID

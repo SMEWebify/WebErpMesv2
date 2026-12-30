@@ -118,6 +118,28 @@ class FileableRegistry
      */
     private const WRITE_PERMISSIONS = [
         'product' => 'products-edit',
+        // Documents des fiches dont le module a un droit : sans lui, tout rôle
+        // déposait, remplaçait ou détachait un fichier d'un devis, d'une
+        // commande, d'une facture… (le dépôt est l'écriture du module). La
+        // lecture reste ouverte à l'usine (FilePolicy::view).
+        'company' => 'companies-menu',
+        'lead' => 'leads-menu',
+        'opportunity' => 'opportunities-menu',
+        'quote' => 'quotes-menu',
+        'quote-line' => 'quotes-menu',
+        'order' => 'orders-menu',
+        'order-line' => 'orders-menu',
+        // Sous-ensemble d'une ligne de devis, de commande ou d'une gamme d'article.
+        'sub-assembly' => 'quotes-menu|orders-menu|products-edit',
+        'delivery' => 'deliverys-menu',
+        'invoice' => 'invoices-menu',
+        'credit-note' => 'invoices-menu',
+        'purchase' => 'purchases-menu',
+        'purchase-quotation' => 'purchases-menu',
+        'purchase-receipt' => 'purchases-menu',
+        'subcontract-shipment' => 'purchases-menu',
+        'non-conformity' => 'quality-menu',
+        'derogation' => 'quality-menu',
         'welding-procedure' => 'welding-manage',
         'welder-qualification' => 'welding-manage',
         'quality-test' => 'quality-tests-edit',
@@ -131,6 +153,19 @@ class FileableRegistry
     public static function writePermissionFor(string $alias): ?string
     {
         return self::WRITE_PERMISSIONS[$alias] ?? null;
+    }
+
+    /**
+     * Le droit d'un alias, « a|b » = l'un des deux suffit (même écriture que le
+     * middleware permission:). Pas de droit = permis.
+     */
+    public static function userCan(?\App\Models\User $user, ?string $permission): bool
+    {
+        if ($permission === null) {
+            return true;
+        }
+
+        return $user !== null && $user->canAny(explode('|', $permission));
     }
 
     /**

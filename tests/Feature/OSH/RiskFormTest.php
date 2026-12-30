@@ -14,6 +14,8 @@ use Tests\TestCase;
  */
 class RiskFormTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     protected function setUp(): void

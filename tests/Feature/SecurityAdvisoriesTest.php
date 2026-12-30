@@ -19,6 +19,8 @@ use Tests\TestCase;
  */
 class SecurityAdvisoriesTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     private const XSS = '</textarea><img src=x onerror=alert(document.domain)><script>alert(1)</script><p><b>Bonjour</b></p>';

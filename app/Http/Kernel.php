@@ -77,6 +77,7 @@ class Kernel extends HttpKernel
         'setup.open'              => \App\Http\Middleware\BlockOnceFactoryConfigured::class,
         'has.role'                => \App\Http\Middleware\CheckUserRole::class,
         'check.task.status'       => \App\Http\Middleware\CheckTaskStatus::class,
+        'routing.access'          => \App\Http\Middleware\EnsureRoutingAccess::class,
         'customer'                => \App\Http\Middleware\EnsureCustomerIsAuthenticated::class,
         'permission'              => \Spatie\Permission\Middleware\PermissionMiddleware::class,
         'role'                    => \Spatie\Permission\Middleware\RoleMiddleware::class,

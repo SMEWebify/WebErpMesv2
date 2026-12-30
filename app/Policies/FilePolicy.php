@@ -67,8 +67,9 @@ class FilePolicy
 
     /**
      * A document attached to an entity whose writes are reserved (item master:
-     * products-edit) is only altered by a holder of that permission, whatever
-     * the entity named in the request.
+     * products-edit, sales and purchase documents: their module permission) is
+     * only altered by a holder of that permission, whatever the entity named in
+     * the request.
      */
     private function mayWriteAttachments(User $user, File $file): bool
     {
@@ -81,7 +82,7 @@ class FilePolicy
             ->pluck('fileable_type');
 
         foreach ($classes as $class) {
-            if (! $user->can($guarded[$class])) {
+            if (! FileableRegistry::userCan($user, $guarded[$class])) {
                 return false;
             }
         }

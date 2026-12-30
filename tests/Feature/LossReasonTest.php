@@ -243,6 +243,8 @@ class LossReasonTest extends TestCase
 
     public function test_settings_screen_requires_the_methods_permission(): void
     {
+        // GrantsModulePermissions donne methods-menu : on le retire pour vérifier le refus.
+        $this->user->revokePermissionTo('methods-menu');
         $this->get(route('methods.loss-reason'))->assertForbidden();
 
         Permission::firstOrCreate(['name' => 'methods-menu', 'guard_name' => 'web']);

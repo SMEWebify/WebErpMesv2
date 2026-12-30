@@ -19,6 +19,8 @@ use Tests\TestCase;
  */
 class NestingComputeTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     protected function setUp(): void

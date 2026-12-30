@@ -34,6 +34,8 @@ use Tests\TestCase;
  */
 class WeldingTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     private User $user;
     private WelderQualifications $service;
     private MethodsServices $welding;

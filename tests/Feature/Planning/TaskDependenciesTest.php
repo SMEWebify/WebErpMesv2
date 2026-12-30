@@ -21,6 +21,8 @@ use Tests\TestCase;
  */
 class TaskDependenciesTest extends TestCase
 {
+    use \Tests\Support\GrantsModulePermissions;
+
     use RefreshDatabase;
 
     protected function setUp(): void
