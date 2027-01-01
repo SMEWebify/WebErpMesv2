@@ -63,6 +63,14 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrap();
 
+        // Jeton d'un compte suspendu refusé (401) sur toutes les routes `auth:sanctum` : API,
+        // connecteur MCP, fichiers par jeton. `CheckBanned` ne couvre que le groupe web. Le
+        // jeton n'est pas supprimé : il resservira à la fin de la suspension (AKAR-2027-140).
+        \Laravel\Sanctum\Sanctum::authenticateAccessTokensUsing(
+            fn ($token, bool $isValid) => $isValid
+                && ! ($token->tokenable instanceof User && $token->tokenable->isSuspended())
+        );
+
         Orders::observe(OrdersObserver::class);
         Products::observe(ProductsObserver::class);
         Task::observe(TaskObserver::class);

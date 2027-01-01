@@ -159,6 +159,20 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
     /**
+     * Compte suspendu à cette date (`banned_until` dans le futur). Lu par `CheckBanned`
+     * (session) et par Sanctum (jetons d'API et MCP, AppServiceProvider) : un compte
+     * suspendu ne se sert plus de ses jetons, qui reviennent à la fin de la suspension.
+     */
+    public function isSuspended(): bool
+    {
+        if (blank($this->banned_until)) {
+            return false;
+        }
+
+        return now()->lessThan(\Illuminate\Support\Carbon::parse($this->banned_until));
+    }
+
+    /**
      * Get the URL for the user's profile image.
      *
      * This method checks if the user's image URL is empty. If it is, it sets a default image URL.

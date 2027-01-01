@@ -6,14 +6,26 @@ use App\Models\Chat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * Fil de discussion d'un document avec le client (aujourd'hui : le devis, montré aussi
+ * sur la page publique du devis). Lecture et écriture exigent le droit du module du
+ * document, et le document doit exister (AKAR-2027-139 : `has.role` seul laissait toute
+ * l'usine lire et écrire au client).
+ */
 class ChatController extends Controller
 {
+    /** Types de document acceptés (`related_type`) → [modèle, droit du module]. */
+    private const DOCUMENTS = [
+        'Quotes' => [\App\Models\Workflow\Quotes::class, 'quotes-menu'],
+    ];
+
     public function index(Request $request)
     {
         $request->validate([
             'related_id'   => 'required|integer',
             'related_type' => 'required|string',
         ]);
+        $this->authorizeDocument($request->related_type, (int) $request->related_id);
 
         $messages = Chat::with('User')
             ->where('related_id', $request->related_id)
@@ -38,6 +50,7 @@ class ChatController extends Controller
             'related_id'   => 'required|integer',
             'related_type' => 'required|string',
         ]);
+        $this->authorizeDocument($data['related_type'], (int) $data['related_id']);
 
         $message = Chat::create([
             'label'        => $data['label'],
@@ -55,5 +68,24 @@ class ChatController extends Controller
             'user_name'  => $message->user_id ? $message->User->name : 'Guest',
             'created_at' => $message->GetPrettyCreatedAttribute(),
         ], 201);
+    }
+
+    /**
+     * Type inconnu → 422 ; droit du module absent → 403 (message lisible) ; document
+     * inexistant → 404. Une trame de devis reste un devis (même droit).
+     */
+    private function authorizeDocument(string $type, int $id): void
+    {
+        if (! isset(self::DOCUMENTS[$type])) {
+            abort(422, __('validation.in', ['attribute' => 'related_type']));
+        }
+        [$model, $permission] = self::DOCUMENTS[$type];
+
+        if (! Auth::user()?->can($permission)) {
+            throw \Spatie\Permission\Exceptions\UnauthorizedException::forPermissions([$permission]);
+        }
+
+        $query = method_exists($model, 'withTemplates') ? $model::withTemplates() : $model::query();
+        abort_unless($query->whereKey($id)->exists(), 404);
     }
 }
