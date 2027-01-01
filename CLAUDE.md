@@ -2759,8 +2759,8 @@ de la Liste rouge UICN France des papillons de jour de métropole
 (https://uicn.fr/wp-content/uploads/2012/03/Liste_rouge_France_Papillons_de_jour_de_metropole.pdf),
 en commençant par les plus menacés (RE, CR, EN, VU, puis NT).
 - Titre : `vX.Y.Z - Genre espèce` (nom latin seul), ex. `v2.0.1 - Parnassius mnemosyne`.
-- Dernier utilisé : *Argynnis niobe* (v3.3.0). Suivant : *Boloria aquilonaris*, puis reprendre
-  la liste UICN à cet endroit.
+- Dernier utilisé : *Boloria aquilonaris* (v3.3.1). Suivant : reprendre la liste UICN juste
+  après *Boloria aquilonaris*.
 - Mettre à jour cette ligne à chaque release, ainsi que `config/app.php` → `version`
   (affichée sur les écrans de connexion).
 - Numérotation : correctif seul → Z (2.0.1) ; nouvelles fonctionnalités → Y (2.1.0).
@@ -2847,6 +2847,11 @@ simples devis / factures ? Rien n'existe aujourd'hui hors ce qui est marqué « 
   de commande et un récapitulatif cumulé sur le PDF (marché, situations antérieures,
   présente situation). Factur-X : facture ordinaire (380) qui porte le montant de la
   période — vérifier le traitement attendu par la PDP.
+  **Modèle à étudier : Dolibarr 24** (`compta/facture/class/facture.class.php`, type 5) — cycle
+  (`situation_cycle_ref`, `situation_counter`, `situation_final`), ligne liée à celle de la
+  situation précédente (`fk_prev_id`), deux modes (% cumulé ou delta de la période,
+  `FactureLigne::getSituationRatio()`), avoir sur la situation finale qui rouvre le cycle,
+  PDF récapitulatif `pdf_octopus` (`getDataSituation`, `sumSituation`).
 - **Acomptes** — **fait** (section « Factures d'acompte »), issue **#558** / discussion
   **#409**. Reste : pourcentage d'acompte par défaut (condition de paiement), blocage du
   lancement tant que l'acompte n'est pas payé, avoir sur une déduction. Sert aussi aux
@@ -2855,6 +2860,8 @@ simples devis / factures ? Rien n'existe aujourd'hui hors ce qui est marqué « 
   la base HT ni la TVA ; libération à 1 an (ou caution bancaire qui la remplace). Suivi de
   l'échéance de libération, et prise en compte dans `ReceivablesService` (reste dû hors
   retenue, retenue à échoir séparée), sinon les relances partent sur la retenue.
+  Dolibarr : % + date limite + condition de paiement propre à la retenue
+  (`getRetainedWarrantyAmount()`), option « sur la situation finale seulement ».
 - **Autoliquidation sous-traitance BTP** (art. 283-2 nonies CGI) : **existe en partie** —
   un taux de TVA peut porter la catégorie EN 16931 `AE` et sa mention légale
   (`AccountingVat`). Reste à vérifier le rendu PDF / FEC et la proposer par défaut quand
@@ -2879,7 +2886,9 @@ simples devis / factures ? Rien n'existe aujourd'hui hors ce qui est marqué « 
   Tests : `tests/Feature/Products/StockCumpTest.php`.
 - **Bug — sorting TOCTOU** : `StockLocationProductsController::sorting()` fait `canDispatch()` sans lock ni transaction, même schéma que le transfert avant fix (voir commit f29bad10)
 - **Bug — transfer.destination race** : `StockService::transfer()` fait un `firstOrCreate` sur la destination sans lock → race possible si deux transferts créent la même paire (stock_locations_id, products_id) simultanément
-- **Inventaire physique** : table `inventory_details` créée en 2021, jamais reliée à un contrôleur ni à une UI, `typ_move=1 "Inventories"` jamais émis. À activer complètement (comptage, écarts, régularisation)
+- **Inventaire physique** : table `inventory_details` créée en 2021, jamais reliée à un contrôleur ni à une UI, `typ_move=1 "Inventories"` jamais émis. À activer complètement (comptage, écarts, régularisation). Modèle : Dolibarr
+  `product/inventory` (brouillon → en cours = photo du stock théorique → comptage, scan code-barres →
+  enregistré = mouvements d'écart, PMP attendu / réel)
 - **Champ `stock_location_products.reserve_qty` mort** : jamais écrit, lu par un paramètre `includeReserve` trompeur de `getCurrentStockMove`. À supprimer (source de vérité = `stock_reservations`) ou à câbler comme cache dénormalisé
 - **Allocation BOM automatique** à la clôture de tâche : aujourd'hui `good-qty-stock` doit être appelé manuellement, pas de décrément auto des composants du BOM
 - **FIFO/FEFO automatique** sur consommation tâche : `expiration_date` du batch est stockée mais l'allocation dans `TaskStatuController@goodQtyStock` boucle sans tri
@@ -2895,6 +2904,20 @@ simples devis / factures ? Rien n'existe aujourd'hui hors ce qui est marqué « 
   affectation inchangé). À trancher : qui affecte (magasin / méthodes avec droit dédié, ou
   opérateur), écart de coulée = avertissement ou blocage, articles concernés (`tracability_type = 2`
   ou tout article ayant des lots)
+
+#### Pistes reprises de Dolibarr (analyse de la v24.0.4, 2026-12-18)
+Dolibarr est en **GPL-3** : reprendre idées et modèles de données, **jamais copier de code**
+(le fichier passerait sous GPL). Situations, retenue de garantie, inventaire et purge RGPD :
+notés dans leur section ci-dessus. En plus :
+- **Données personnelles vers l'IA masquées puis rétablies** (`ai/class/privacy_guard.class.php`) :
+  noms / coordonnées remplacés par des jetons avant l'envoi, remis dans la réponse. Alternative au
+  tout ou rien de `ai_settings.allow_personal_data` (dictée de piste, réécriture d'e-mail).
+- **Journal inaltérable chaîné** (`blockedlog`) : chaque entrée signée HMAC-SHA256 avec l'empreinte
+  de la précédente, marqueur de fin de chaîne contre la suppression ; émission / paiement de facture,
+  téléchargement de PDF. Preuve d'intégrité (facturation, conservation ISO 19443) que
+  l'activitylog ne donne pas.
+- Points où WebErpMes est en avance (ne rien reprendre) : Factur-X / PDP (absent du cœur Dolibarr),
+  gamme, planning de charge, pointage atelier, relances par niveaux, acomptes déduits au prorata.
 
 #### Dépendances — montées majeures repoussées
 - **spatie/laravel-activitylog 4 → 5** (PR Dependabot #1220 fermée, version 5 ignorée, nov. 2026) :
@@ -2928,7 +2951,8 @@ révision `$revisedAt` à changer à chaque modification). Reste, côté entrepr
 - Compléter et tenir le registre (champs `[à compléter]`)
 - Publier les mentions légales (identité, hébergeur, directeur de la publication)
 - Durées « suppression par l'entreprise » (prospects 3 ans, RH 5 ans) : **aucune purge
-  automatique**, à appliquer à la main ou à automatiser plus tard
+  automatique**, à appliquer à la main ou à automatiser plus tard (modèle : Dolibarr
+  `datapolicy`, anonymisation par tâche planifiée des prospects / contacts après un délai réglable)
 
 ## Fait ✅
 
@@ -2966,6 +2990,11 @@ révision `$revisedAt` à changer à chaque modification). Reste, côté entrepr
   `/users` : rôle exigé, sans téléphone personnel. `production.trace.show` exigeait **aucune session**.
   Fiche suiveuse `print.manufacturing.instruction` volontairement ouverte (document d'atelier).
   Garde-fou : `ModuleRoutesAccessTest`. Restent ouverts : widgets `kpi/*` et `today/*` du tableau de bord.
+- Corrigé en 3.3.1 (AKAR-2027-140, AKAR-2027-139, GHSA-vrqv-m529-8mx9, GHSA-jq2h-p989-qjv9) : jeton d'un compte suspendu
+  refusé (401) sur toutes les routes `auth:sanctum` (API, MCP, fichiers) par le rappel Sanctum de
+  `AppServiceProvider` (`User::isSuspended()`), jeton gardé pour la fin de la suspension ;
+  chat des devis (`chats.index` / `chats.store`) sous `quotes-menu`, type en liste blanche
+  (`ChatController::DOCUMENTS`), document existant. Tests : `tests/Feature/Security/`.
 - Ownership QuoteLine (9 méthodes) + OrderLine (5 méthodes)
 - Auth sur composants Livewire (QuotesIndex, OrdersIndex, etc.)
 - Route guest NC avec UUID

@@ -509,6 +509,7 @@ Thanks to the researchers who reported vulnerabilities responsibly. Each report 
 | [@HLMLSAMDO](https://github.com/HLMLSAMDO) | [GHSA-2cj6-8m44-xw88](https://github.com/SMEWebify/WebErpMesv2/security/advisories/GHSA-2cj6-8m44-xw88), [GHSA-4fxm-cprv-pjr2](https://github.com/SMEWebify/WebErpMesv2/security/advisories/GHSA-4fxm-cprv-pjr2) |
 | [@TateYdq](https://github.com/TateYdq) | [GHSA-67wp-xvm6-76r6](https://github.com/SMEWebify/WebErpMesv2/security/advisories/GHSA-67wp-xvm6-76r6) |
 | [Ugur Celik](https://uc.surf) | [GHSA-67wp-xvm6-76r6](https://github.com/SMEWebify/WebErpMesv2/security/advisories/GHSA-67wp-xvm6-76r6) |
+| [@lalss-dev](https://github.com/lalss-dev) (PT Akar Mitra Integritas) | [GHSA-vrqv-m529-8mx9](https://github.com/SMEWebify/WebErpMesv2/security/advisories/GHSA-vrqv-m529-8mx9), [GHSA-jq2h-p989-qjv9](https://github.com/SMEWebify/WebErpMesv2/security/advisories/GHSA-jq2h-p989-qjv9) |
 
 Found a vulnerability? Please report it privately, see [SECURITY.md](SECURITY.md).
 
@@ -518,9 +519,9 @@ Found a vulnerability? Please report it privately, see [SECURITY.md](SECURITY.md
 - ⭐ **220+** Stars
 - 🍴 **99** Forks
 - 👥 **8+** Active Contributors
-- 📝 **2,600+** Commits
-- 🎉 **26** Releases (latest: v3.0.0)
-- 🧪 **240+** PHPUnit test files and **60+** Vitest test files
+- 📝 **2,800+** Commits
+- 🎉 **30** Releases (latest: v3.3.1)
+- 🧪 **320+** PHPUnit test files and **70+** Vitest test files
 - 📦 **Open Source** under the LGPL v3 License
 
 ## 📚 Documentation

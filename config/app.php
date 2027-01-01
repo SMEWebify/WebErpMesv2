@@ -18,7 +18,7 @@ return [
     'name' => env('APP_NAME', 'WEM'),
 
     // Version affichée sur les écrans de connexion : à aligner sur le tag de chaque release.
-    'version' => '3.3.0',
+    'version' => '3.3.1',
 
     /*
     |--------------------------------------------------------------------------
